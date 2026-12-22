@@ -36,7 +36,6 @@ from app.engine.exploration.agent.auth_evaluator import (
 )
 from app.engine.exploration.agent.budget import ResourceBudget
 from app.engine.exploration.agent.understanding import ApplicationUnderstanding
-from app.engine.exploration.agent.sitemap import SitemapNode
 from app.modules.exploration.journey_validator import (
     deduplicate_and_rank_journeys,
     is_navigation_only_workflow,
