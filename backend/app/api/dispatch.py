@@ -67,6 +67,7 @@ async def dispatch_execution(execution_id: str, *, context: str = "execution") -
     try:
         from app.workers.tasks.executions import run_execution
         from app.workers.celery_app import get_queue_for_plan
+        from app.infrastructure.database.session import async_session_factory
         from app.modules.executions.repository import ExecutionRepository
         from app.modules.flows.repository import FlowRepository
         from app.modules.projects.repository import ProjectRepository
@@ -146,6 +147,7 @@ async def dispatch_batch(
     try:
         from app.workers.tasks.tasks import run_multiple_executions
         from app.workers.celery_app import get_queue_for_plan
+        from app.infrastructure.database.session import async_session_factory
         from app.modules.executions.repository import ExecutionRepository
         from app.modules.flows.repository import FlowRepository
         from app.modules.projects.repository import ProjectRepository

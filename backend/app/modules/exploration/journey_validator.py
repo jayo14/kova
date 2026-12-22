@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import re
+import uuid
 from typing import Any, Literal
 from pydantic import BaseModel, Field
 
