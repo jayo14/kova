@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import base64
 import logging
-from pathlib import Path
 from typing import Any
 
 import httpx
@@ -14,6 +13,7 @@ from app.engine.visual.schemas import (
     VisualReference,
     VisualValidationResult,
 )
+from app.engine.browser.egress import _is_safe_url
 from app.engine.visual.vlm_client import VLMClient
 
 logger = logging.getLogger(__name__)
@@ -24,27 +24,26 @@ class VisualValidator:
         self.vlm_client = vlm_client
 
     async def _download_screenshot(self, screenshot_url: str) -> bytes:
-        """Retrieve screenshot bytes from a URL, data URI, or local file."""
+        """Retrieve screenshot bytes from a data URI, public URL, or raw base64.
+
+        The value is user-supplied, so local files and internal hosts are never read.
+        """
         if screenshot_url.startswith("data:image/"):
             # data:image/png;base64,...
             _, b64data = screenshot_url.split(",", 1)
             return base64.b64decode(b64data)
 
-        if screenshot_url.startswith("http://") or screenshot_url.startswith("https://"):
-            async with httpx.AsyncClient(timeout=20.0) as client:
+        if screenshot_url.startswith(("http://", "https://")):
+            if not _is_safe_url(screenshot_url):
+                raise ValueError("Screenshot URL points to a blocked address")
+            async with httpx.AsyncClient(timeout=20.0, follow_redirects=False) as client:
                 res = await client.get(screenshot_url)
                 res.raise_for_status()
                 return res.content
 
-        # Local file path
-        path = Path(screenshot_url)
-        if path.exists():
-            return path.read_bytes()
-
-        # If it looks like raw base64
         try:
-            return base64.b64decode(screenshot_url)
-        except Exception:
+            return base64.b64decode(screenshot_url, validate=True)
+        except ValueError:
             return b""
 
     def _classify_diffs(
