@@ -1,6 +1,9 @@
 """Generated journeys must consist of steps the runner can actually perform."""
 
+import uuid
+
 from app.engine.execution.runner import FlowRunner
+from app.engine.exploration.explorer import ExplorationEngine
 from app.engine.exploration.agent.journey_synthesizer import JourneySynthesizer
 from app.engine.exploration.agent.understanding import ApplicationUnderstanding, EpistemicState
 
@@ -32,3 +35,12 @@ def test_confirmed_capability_replays_recorded_actions():
 def test_previously_saved_control_action_clicks_the_control():
     action = FlowRunner()._normalize_step({"type": "control_action", "control": "Export"}, "https://app.test")
     assert action == {"type": "click", "target": {"text": "Export"}}
+
+
+def test_forms_with_bare_field_names_are_summarised():
+    """The page observer reports form fields as strings."""
+    engine = ExplorationEngine(exploration_id=uuid.uuid4(), url="https://app.test", goal=None, credential_id=None)
+
+    sections = engine._extract_key_sections({"forms": [{"id": "contact", "fields": ["email", "message"]}]})
+
+    assert [i["name"] for i in sections[0]["inputs"]] == ["email", "message"]

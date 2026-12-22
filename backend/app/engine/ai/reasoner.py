@@ -285,6 +285,8 @@ class AgentReasoner:
             for f in (node.get("forms") or [])[:10]:
                 fields = []
                 for field in (f.get("fields") or f.get("inputs") or [])[:12]:
+                    if isinstance(field, str):
+                        field = {"name": field}
                     fields.append({
                         "name": field.get("name") or field.get("label") or "",
                         "type": field.get("type", "text"),

@@ -3441,7 +3441,11 @@ class ExplorationEngine:
                     "type": inp.get("type", "text"),
                     "required": bool(inp.get("required")),
                 }
-                for inp in (f.get("fields") or f.get("inputs") or [])[:12]
+                # The page observer reports fields as bare names.
+                for inp in (
+                    {"name": raw} if isinstance(raw, str) else raw
+                    for raw in (f.get("fields") or f.get("inputs") or [])[:12]
+                )
             ]
             sections.append({
                 "type": "form",
