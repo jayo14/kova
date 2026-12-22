@@ -65,7 +65,40 @@ class JourneySynthesizer:
         self._rank_and_recommend(missions)
         return missions
 
+    @staticmethod
+    def _replay_steps(cap: InvestigatedCapability) -> list[dict[str, Any]]:
+        """Turn the actions recorded during exploration into runner steps."""
+        steps: list[dict[str, Any]] = []
+        if cap.entry_url:
+            steps.append({"type": "navigate", "value": cap.entry_url})
+
+        for recorded in cap.observed_steps:
+            action = recorded.get("action")
+            target = recorded.get("target") or {}
+            label = target.get("text") or target.get("name") or ""
+            selector = target.get("selector") or ""
+            locator = {k: v for k, v in (("css", selector), ("text", label)) if v}
+
+            if action == "open_link":
+                url = target.get("url") or target.get("href")
+                if url:
+                    steps.append({"type": "navigate", "value": url})
+            elif action in ("click", "click_control", "open_menu_or_tab", "expand_accordion") and locator:
+                steps.append({"type": "click", "target": locator})
+            elif action == "fill_inputs":
+                inputs = target.get("inputs") or ([target] if "value" in target else [])
+                for item in inputs:
+                    field = {k: v for k, v in (("css", item.get("selector")), ("name", item.get("name"))) if v}
+                    if field:
+                        steps.append({"type": "type", "target": field, "value": str(item.get("value", ""))})
+            elif action == "submit_form":
+                submit = target.get("submit_selector") or selector
+                if submit:
+                    steps.append({"type": "click", "target": {"css": submit}})
+        return steps
+
     def _synthesize_confirmed_mission(self, cap: InvestigatedCapability) -> DiscoveredMission | None:
+        replay = self._replay_steps(cap) or [{"type": "click", "target": {"text": cap.name}}]
         name = f"Complete {cap.name}"
         journey_steps = [f"Open {self.app_name}"]
 
@@ -104,7 +137,7 @@ class JourneySynthesizer:
             successCondition=outcome,
             prerequisites=cap.preconditions,
             journey=journey_steps,
-            steps=[{"type": "confirmed_step", "capability_id": cap.id}],
+            steps=replay,
             provenance={
                 "source": "epistemic_agent_confirmation",
                 "evidence": cap.evidence,
@@ -144,7 +177,10 @@ class JourneySynthesizer:
             successCondition=outcome,
             prerequisites=cap.preconditions,
             journey=journey_steps,
-            steps=[{"type": "control_action", "control": cap.name}],
+            steps=(
+                ([{"type": "navigate", "value": cap.entry_url}] if cap.entry_url else [])
+                + [{"type": "click", "target": {"text": cap.name}}]
+            ),
             rejection_reasons=["Requires authenticated session"] if not runnable else [],
             provenance={
                 "source": "observed_capability",

@@ -3510,6 +3510,15 @@ class FlowRunner:
             target["role"] = step["role"]
 
         raw_action = step.get("action", step.get("type", ""))
+        # Flows saved from earlier explorations carry placeholder step types.
+        if raw_action == "control_action" and step.get("control"):
+            raw_action = "click"
+            target.setdefault("text", step["control"])
+        elif raw_action == "confirmed_step":
+            raise ExecutionError(
+                "This journey was saved without executable steps. Run exploration again to regenerate it.",
+                error_code="INVALID_FLOW_STEP",
+            )
         if raw_action == "[object Object]":
             raw_action = ""
         value = step.get("value", "")
