@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.auth.rbac import get_user_project_role, require_member_role
 from app.modules.credentials.schemas import CredentialCreate
 from app.modules.credentials.service import CredentialService
 from app.modules.exploration.models import (
@@ -184,6 +185,9 @@ class ExplorationService:
             try:
                 p_host = re.sub(r"^www\d*\.", "", (urlparse(p.base_url).hostname or "").lower())
                 if p_host == current_norm_host:
+                    role = await get_user_project_role(self.db, p, user_id)
+                    if role not in ("tester", "admin"):
+                        continue
                     matched_project = p
                     break
             except Exception as e:
@@ -249,12 +253,14 @@ class ExplorationService:
 
             cred_repo = CredentialRepository(self.db)
             cred = await cred_repo.get_by_id(data.credential_id)
-            if not cred:
+            # A stored password may only be typed into the project it was saved for.
+            if not cred or cred.project_id != session.project_id:
                 raise ValueError("Selected credential not found.")
 
             project = await self.project_repo.get_by_id_and_user(cred.project_id, user_id)
             if not project:
                 raise ValueError("Unauthorized access to credential.")
+            await require_member_role(self.db, project, user_id, "tester")
 
             email = cred.email
             raw_pass = cred.password

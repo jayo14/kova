@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import get_current_user, get_session
 from app.modules.auth.dependencies import get_optional_current_user
+from app.modules.auth.rbac import require_member_role
 from app.modules.executions.event_service import EventService
 from app.modules.executions.models import Execution, ExecutionStatus
 from app.modules.executions.schemas import ExecutionCreate, ExecutionEventRead, ExecutionRead
@@ -59,7 +60,7 @@ class ExecutionCancelResponse(BaseModel):
 
 
 async def _verify_execution_ownership(
-    db: AsyncSession, execution_id: uuid.UUID, user_id: uuid.UUID
+    db: AsyncSession, execution_id: uuid.UUID, user_id: uuid.UUID, min_role: str = "viewer"
 ):
     """Verify an execution exists and belongs to the user via flow → project ownership."""
     from app.modules.executions.repository import ExecutionRepository
@@ -78,6 +79,7 @@ async def _verify_execution_ownership(
     project = await project_repo.get_by_id_and_user(flow.project_id, user_id)
     if project is None:
         raise HTTPException(status_code=404, detail="Execution not found")
+    await require_member_role(db, project, user_id, min_role)
 
     return execution
 
@@ -100,6 +102,7 @@ async def create_execution(
     project = await project_repo.get_by_id_and_user(flow.project_id, user.id)
     if project is None:
         raise HTTPException(status_code=404, detail="Flow not found")
+    await require_member_role(db, project, user.id, "tester")
 
     service = ExecutionService(db)
     execution = await service.create_execution(data)
@@ -135,7 +138,7 @@ async def run_batch_executions(
     # Verify ownership of all executions
     for exec_id_str in data.execution_ids:
         try:
-            execution = await _verify_execution_ownership(db, uuid.UUID(exec_id_str), user.id)
+            execution = await _verify_execution_ownership(db, uuid.UUID(exec_id_str), user.id, min_role="tester")
         except ValueError:
             raise HTTPException(status_code=422, detail=f"Invalid execution ID: {exec_id_str}")
         if execution is None:
@@ -235,7 +238,7 @@ async def cancel_execution(
     Only works if execution is in a non-terminal state.
     """
     try:
-        execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id)
+        execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id, min_role="tester")
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid execution ID")
     if execution is None:
@@ -343,7 +346,7 @@ async def pause_execution_endpoint(
 ):
     """Request immediate pause of execution at the next action boundary."""
     try:
-        execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id)
+        execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id, min_role="tester")
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid execution ID")
     if execution is None:
@@ -366,7 +369,7 @@ async def resume_execution_endpoint(
 ):
     """Resume execution back to agent control."""
     try:
-        execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id)
+        execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id, min_role="tester")
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid execution ID")
     if execution is None:
@@ -389,7 +392,7 @@ async def takeover_execution_endpoint(
 ):
     """Acquire exclusive human control lease for the execution browser."""
     try:
-        execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id)
+        execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id, min_role="tester")
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid execution ID")
     if execution is None:
@@ -419,7 +422,7 @@ async def release_execution_control_endpoint(
 ):
     """Release human takeover lease and return browser control to agent."""
     try:
-        execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id)
+        execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id, min_role="tester")
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid execution ID")
     if execution is None:
@@ -446,7 +449,7 @@ async def interact_execution_endpoint(
 ):
     """Deliver human interaction command (click, type, scroll, key, nav) during takeover."""
     try:
-        execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id)
+        execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id, min_role="tester")
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid execution ID")
     if execution is None:
@@ -1299,7 +1302,7 @@ async def share_execution_report(
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid execution ID")
 
-    execution = await _verify_execution_ownership(db, exec_uuid, user.id)
+    execution = await _verify_execution_ownership(db, exec_uuid, user.id, min_role="tester")
     if not execution:
         raise HTTPException(status_code=404, detail="Execution not found")
 
@@ -1343,7 +1346,7 @@ async def revoke_execution_report(
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid execution ID")
 
-    execution = await _verify_execution_ownership(db, exec_uuid, user.id)
+    execution = await _verify_execution_ownership(db, exec_uuid, user.id, min_role="tester")
     if not execution:
         raise HTTPException(status_code=404, detail="Execution not found")
 
