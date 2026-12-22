@@ -326,7 +326,7 @@ async def test_benchmark_with_stub_ai_provider():
         def model_name(self) -> str:
             return "stub-v1"
 
-        async def generate_structured(self, system: str, prompt: str, schema):
+        async def generate_structured(self, system: str, prompt: str, schema, **kwargs):
             if schema == GoalInterpretation:
                 return GoalInterpretation(
                     goal="Test objective",
