@@ -576,12 +576,10 @@ class EpistemicExplorationAgent:
                         outcome=f"Inconclusive (remained at {after_url})",
                     )
                     await self._emit_progress(f"Registration outcome remains inconclusive at {after_url}; checking session state")
-                    failed_same = sum(
-                        1 for a in self.understanding.attempted_auth_strategies
-                        if a.get("type") == strategy_type and not a.get("success")
-                    )
-                    if failed_same >= 1:
-                        self.understanding.mark_auth_blocked("Repeated authentication attempts did not establish a session")
+                    # A pending registration still gets one sign-in with the same
+                    # identity; a failed sign-in with unchanged credentials is final.
+                    if strategy_type != "self_registration":
+                        self.understanding.mark_auth_blocked("Authentication attempts did not establish a session")
                 else:
                     self.understanding.record_auth_attempt(
                         strategy_type,
@@ -590,12 +588,10 @@ class EpistemicExplorationAgent:
                         outcome=f"Did not grant application access (remained at {after_url})",
                     )
                     await self._emit_progress(f"Application access not established: Remained at {after_url}")
-                    failed_same = sum(
-                        1 for a in self.understanding.attempted_auth_strategies
-                        if a.get("type") == strategy_type and not a.get("success")
-                    )
-                    if failed_same >= 1:
-                        self.understanding.mark_auth_blocked("Repeated authentication attempts did not establish a session")
+                    # A pending registration still gets one sign-in with the same
+                    # identity; a failed sign-in with unchanged credentials is final.
+                    if strategy_type != "self_registration":
+                        self.understanding.mark_auth_blocked("Authentication attempts did not establish a session")
             elif proposal.action == ExplorationAction.OPEN_LINK:
                 after_path = urlparse(after_url).path.lower()
                 is_after_auth_area = any(p in after_path for p in ("/login", "/register", "/signup", "/signin", "/sign-in", "/auth"))
@@ -678,9 +674,10 @@ class EpistemicExplorationAgent:
             self.understanding.app_name = parts[0] if parts else title
 
         is_auth_path = any(k in path for k in ("/login", "/signin", "/sign-in", "/register", "/signup", "/sign-up", "/auth"))
+        # PageObserver reports fields inside "elements", typed by "input_type".
         has_password_input = any(
-            (i.get("type") or "").lower() == "password" or "password" in (i.get("name") or "").lower()
-            for i in obs.get("inputs") or []
+            (i.get("input_type") or "").lower() == "password"
+            for i in obs.get("elements") or []
         )
         is_auth_area = is_auth_path or has_password_input
 
@@ -701,6 +698,9 @@ class EpistemicExplorationAgent:
 
         if is_authenticated and not self.understanding.is_currently_authenticated:
             self.understanding.is_currently_authenticated = True
+            # Observed access outweighs an earlier "could not sign in" verdict.
+            self.understanding.auth_blocked = False
+            self.understanding.auth_blocker_reason = ""
             self.understanding.update_session_auth(SessionAuthState.AUTHENTICATED_SESSION_MAINTAINED)
 
         if is_auth_area:
