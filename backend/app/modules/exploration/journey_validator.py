@@ -188,8 +188,6 @@ def validate_missions_against_site_map(
                 observed_controls.add((url, label))
 
     kept: list[DiscoveredMission] = []
-    for node in site_map:
-        print(f'  site_map node: url={node.get("url")}, needs_auth={node.get("needs_auth")}')
     for m in missions:
         entry_url = ""
         if isinstance(m.route_analysis, dict):
