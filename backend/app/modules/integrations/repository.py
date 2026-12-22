@@ -71,16 +71,21 @@ class IntegrationRepository:
         res = await self.db.execute(stmt)
         return res.scalar_one_or_none()
 
-    async def get_by_provider_and_repo(
+    async def list_by_provider_and_repo(
         self, provider: str, provider_repo_id: str
-    ) -> Integration | None:
+    ) -> list[Integration]:
+        """All active integrations for a repository.
+
+        Several projects (or users) may register the same repository, so callers
+        must pick the one whose webhook secret verifies the delivery.
+        """
         stmt = select(Integration).where(
             Integration.provider == provider,
             Integration.provider_repo_id == provider_repo_id,
             Integration.active.is_(True),
         )
         res = await self.db.execute(stmt)
-        return res.scalar_one_or_none()
+        return list(res.scalars().all())
 
     async def list_by_project(self, project_id: uuid.UUID) -> list[Integration]:
         stmt = select(Integration).where(
@@ -134,6 +139,16 @@ class IntegrationRepository:
         await self.db.commit()
         await self.db.refresh(event)
         return event
+
+    async def find_event(
+        self, integration_id: uuid.UUID, provider_event_id: str
+    ) -> IntegrationEvent | None:
+        stmt = select(IntegrationEvent).where(
+            IntegrationEvent.integration_id == integration_id,
+            IntegrationEvent.provider_event_id == provider_event_id,
+        )
+        res = await self.db.execute(stmt)
+        return res.scalars().first()
 
     async def update_event(
         self,

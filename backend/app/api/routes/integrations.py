@@ -6,12 +6,12 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, status
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api import get_current_user, get_session
 from app.modules.integrations.github.webhook import verify_github_signature
 from app.modules.integrations.gitlab.webhook import verify_gitlab_token
-from app.modules.integrations.models import Integration
+from app.modules.integrations.models import Integration, IntegrationEvent
 from app.modules.integrations.orchestrator import IntegrationOrchestrator
 from app.modules.integrations.repository import IntegrationRepository
 from app.modules.integrations.schemas import (
@@ -28,24 +28,42 @@ router = APIRouter(prefix="/integrations", tags=["integrations"])
 project_integrations_router = APIRouter(tags=["project-integrations"])
 
 
-async def _run_orchestrator_task(event_id: uuid.UUID, pr_num: int | None, db_session_factory):
-    """Background execution task for webhook event."""
-    from app.infrastructure.database.session import async_session_factory
-    from app.modules.integrations.models import IntegrationEvent
-
-    async with async_session_factory() as session:
-        repo = IntegrationRepository(session)
-        event = await session.get(IntegrationEvent, event_id) if hasattr(session, "get") else None
+async def _run_orchestrator_task(
+    event_id: uuid.UUID, pr_num: int | None, session_factory: async_sessionmaker
+) -> None:
+    """Process a webhook event on its own session; the request's session is already closed."""
+    async with session_factory() as session:
+        event = await session.get(IntegrationEvent, event_id)
         if not event:
-            from sqlalchemy import select
-            res = await session.execute(select(IntegrationEvent).where(IntegrationEvent.id == event_id))
-            event = res.scalar_one_or_none()
-        if event:
-            orchestrator = IntegrationOrchestrator(session)
-            try:
-                await orchestrator.handle_event(event, pr_or_mr_id=pr_num)
-            except Exception as e:
-                logger.exception("Background orchestrator execution failed: %s", e)
+            return
+        try:
+            await IntegrationOrchestrator(session).handle_event(event, pr_or_mr_id=pr_num)
+        except Exception as e:
+            logger.exception("Background orchestrator execution failed: %s", e)
+
+
+async def _accept_event(
+    repo: IntegrationRepository,
+    integration: Integration,
+    delivery_id: str,
+    event_type: str,
+    payload: dict,
+    pr_num: int | None,
+    background_tasks: BackgroundTasks,
+) -> dict:
+    existing = await repo.find_event(integration.id, delivery_id)
+    if existing:
+        return {"status": "duplicate", "event_id": str(existing.id), "delivery_id": delivery_id}
+
+    event = await repo.create_event(
+        integration_id=integration.id,
+        provider_event_id=delivery_id,
+        event_type=event_type,
+        payload=payload,
+    )
+    session_factory = async_sessionmaker(repo.db.bind, expire_on_commit=False)
+    background_tasks.add_task(_run_orchestrator_task, event.id, pr_num, session_factory)
+    return {"status": "accepted", "event_id": str(event.id), "delivery_id": delivery_id}
 
 
 # ---------------------------------------------------------------------------
@@ -74,12 +92,17 @@ async def github_webhook(
         raise HTTPException(status_code=400, detail="Missing repository in payload")
 
     repo = IntegrationRepository(db)
-    integration = await repo.get_by_provider_and_repo("github", repo_full_name)
-    if not integration:
+    candidates = await repo.list_by_provider_and_repo("github", repo_full_name)
+    if not candidates:
         raise HTTPException(status_code=404, detail=f"No integration registered for repository '{repo_full_name}'")
 
-    secret, _ = await repo.get_decrypted_secrets(integration)
-    if not verify_github_signature(body_bytes, secret, x_hub_signature_256):
+    integration = None
+    for candidate in candidates:
+        secret, _ = await repo.get_decrypted_secrets(candidate)
+        if verify_github_signature(body_bytes, secret, x_hub_signature_256):
+            integration = candidate
+            break
+    if integration is None:
         raise HTTPException(status_code=401, detail="Invalid webhook signature")
 
     if x_github_event != "pull_request":
@@ -89,26 +112,15 @@ async def github_webhook(
     if action not in ("opened", "reopened", "synchronize"):
         return {"status": "ignored", "reason": f"Pull request action '{action}' is not tracked"}
 
-    delivery_id = x_github_delivery or str(uuid.uuid4())
-    event = await repo.create_event(
-        integration_id=integration.id,
-        provider_event_id=delivery_id,
+    return await _accept_event(
+        repo,
+        integration,
+        delivery_id=x_github_delivery or str(uuid.uuid4()),
         event_type=f"pull_request.{action}",
         payload=payload,
+        pr_num=payload.get("pull_request", {}).get("number"),
+        background_tasks=background_tasks,
     )
-
-    pr_num = payload.get("pull_request", {}).get("number")
-
-    async def _safe_run_github():
-        try:
-            orch = IntegrationOrchestrator(db)
-            await orch.handle_event(event, pr_or_mr_id=pr_num)
-        except Exception as e:
-            logger.warning("Background GitHub orchestrator execution completed with: %s", e)
-
-    background_tasks.add_task(_safe_run_github)
-
-    return {"status": "accepted", "event_id": str(event.id), "delivery_id": delivery_id}
 
 
 @router.post("/gitlab/webhook")
@@ -117,6 +129,7 @@ async def gitlab_webhook(
     background_tasks: BackgroundTasks,
     x_gitlab_token: str | None = Header(None, alias="X-Gitlab-Token"),
     x_gitlab_event: str | None = Header(None, alias="X-Gitlab-Event"),
+    x_gitlab_event_uuid: str | None = Header(None, alias="X-Gitlab-Event-UUID"),
     db: AsyncSession = Depends(get_session),
 ):
     """Receive and verify GitLab webhooks for MR automated continuous validation."""
@@ -131,15 +144,19 @@ async def gitlab_webhook(
         raise HTTPException(status_code=400, detail="Missing project information in payload")
 
     repo = IntegrationRepository(db)
-    integration = await repo.get_by_provider_and_repo("gitlab", project_id)
-    if not integration and project_info.get("path_with_namespace"):
-        integration = await repo.get_by_provider_and_repo("gitlab", project_info["path_with_namespace"])
-
-    if not integration:
+    candidates = await repo.list_by_provider_and_repo("gitlab", project_id)
+    if project_info.get("path_with_namespace"):
+        candidates += await repo.list_by_provider_and_repo("gitlab", project_info["path_with_namespace"])
+    if not candidates:
         raise HTTPException(status_code=404, detail=f"No integration registered for project '{project_id}'")
 
-    secret, _ = await repo.get_decrypted_secrets(integration)
-    if not verify_gitlab_token(x_gitlab_token, secret):
+    integration = None
+    for candidate in candidates:
+        secret, _ = await repo.get_decrypted_secrets(candidate)
+        if verify_gitlab_token(x_gitlab_token, secret):
+            integration = candidate
+            break
+    if integration is None:
         raise HTTPException(status_code=401, detail="Invalid GitLab webhook token")
 
     event_type = payload.get("event_type") or (x_gitlab_event or "").lower()
@@ -150,26 +167,15 @@ async def gitlab_webhook(
     if action not in ("open", "reopen", "update"):
         return {"status": "ignored", "reason": f"Merge request action '{action}' is not tracked"}
 
-    delivery_id = str(uuid.uuid4())
-    event = await repo.create_event(
-        integration_id=integration.id,
-        provider_event_id=delivery_id,
+    return await _accept_event(
+        repo,
+        integration,
+        delivery_id=x_gitlab_event_uuid or str(uuid.uuid4()),
         event_type=f"merge_request.{action}",
         payload=payload,
+        pr_num=payload.get("object_attributes", {}).get("iid"),
+        background_tasks=background_tasks,
     )
-
-    mr_iid = payload.get("object_attributes", {}).get("iid")
-
-    async def _safe_run_gitlab():
-        try:
-            orch = IntegrationOrchestrator(db)
-            await orch.handle_event(event, pr_or_mr_id=mr_iid)
-        except Exception as e:
-            logger.warning("Background GitLab orchestrator execution completed with: %s", e)
-
-    background_tasks.add_task(_safe_run_gitlab)
-
-    return {"status": "accepted", "event_id": str(event.id), "delivery_id": delivery_id}
 
 
 # ---------------------------------------------------------------------------
