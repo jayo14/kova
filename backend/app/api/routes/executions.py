@@ -14,7 +14,7 @@ from typing import AsyncGenerator
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, StreamingResponse
 from starlette.background import BackgroundTask
 from pydantic import BaseModel
 from sqlalchemy import delete, func, select
@@ -1132,7 +1132,7 @@ async def get_execution_report(
     from app.modules.validation.models import SignedUrlModel
     from datetime import datetime, timezone
     su_check = await db.execute(select(SignedUrlModel).where(SignedUrlModel.signature == sig))
-    if not su_check.scalar_one_or_none():
+    if not signature and not su_check.scalar_one_or_none():
         expiry_ts = int(sig.split(".", 1)[0])
         expires_dt = datetime.fromtimestamp(expiry_ts, tz=timezone.utc)
         db.add(
@@ -1178,9 +1178,9 @@ async def get_execution_report(
             comp_uuid = uuid.UUID(compare_to)
         except ValueError:
             raise HTTPException(status_code=400, detail="Invalid comparison execution ID")
-        comp_exec_stmt = select(Execution).where(Execution.id == comp_uuid)
-        comp_exec_res = await db.execute(comp_exec_stmt)
-        comp_exec = comp_exec_res.scalar_one_or_none()
+        if signature or not user:
+            raise HTTPException(status_code=403, detail="Sign in to compare runs")
+        comp_exec = await _verify_execution_ownership(db, comp_uuid, user.id)
         if not comp_exec:
             raise HTTPException(status_code=404, detail="Comparison execution not found")
         comp_status = comp_exec.status.value if hasattr(comp_exec.status, "value") else str(comp_exec.status)
@@ -1434,6 +1434,8 @@ async def get_validation_report(
 
     # 3. Diff mode
     if compare_to:
+        if signature:
+            raise HTTPException(status_code=403, detail="Sign in to compare reports")
         try:
             comp_uuid = uuid.UUID(compare_to)
         except ValueError:
@@ -1442,7 +1444,7 @@ async def get_validation_report(
         comp_stmt = select(ValidationReportModel).where(ValidationReportModel.id == comp_uuid)
         comp_res = await db.execute(comp_stmt)
         comp_model = comp_res.scalar_one_or_none()
-        if not comp_model:
+        if not comp_model or comp_model.project_id != report_model.project_id:
             raise HTTPException(status_code=404, detail="Comparison validation report not found")
 
         generator = ReportGenerator(db)
@@ -1472,11 +1474,12 @@ async def get_validation_report(
 
     # 5. HTML Format with persistent signed URL
     base_url = str(request.base_url).rstrip("/")
-    sig = generate_validation_signature(val_uuid)
+    # Viewers of a shared link keep using it; only the owner mints new ones.
+    sig = signature or generate_validation_signature(val_uuid)
     shareable_url = f"{base_url}/api/v1/validations/{val_uuid}/report?signature={sig}"
 
     su_check = await db.execute(select(SignedUrlModel).where(SignedUrlModel.signature == sig))
-    if not su_check.scalar_one_or_none():
+    if not signature and not su_check.scalar_one_or_none():
         expiry_ts = int(sig.split(".", 1)[0])
         expires_dt = datetime.fromtimestamp(expiry_ts, tz=timezone.utc)
         db.add(
@@ -1494,16 +1497,27 @@ async def get_validation_report(
         await db.commit()
 
     generator = ReportGenerator(db)
-    html_content = await generator.generate_validation_report(val_uuid, project_name=project_name)
+    html_content = await generator.generate_validation_report(
+        val_uuid,
+        project_name=project_name,
+        dom_query=f"?validation_id={val_uuid}&signature={sig}",
+    )
     return HTMLResponse(content=html_content)
 
 
 @evidence_router.get("/{evidence_id}/dom")
 async def get_evidence_dom(
     evidence_id: str,
+    validation_id: uuid.UUID | None = None,
+    signature: str | None = None,
+    user: User | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_session),
 ):
-    """Serve full DOM snapshot on-demand without bloating main report payloads."""
+    """Serve a captured DOM snapshot as plain text.
+
+    Access requires either a signed-in project owner, or the signature of a
+    shared validation report belonging to the same project.
+    """
     try:
         eid = uuid.UUID(evidence_id)
     except ValueError:
@@ -1511,13 +1525,53 @@ async def get_evidence_dom(
 
     from app.modules.executions.evidence_model import Evidence
 
-    stmt = select(Evidence).where(Evidence.id == eid)
-    res = await db.execute(stmt)
+    res = await db.execute(select(Evidence).where(Evidence.id == eid))
     evidence = res.scalar_one_or_none()
     if not evidence:
         raise HTTPException(status_code=404, detail="Evidence not found")
 
-    dom = evidence.dom_snapshot or "<html><body><p>No DOM snapshot recorded.</p></body></html>"
-    return HTMLResponse(content=dom)
+    if signature and validation_id:
+        await _require_shared_validation(db, validation_id, signature, evidence.execution_id)
+    elif user:
+        if not await _verify_execution_ownership(db, evidence.execution_id, user.id):
+            raise HTTPException(status_code=404, detail="Evidence not found")
+    else:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    # The snapshot is HTML captured from a third-party site: never render it on our origin.
+    return PlainTextResponse(
+        evidence.dom_snapshot or "No DOM snapshot recorded.",
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+        },
+    )
 
 
+async def _require_shared_validation(
+    db: AsyncSession, validation_id: uuid.UUID, signature: str, execution_id: uuid.UUID
+) -> None:
+    """Allow evidence access to holders of a live, unrevoked validation report link."""
+    from app.modules.executions.reporting import verify_validation_signature
+    from app.modules.validation.models import SignedUrlModel, ValidationReportModel
+
+    if not verify_validation_signature(validation_id, signature):
+        raise HTTPException(status_code=401, detail="Invalid signature")
+
+    link = await db.execute(
+        select(SignedUrlModel.id).where(
+            SignedUrlModel.validation_id == validation_id,
+            SignedUrlModel.signature == signature,
+        )
+    )
+    if link.first() is None:
+        raise HTTPException(status_code=403, detail="Signed URL has been revoked")
+
+    same_project = await db.execute(
+        select(Execution.id)
+        .join(Flow, Flow.id == Execution.flow_id)
+        .join(ValidationReportModel, ValidationReportModel.project_id == Flow.project_id)
+        .where(Execution.id == execution_id, ValidationReportModel.id == validation_id)
+    )
+    if same_project.first() is None:
+        raise HTTPException(status_code=404, detail="Evidence not found")

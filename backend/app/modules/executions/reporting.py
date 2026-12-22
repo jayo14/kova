@@ -460,6 +460,7 @@ class ReportGenerator:
         validation_id: Union[uuid.UUID, str, Any],
         report: Optional[Any] = None,
         project_name: Optional[str] = None,
+        dom_query: str = "",
     ) -> str:
         """Generate self-contained HTML for a single ValidationReport."""
         from app.modules.validation.schemas import ValidationReport
@@ -554,6 +555,7 @@ class ReportGenerator:
             project_name=project_name or "Project",
             gherkin_by_flow=gherkin_by_flow,
             evidence_by_flow=evidence_by_flow,
+            dom_query=dom_query,
             is_diff=False,
             diff=None,
             signing_key_id="kova-hmac-v1",
