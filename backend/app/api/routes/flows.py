@@ -282,6 +282,9 @@ async def create_flow_execution(
     return execution
 
 
+MAX_BASELINE_BYTES = 5 * 1024 * 1024
+
+
 @router.post("/{flow_id}/visual-reference", status_code=201)
 async def upload_visual_reference(
     flow_id: uuid.UUID,
@@ -296,24 +299,24 @@ async def upload_visual_reference(
     """Upload a baseline screenshot and metadata for visual validation of this flow."""
     import base64
     import json
+    from app.engine.browser.egress import _is_safe_url
     from app.modules.validation.models import VisualReferenceModel
 
-    flow = await FlowService(db).get_flow(flow_id)
-    if not flow:
-        raise HTTPException(status_code=404, detail="Flow not found")
+    await _verify_flow_ownership(db, flow_id, user.id, min_role="tester")
 
-    project = await ProjectRepository(db).get_by_id(flow.project_id)
-    if not project or project.user_id != user.id:
-        raise HTTPException(status_code=403, detail="Not authorized to update this flow")
-
-    final_screenshot_url = screenshot_url
     if file:
-        content = await file.read()
-        b64 = base64.b64encode(content).decode()
         mime = file.content_type or "image/png"
-        final_screenshot_url = f"data:{mime};base64,{b64}"
-
-    if not final_screenshot_url:
+        if mime not in ("image/png", "image/jpeg", "image/webp"):
+            raise HTTPException(status_code=422, detail="Baseline must be a PNG, JPEG or WebP image")
+        content = await file.read(MAX_BASELINE_BYTES + 1)
+        if len(content) > MAX_BASELINE_BYTES:
+            raise HTTPException(status_code=413, detail="Baseline image must be 5 MB or smaller")
+        final_screenshot_url = f"data:{mime};base64,{base64.b64encode(content).decode()}"
+    elif screenshot_url:
+        if not (screenshot_url.startswith("data:image/") or _is_safe_url(screenshot_url)):
+            raise HTTPException(status_code=422, detail="screenshot_url must be a public http(s) or image data URL")
+        final_screenshot_url = screenshot_url
+    else:
         raise HTTPException(status_code=422, detail="Either file or screenshot_url must be provided")
 
     parsed_a11y = {}

@@ -64,10 +64,12 @@ class FlowService:
         raw_sc = m_dict.get("success_condition") or m_dict.get("successCondition")
         if isinstance(raw_sc, dict):
             success_condition = raw_sc
-        elif isinstance(raw_sc, str):
-            success_condition = {"description": raw_sc}
         else:
+            # A sentence is not a verifiable condition. Leave it empty so the
+            # runner compiles one from the objective at execution time.
             success_condition = None
+            if isinstance(raw_sc, str) and raw_sc.strip() and raw_sc not in objective:
+                objective = f"{objective}. Expected outcome: {raw_sc}"
 
         routes: list[str] = []
         if m_dict.get("route_analysis") and isinstance(m_dict["route_analysis"], dict):

@@ -21,7 +21,7 @@ class AlwaysFailingProvider(AIProvider):
     def model_name(self) -> str:
         return "failing"
 
-    async def generate_structured(self, system, prompt, schema):
+    async def generate_structured(self, system, prompt, schema, **kwargs):
         raise AIProviderError("boom", provider=self.name)
 
 
@@ -35,7 +35,7 @@ class SucceedsOnRetryProvider(AIProvider):
     def __init__(self):
         self.calls = 0
 
-    async def generate_structured(self, system, prompt, schema):
+    async def generate_structured(self, system, prompt, schema, **kwargs):
         self.calls += 1
         if self.calls == 1:
             raise AIProviderError("transient", provider=self.name)

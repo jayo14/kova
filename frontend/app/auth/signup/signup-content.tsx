@@ -54,8 +54,8 @@ export function SignupContent() {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !password.trim() || status === "submitting") return;
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
       return;
     }
 
@@ -216,12 +216,12 @@ export function SignupContent() {
               id="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
+              placeholder="At least 8 characters"
               autoComplete="new-password"
               disabled={isSubmitting}
               className="h-12 rounded-xl border-[#2A170D]/15 bg-white font-sans text-sm text-[#2A170D] placeholder-[#6B5646]/50 shadow-[0_1px_3px_rgba(42,23,13,0.04)] focus:border-[#8A3513] focus:bg-white focus:ring-4 focus:ring-[#8A3513]/10 transition-all"
               required
-              minLength={6}
+              minLength={8}
             />
           </div>
 

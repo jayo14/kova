@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api import get_current_user, get_session
 from app.modules.credentials.schemas import CredentialCreate, CredentialRead
 from app.modules.credentials.service import CredentialService
+from app.modules.auth.rbac import require_member_role
 from app.modules.projects.repository import ProjectRepository
 from app.modules.users.models import User
 
@@ -19,13 +20,14 @@ router = APIRouter(prefix="/projects", tags=["credentials"])
 
 
 async def _verify_project_ownership(
-    db: AsyncSession, project_id: uuid.UUID, user_id: uuid.UUID
+    db: AsyncSession, project_id: uuid.UUID, user_id: uuid.UUID, min_role: str = "viewer"
 ):
-    """Verify a project exists and belongs to the user."""
+    """Verify a project exists and the user holds at least min_role on it."""
     project_repo = ProjectRepository(db)
     project = await project_repo.get_by_id_and_user(project_id, user_id)
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
+    await require_member_role(db, project, user_id, min_role)
     return project
 
 
@@ -46,7 +48,7 @@ async def create_credential(
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid project ID")
 
-    await _verify_project_ownership(db, pid, user.id)
+    await _verify_project_ownership(db, pid, user.id, min_role="admin")
 
     service = CredentialService(db)
     return await service.create_credential(pid, data)
@@ -122,7 +124,7 @@ async def update_credential_endpoint(
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid ID")
 
-    await _verify_project_ownership(db, pid, user.id)
+    await _verify_project_ownership(db, pid, user.id, min_role="admin")
 
     service = CredentialService(db)
     credential = await service.get_credential(cid)
@@ -147,7 +149,7 @@ async def delete_credential(
     except ValueError:
         raise HTTPException(status_code=422, detail="Invalid ID")
 
-    await _verify_project_ownership(db, pid, user.id)
+    await _verify_project_ownership(db, pid, user.id, min_role="admin")
 
     service = CredentialService(db)
     credential = await service.get_credential(cid)

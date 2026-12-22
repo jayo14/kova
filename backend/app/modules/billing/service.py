@@ -163,20 +163,24 @@ class BillingService:
                     detail="Mock customer IDs are not permitted",
                 )
 
+            org_id = None
             if org_id_str:
                 try:
                     org_id = uuid.UUID(org_id_str)
-                    await self.repo.upsert_subscription(
-                        org_id=org_id,
-                        plan=plan,
-                        status="active",
-                        stripe_customer_id=customer_id,
-                        stripe_subscription_id=subscription_id,
-                    )
-                    await self.update_org_quota_for_plan(org_id, plan)
-                    await self.db.commit()
-                except Exception as e:
-                    logger.error("Error processing checkout.session.completed: %s", e)
+                except ValueError:
+                    logger.error("checkout.session.completed has an invalid org id: %r", org_id_str)
+
+            # Database failures propagate so Stripe redelivers the paid upgrade.
+            if org_id:
+                await self.repo.upsert_subscription(
+                    org_id=org_id,
+                    plan=plan,
+                    status="active",
+                    stripe_customer_id=customer_id,
+                    stripe_subscription_id=subscription_id,
+                )
+                await self.update_org_quota_for_plan(org_id, plan)
+                await self.db.commit()
 
         elif event_type in ("customer.subscription.created", "customer.subscription.updated"):
             sub_id = data_object.get("id")

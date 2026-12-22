@@ -1,6 +1,16 @@
+import logging
+import secrets
 from typing import Any
+
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings
+
+logger = logging.getLogger(__name__)
+
+# Values published in this repository; a token signed with one is forgeable.
+INSECURE_JWT_SECRETS = frozenset(
+    {"", "dev-secret-key-change-me", "your-super-secret-jwt-key"}
+)
 
 
 class Settings(BaseSettings):
@@ -43,7 +53,13 @@ class Settings(BaseSettings):
             url = "postgresql+asyncpg://" + url[len("postgresql://"):]
         return url
 
-    CORS_ORIGINS: str = "https://kova.app,https://www.kova.app,https://kova-x.vercel.app,https://kova-9269c6.rumptycloud.app,https://kova.rumptycloud.app"
+    CORS_ORIGINS: str = "https://kova.app,https://www.kova.app,https://kova-x.vercel.app,https://kova-9269c6.rumptycloud.app,https://kova.rumptycloud.app,https://kova.rumptycloud.com"
+    CORS_ORIGIN_REGEX: str = ""
+
+    # Number of reverse proxies in front of the API that append X-Forwarded-For.
+    TRUSTED_PROXY_HOPS: int = 1
+    # Per-IP limit for sign-in, sign-up and password endpoints in production.
+    AUTH_RATE_LIMIT_PER_MINUTE: int = 20
 
     @property
     def cors_origins_list(self) -> list[str]:
@@ -61,6 +77,9 @@ class Settings(BaseSettings):
     RUMPTYCLOUD_PUBLIC_URL_PREFIX: str = ""
     STORAGE_BUCKET_PREFIX: str = "kova"
 
+    # Local development only: treat unauthenticated requests as a shared dev
+    # user and allow the built-in JWT secret. Never enable on a reachable host.
+    ALLOW_DEV_AUTH: bool = False
     OIDC_ISSUER_URL: str | None = None
     OIDC_AUDIENCE: str = "authenticated"
     JWT_SECRET_KEY: str = ""
@@ -73,11 +92,24 @@ class Settings(BaseSettings):
     VLM_BASE_URL: str = "https://api.openai.com/v1"
 
     @model_validator(mode="after")
+    def ensure_jwt_secret(self) -> "Settings":
+        """Never sign tokens with an empty or publicly known secret."""
+        if self.is_production or self.ALLOW_DEV_AUTH:
+            return self
+        if self.JWT_SECRET_KEY in INSECURE_JWT_SECRETS:
+            logger.warning(
+                "JWT_SECRET_KEY is not set; using a random per-process secret. "
+                "Sessions will not survive a restart."
+            )
+            self.JWT_SECRET_KEY = secrets.token_urlsafe(48)
+        return self
+
+    @model_validator(mode="after")
     def validate_production_keys(self) -> "Settings":
         if self.is_production:
             if (
                 not self.JWT_SECRET_KEY
-                or self.JWT_SECRET_KEY == "dev-secret-key-change-me"
+                or self.JWT_SECRET_KEY in INSECURE_JWT_SECRETS
                 or len(self.JWT_SECRET_KEY) < 32
             ):
                 raise ValueError(
@@ -100,6 +132,8 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "In production, CREDENTIAL_ENCRYPTION_KEY must be a valid 32-byte url-safe base64-encoded Fernet key."
                 )
+            if self.ALLOW_DEV_AUTH:
+                raise ValueError("ALLOW_DEV_AUTH cannot be enabled in production.")
             if self.DEV_ALLOW_MOCKS:
                 raise ValueError("DEV_ALLOW_MOCKS cannot be enabled in production.")
             if self.ALLOW_LOCALHOST:
@@ -148,7 +182,15 @@ class Settings(BaseSettings):
             return None
         return v
     ENVIRONMENT: str = "development"
-    DEBUG: bool = True
+    DEBUG: bool = False
+
+    @field_validator("ENVIRONMENT", mode="before")
+    @classmethod
+    def normalize_environment(cls, v: Any) -> str:
+        value = str(v or "").strip().lower()
+        if value == "prod":
+            return "production"
+        return value or "development"
     EVIDENCE_CAPTURE_VIDEO: bool = True
     EVIDENCE_CAPTURE_TRACE: bool = False
     EVIDENCE_VIDEO_DIR: str = "/tmp/kova_videos"

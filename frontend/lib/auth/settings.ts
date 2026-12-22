@@ -5,7 +5,7 @@ function mapAuthError(errorMsg?: string, fallback = "Something went wrong. Try a
   if (!errorMsg) return fallback;
   const lower = errorMsg.toLowerCase();
   if (lower.includes("password") && lower.includes("short")) {
-    return "Password must be at least 6 characters.";
+    return "Password must be at least 8 characters.";
   }
   if (lower.includes("different") || lower.includes("same")) {
     return "New password should be different from your current password.";

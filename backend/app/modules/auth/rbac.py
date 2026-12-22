@@ -57,6 +57,22 @@ async def get_user_project_role(
     return None
 
 
+async def require_member_role(
+    db: AsyncSession,
+    project: Project,
+    user_id: uuid.UUID,
+    min_role: Literal["viewer", "tester", "admin"],
+) -> None:
+    """Reject a known project member whose role is below min_role."""
+    # Organization members without an explicit project role are read-only.
+    role = await get_user_project_role(db, project, user_id) or "viewer"
+    if ROLE_LEVELS.get(role, 0) < ROLE_LEVELS[min_role]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Forbidden: Insufficient project role '{role}', requires '{min_role}'",
+        )
+
+
 async def verify_project_role(
     db: AsyncSession,
     project_id: uuid.UUID,

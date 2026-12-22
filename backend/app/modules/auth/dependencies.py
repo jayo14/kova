@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import uuid
 
@@ -15,7 +16,24 @@ logger = logging.getLogger(__name__)
 bearer_scheme = HTTPBearer(auto_error=False)
 
 def _get_jwt_secret() -> str:
-    return settings.JWT_SECRET_KEY if settings.JWT_SECRET_KEY else "dev-secret-key-change-me"
+    if settings.JWT_SECRET_KEY:
+        return settings.JWT_SECRET_KEY
+    if settings.ALLOW_DEV_AUTH is True and not settings.is_production:
+        return "dev-secret-key-change-me"
+    raise RuntimeError("JWT_SECRET_KEY is not configured")
+
+
+def _dev_auth_enabled() -> bool:
+    return (
+        settings.ALLOW_DEV_AUTH is True
+        and not settings.is_production
+        and not settings.OIDC_ISSUER_URL
+    )
+
+
+def password_fingerprint(password_hash: str | None) -> str:
+    """Changes whenever the password does, so older tokens stop working."""
+    return hashlib.sha256((password_hash or "").encode()).hexdigest()[:16]
 
 
 async def get_current_user(
@@ -35,7 +53,7 @@ async def get_current_user(
                 token = auth_header[7:].strip()
 
     if not token:
-        if not settings.is_production and not settings.OIDC_ISSUER_URL:
+        if _dev_auth_enabled():
             default_id = uuid.UUID("00000000-0000-0000-0000-000000000001")
             user = await user_repo.get_or_create(default_id, "dev@kova.local", "Dev User")
             user._token_scopes = ["*"]
@@ -94,6 +112,13 @@ async def get_current_user(
             detail="Invalid token",
         )
 
+    # Password-reset (and any other special-purpose) tokens are not sessions.
+    if payload.get("type") is not None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token",
+        )
+
     sub = payload.get("sub")
     if sub is None:
         raise HTTPException(
@@ -114,7 +139,24 @@ async def get_current_user(
     name = user_meta.get("name") or user_meta.get("full_name")
 
     user_repo = UserRepository(db)
-    user = await user_repo.get_or_create(user_id, email, name)
+    # Only an external identity provider may introduce users we have never
+    # seen. For our own tokens, a missing user means the account was deleted.
+    if settings.OIDC_ISSUER_URL or _dev_auth_enabled():
+        user = await user_repo.get_or_create(user_id, email, name)
+    else:
+        user = await user_repo.get_by_id(user_id)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Account no longer exists",
+        )
+
+    claimed = payload.get("pwv")
+    if claimed is not None and claimed != password_fingerprint(user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session expired, please sign in again",
+        )
     user._token_scopes = ["*"]
     return user
 

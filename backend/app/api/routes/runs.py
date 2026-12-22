@@ -23,6 +23,7 @@ from app.modules.executions.repository import ExecutionRepository
 from app.modules.executions.service import ExecutionService
 from app.modules.flows.models import Flow
 from app.modules.projects.models import Project
+from app.modules.auth.rbac import require_member_role
 from app.modules.projects.repository import ProjectRepository
 from app.modules.validation.models import ValidationRun, ValidationStatus
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -81,12 +82,13 @@ class RunDetailResponse(BaseModel):
 
 
 async def _verify_project_access(
-    db: AsyncSession, project_id: uuid.UUID, user_id: uuid.UUID
+    db: AsyncSession, project_id: uuid.UUID, user_id: uuid.UUID, min_role: str = "viewer"
 ) -> Project:
     project_repo = ProjectRepository(db)
     project = await project_repo.get_by_id_and_user(project_id, user_id)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
+    await require_member_role(db, project, user_id, min_role)
     return project
 
 
@@ -167,7 +169,7 @@ async def create_run(
     db: AsyncSession = Depends(get_session),
 ):
     """Create a new unified validation run with bounded concurrency."""
-    project = await _verify_project_access(db, data.project_id, user.id)
+    project = await _verify_project_access(db, data.project_id, user.id, min_role="tester")
 
     # Verify all executions exist and belong to this project
     exec_repo = ExecutionRepository(db)
@@ -492,7 +494,7 @@ async def cancel_run(
     if not run:
         raise HTTPException(status_code=404, detail="Run not found")
 
-    await _verify_project_access(db, run.project_id, user.id)
+    await _verify_project_access(db, run.project_id, user.id, min_role="tester")
 
     # Cancel all executions
     exec_service = ExecutionService(db)
@@ -584,7 +586,7 @@ async def pause_run(
     if not run:
         raise HTTPException(status_code=404, detail="Run not found")
 
-    await _verify_project_access(db, run.project_id, user.id)
+    await _verify_project_access(db, run.project_id, user.id, min_role="tester")
 
     if run.status in ("PASSED", "FAILED", "CANCELLED"):
         raise HTTPException(status_code=409, detail=f"Cannot pause run in terminal state ({run.status})")
@@ -632,7 +634,7 @@ async def resume_run(
     if not run:
         raise HTTPException(status_code=404, detail="Run not found")
 
-    await _verify_project_access(db, run.project_id, user.id)
+    await _verify_project_access(db, run.project_id, user.id, min_role="tester")
 
     if run.status in ("PASSED", "FAILED", "CANCELLED"):
         raise HTTPException(status_code=409, detail=f"Cannot resume run in terminal state ({run.status})")

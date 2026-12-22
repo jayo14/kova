@@ -13,7 +13,7 @@ from app.modules.flows.repository import FlowRepository
 from pathlib import Path
 import importlib.util
 
-_server_path = Path(__file__).resolve().parents[3] / "examples" / "buggy-demo" / "server.py"
+_server_path = Path(__file__).resolve().parents[1] / "fixtures" / "buggy_demo_server.py"
 _spec = importlib.util.spec_from_file_location("buggy_demo_server", _server_path)
 _buggy_demo = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_buggy_demo)

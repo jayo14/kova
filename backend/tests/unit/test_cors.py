@@ -77,7 +77,7 @@ async def test_default_cors_origins_includes_vercel_app():
     from app.config.settings import Settings
     default_settings = Settings(
         DATABASE_URL="postgresql+asyncpg://postgres:postgres@localhost:5432/kova",
-        ENVIRONMENT="production",
+        ENVIRONMENT="production", ALLOW_DEV_AUTH=False,
         JWT_SECRET_KEY="x" * 32,
         CREDENTIAL_ENCRYPTION_KEY=Fernet.generate_key().decode(),
         ALLOW_LOCALHOST=False,

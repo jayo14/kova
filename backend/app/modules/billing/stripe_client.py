@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from urllib.parse import urlsplit
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
@@ -12,6 +13,21 @@ import stripe
 from app.config.settings import settings
 
 logger = logging.getLogger(__name__)
+
+
+def _own_url(url: Optional[str], default: str) -> str:
+    """Return url only if it points at one of our frontends, else default.
+
+    Stripe redirects the customer there, so an arbitrary value is an open redirect.
+    """
+    if not url:
+        return default
+    target = urlsplit(url)
+    allowed = {
+        (parsed.scheme, parsed.netloc)
+        for parsed in map(urlsplit, [settings.FRONTEND_URL, *settings.cors_origins_list])
+    }
+    return url if (target.scheme, target.netloc) in allowed else default
 
 
 class StripeClient:
@@ -34,8 +50,8 @@ class StripeClient:
     ) -> tuple[str, str]:
         """Create a Stripe Checkout Session for upgrading organization plan."""
         base_frontend = settings.FRONTEND_URL.rstrip("/")
-        s_url = success_url or f"{base_frontend}/billing?session_id={{CHECKOUT_SESSION_ID}}&status=success"
-        c_url = cancel_url or f"{base_frontend}/billing?status=cancelled"
+        s_url = _own_url(success_url, f"{base_frontend}/billing?session_id={{CHECKOUT_SESSION_ID}}&status=success")
+        c_url = _own_url(cancel_url, f"{base_frontend}/billing?status=cancelled")
 
         if not self.is_configured():
             if settings.allow_mocks:
@@ -87,7 +103,7 @@ class StripeClient:
     ) -> str:
         """Create a Stripe Customer Portal Session for subscription management."""
         base_frontend = settings.FRONTEND_URL.rstrip("/")
-        r_url = return_url or f"{base_frontend}/billing"
+        r_url = _own_url(return_url, f"{base_frontend}/billing")
 
         if not self.is_configured():
             if settings.allow_mocks:
@@ -172,13 +188,13 @@ class StripeClient:
             logger.warning("Stripe webhook signature verification failed: %s", e)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid Stripe webhook signature: {e}",
+                detail="Invalid Stripe webhook signature",
             )
         except Exception as e:
             logger.error("Failed to construct Stripe webhook event: %s", e)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Webhook event construction failed: {e}",
+                detail="Invalid webhook payload",
             )
 
     async def cancel_subscription(self, stripe_subscription_id: str) -> None:

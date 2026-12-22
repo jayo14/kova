@@ -93,7 +93,7 @@ class AuthStrategyEvaluator:
         has_name_input = False
 
         for el in elements:
-            el_type = str(el.get("type") or el.get("input_type") or "").lower()
+            el_type = str(el.get("input_type") or el.get("type") or "").lower()
             name_str = " ".join([
                 str(el.get("name") or ""),
                 str(el.get("label") or ""),

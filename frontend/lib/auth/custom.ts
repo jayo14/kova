@@ -242,54 +242,45 @@ export class CustomAuthClient {
       }
     },
     
-    exchangeCodeForSession: async (code: string) => {
-      if (code) {
-        Cookies.set("access_token", code, { expires: 1, path: "/" });
-        return { data: { session: { access_token: code, user: null as unknown } }, error: null };
+    confirmPasswordReset: async (resetToken: string, password: string) => {
+      try {
+        const res = await fetch("/api/v1/auth/reset-password/confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: resetToken, new_password: password }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return { error: new Error(data.detail || "Failed to reset password") };
+        return { error: null };
+      } catch (err) {
+        return { error: toError(err) };
       }
-      return { data: { session: null }, error: new Error("Invalid code or token") };
     },
-    
-    updateUser: async (attrs: { password?: string; token?: string; email?: string; data?: Record<string, string> }) => {
-      let token = "";
-      if (typeof window !== "undefined") {
-        token = Cookies.get("access_token") || "";
-      }
-      if (!token && attrs?.token) {
-        token = attrs.token;
-      }
+
+    updateUser: async (attrs: { password?: string; email?: string; data?: Record<string, string> }) => {
+      const token = typeof window !== "undefined" ? Cookies.get("access_token") : undefined;
       if (!token) {
         return { data: { user: null }, error: new Error("Not authenticated") };
       }
 
       try {
-        if (attrs?.password) {
-          // First attempt change-password (for authenticated session)
+        if (attrs.password) {
           const res = await fetch("/api/v1/auth/change-password", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
               Authorization: `Bearer ${token}`,
             },
-            body: JSON.stringify({ new_password: attrs.password, password: attrs.password }),
+            body: JSON.stringify({ new_password: attrs.password }),
           });
-
+          const data = await res.json().catch(() => ({}));
           if (!res.ok) {
-            // If failed (e.g. 401 unauthenticated), try reset-password/confirm with the token
-            const resetRes = await fetch("/api/v1/auth/reset-password/confirm", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ token, new_password: attrs.password }),
-            });
-            const resetData = await resetRes.json().catch(() => ({}));
-            if (!resetRes.ok) {
-              return { data: { user: null }, error: new Error(resetData.detail || "Failed to update password") };
-            }
-            return { data: { user: null }, error: null };
+            return { data: { user: null }, error: new Error(data.detail || "Failed to update password") };
           }
-
-          const { data } = await this.auth.getUser();
-          return { data: { user: data.user }, error: null };
+          // The old token stopped working with the old password.
+          if (data.access_token) {
+            Cookies.set("access_token", data.access_token, { expires: 7, path: "/" });
+          }
         }
 
         const { data } = await this.auth.getUser();

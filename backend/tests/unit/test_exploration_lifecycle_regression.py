@@ -36,7 +36,6 @@ from app.engine.exploration.agent.auth_evaluator import (
 )
 from app.engine.exploration.agent.budget import ResourceBudget
 from app.engine.exploration.agent.understanding import ApplicationUnderstanding
-from app.engine.exploration.agent.sitemap import SitemapNode
 from app.modules.exploration.journey_validator import (
     deduplicate_and_rank_journeys,
     is_navigation_only_workflow,
@@ -56,7 +55,8 @@ def _link(name: str, href: str, selector: str | None = None) -> dict:
 
 def _input(name: str, type_: str = "text", placeholder: str = "") -> dict:
     return {
-        "type": type_,
+        "type": "input",
+        "input_type": type_,
         "name": name,
         "placeholder": placeholder,
         "id": name,
@@ -97,6 +97,7 @@ class FakeSite:
         spec = self.page_for(url)
         elements = list(spec.get("elements") or [])
         inputs = list(spec.get("inputs") or [])
+        elements += inputs  # PageObserver reports fields inside "elements"
         dialogs = [
             {"title": name, "name": name, "elements": [_button("Reports")]}
             for name in sorted(self.dialogs)
@@ -183,6 +184,7 @@ def _agent(site: FakeSite, **kwargs) -> tuple[EpistemicExplorationAgent, list[tu
         emit,
         provider=provider,
         budget=kwargs.pop("budget", None),
+        credentials=kwargs.pop("credentials", None),
     )
     if provider is None:
         agent._provider_resolved = True
@@ -448,7 +450,7 @@ async def test_auth_blocked_then_public_exploration_continues():
             f"{ORIGIN}/login": {
                 "title": "Sign in",
                 "headings": [],
-                "elements": [_button("Sign in", "#login-submit")],
+                "elements": [_button("Sign in", "#login-submit"), _link("About", "/public")],
                 "inputs": [
                     _input("email", "email", "Email"),
                     _input("password", "password", "Password"),

@@ -222,7 +222,7 @@ def test_production_rejects_empty_or_dev_credential_key():
     # Missing credential key
     with pytest.raises(ValueError, match="CREDENTIAL_ENCRYPTION_KEY must be set"):
         Settings(
-            ENVIRONMENT="production",
+            ENVIRONMENT="production", ALLOW_DEV_AUTH=False,
             JWT_SECRET_KEY=valid_jwt,
             CREDENTIAL_ENCRYPTION_KEY="",
         )
@@ -230,7 +230,7 @@ def test_production_rejects_empty_or_dev_credential_key():
     # Dev credential key
     with pytest.raises(ValueError, match="cannot be the default dev key"):
         Settings(
-            ENVIRONMENT="production",
+            ENVIRONMENT="production", ALLOW_DEV_AUTH=False,
             JWT_SECRET_KEY=valid_jwt,
             CREDENTIAL_ENCRYPTION_KEY="k9_8TqZfUvYx3W1eR7tL5mN2pQ4sA6dF8gH0jK2lM4o=",
         )
@@ -238,7 +238,7 @@ def test_production_rejects_empty_or_dev_credential_key():
     # Invalid length key
     with pytest.raises(ValueError, match="valid 32-byte"):
         Settings(
-            ENVIRONMENT="production",
+            ENVIRONMENT="production", ALLOW_DEV_AUTH=False,
             JWT_SECRET_KEY=valid_jwt,
             CREDENTIAL_ENCRYPTION_KEY="not-a-valid-fernet-key",
         )
@@ -247,7 +247,7 @@ def test_production_rejects_empty_or_dev_credential_key():
     from cryptography.fernet import Fernet
     valid_fernet = Fernet.generate_key().decode()
     s = Settings(
-        ENVIRONMENT="production",
+        ENVIRONMENT="production", ALLOW_DEV_AUTH=False,
         JWT_SECRET_KEY=valid_jwt,
         CREDENTIAL_ENCRYPTION_KEY=valid_fernet,
         ALLOW_LOCALHOST=False,

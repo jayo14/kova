@@ -86,8 +86,8 @@ async def ci_run(
         org_service = OrganizationService(db)
         await org_service.check_execution_quota(project.org_id)
 
-    if data.base_url:
-        project.base_url = data.base_url
+    # A preview URL applies to this run only; the project's own URL is left alone.
+    snapshot = {"target_url": data.base_url} if data.base_url else None
 
     # Branch A: Legacy flow_ids execution
     if data.flow_ids:
@@ -105,7 +105,9 @@ async def ci_run(
                     detail=f"Flow {flow_id} not found in project {project.id}",
                 )
 
-            execution = await exec_service.create_execution(ExecutionCreate(flow_id=flow.id))
+            execution = await exec_service.create_execution(
+                ExecutionCreate(flow_id=flow.id), flow_snapshot=snapshot
+            )
             executions.append(
                 CIRunExecutionSummary(
                     id=execution.id,

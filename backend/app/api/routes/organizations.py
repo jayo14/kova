@@ -110,13 +110,18 @@ async def invite_org_member(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_session),
 ):
-    await _require_org_role(org_id, user, db, min_role="admin")
+    org = await _require_org_role(org_id, user, db, min_role="admin")
+    repo = OrganizationRepository(db)
+    if data.role == "owner" and org.owner_user_id != user.id:
+        inviter = await repo.get_member(org_id, user.id)
+        if not inviter or inviter.role != "owner":
+            raise HTTPException(status_code=403, detail="Only an owner can grant the owner role")
+
     user_repo = UserRepository(db)
     target_user = await user_repo.get_by_email(data.email)
     if not target_user:
         target_user = await user_repo.get_or_create(uuid.uuid4(), email=data.email, name=data.email.split("@")[0])
 
-    repo = OrganizationRepository(db)
     existing = await repo.get_member(org_id, target_user.id)
     if existing:
         raise HTTPException(status_code=400, detail="User is already a member of this organization")
