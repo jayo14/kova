@@ -126,8 +126,8 @@ async def stripe_webhook(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error("Failed to process Stripe webhook: %s", e)
+        logger.exception("Failed to process Stripe webhook: %s", e)
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Webhook error: {e}",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Webhook processing failed",
         )

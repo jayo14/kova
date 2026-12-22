@@ -187,7 +187,9 @@ class IntegrationOrchestrator:
             changed_files = extract_changed_files_from_diff(diff_text)
 
             # 3. Read .kova.yml config
-            kova_config_raw = await self.diff_fetcher.fetch_kova_config(integration)
+            kova_config_raw = await self.diff_fetcher.fetch_kova_config(
+                integration, ref=integration.default_branch or "main"
+            )
             config = parse_kova_config(kova_config_raw)
 
             # 4. If .kova.yml changed and rediscover_on_config_change is enabled, trigger rediscovery
