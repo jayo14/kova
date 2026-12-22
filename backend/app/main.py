@@ -124,13 +124,11 @@ logger = logging.getLogger(__name__)
 
 import re
 
-# Shared CORS origin pattern: allows subdomains of kova.app, vercel.app,
-# rumptycloud.app and rumptycloud.com. Anchored so it cannot match look-alike
-# domains such as evil.com/kova.app.
-_CORS_ORIGIN_PATTERN = (
-    r"https://([a-zA-Z0-9_-]+\.)*"
-    r"(kova\.app|vercel\.app|rumptycloud\.app|rumptycloud\.com)$"
-)
+# Only listed origins may call the API with credentials. Vercel and RumptyCloud
+# subdomains are open to anyone, so preview deployments must be added explicitly
+# (CORS_ORIGINS) or matched by an owner-scoped CORS_ORIGIN_REGEX.
+_DEV_ORIGIN_PATTERN = r"https?://(localhost|127\.0\.0\.1)(:\d+)?"
+_cors_origin_regex = settings.CORS_ORIGIN_REGEX or (None if settings.is_production else _DEV_ORIGIN_PATTERN)
 
 
 def _is_allowed_origin(origin: str | None) -> bool:
@@ -139,37 +137,18 @@ def _is_allowed_origin(origin: str | None) -> bool:
     clean = origin.rstrip("/")
     if clean in [o.rstrip("/") for o in settings.cors_origins_list]:
         return True
-    if re.match(_CORS_ORIGIN_PATTERN, clean):
-        return True
-    # In development, also allow localhost origins
-    if not settings.is_production:
-        if re.match(r"https?://(localhost|127\.0\.0\.1)(:\d+)?$", clean):
-            return True
-    return False
+    return bool(_cors_origin_regex and re.fullmatch(_cors_origin_regex, clean))
 
 
-# CORS: restrict origins in all environments. allow_origin_regex is used
-# instead of allow_origins=["*"] because a wildcard origin is incompatible
-# with allow_credentials=True and causes browsers to drop CORS headers.
-if settings.is_production:
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins_list,
-        allow_origin_regex=_CORS_ORIGIN_PATTERN,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-        max_age=600,
-    )
-else:
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origin_regex=r"https?://(.+)",
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-        max_age=600,
-    )
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_origin_regex=_cors_origin_regex,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    max_age=600,
+)
 
 
 def _cors_headers_for_request(request: Request) -> dict[str, str]:
@@ -264,6 +243,29 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     logger.exception("Unhandled server exception on %s %s: %s", request.method, request.url.path, exc_msg)
     return await server_error_handler(request, exc)
 
+_CREDENTIAL_PATHS = (
+    "/auth/login",
+    "/auth/register",
+    "/auth/reset-password",
+    "/auth/reset-password/confirm",
+    "/auth/forgot-password",
+    "/auth/change-password",
+)
+
+
+def _client_ip(request: Request) -> str:
+    """Caller address as seen by our own proxies.
+
+    Only the last TRUSTED_PROXY_HOPS entries of X-Forwarded-For were written by
+    infrastructure we control; anything before them is caller-supplied.
+    """
+    hops = settings.TRUSTED_PROXY_HOPS
+    forwarded = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+    if hops > 0 and forwarded:
+        return forwarded[-min(hops, len(forwarded))]
+    return request.client.host if request.client else "anon"
+
+
 @app.middleware("http")
 async def rate_limit_middleware(request: Request, call_next):
     # Always allow CORS preflights through immediately
@@ -279,37 +281,36 @@ async def rate_limit_middleware(request: Request, call_next):
     ):
         return await call_next(request)
 
-    real_ip = request.headers.get("cf-connecting-ip") or request.headers.get("x-real-ip")
-    forwarded = request.headers.get("x-forwarded-for")
-    if real_ip:
-        client_ip = real_ip.strip()
-    elif forwarded:
-        client_ip = forwarded.split(",")[0].strip()
-    else:
-        client_ip = request.client.host if request.client else "anon"
-
+    client_ip = _client_ip(request)
     auth_header = request.headers.get("authorization", "")
     token = request.headers.get("x-api-key") or (auth_header[7:].strip() if auth_header.lower().startswith("bearer ") else "")
-    client_id = token_bucket_key(token) if token else f"ip_{client_ip}"
 
-    # Generous limits for active exploration sessions, SSE streams, and auth verification
+    # Live exploration polls, SSE streams and session checks need headroom.
     is_exploration_or_auth = path.startswith("/api/v1/exploration") or path in ("/api/v1/auth/me", "/auth/me")
-
-    # In development or debug, use generous limit (1200 req/min).
-    # In production, use higher limit (1200 req/min) for exploration/auth/authenticated tokens so live streams and polls never get throttled.
-    base_limit = getattr(app.state, "rate_limit_override", None) or (
+    override = getattr(app.state, "rate_limit_override", None)
+    base_limit = override or (
         1200 if (not settings.is_production or settings.DEBUG) else settings.RATE_LIMIT_PER_MINUTE
     )
-    limit = max(base_limit, 1200) if (token or is_exploration_or_auth) else base_limit
-    allowed, retry_after = await rate_limiter.check_user_rate_limit(client_id, limit=limit, window_seconds=60)
-    if not allowed:
-        headers = _cors_headers_for_request(request)
-        headers["Retry-After"] = str(retry_after)
-        return JSONResponse(
-            status_code=429,
-            content={"detail": "Rate limit exceeded"},
-            headers=headers,
-        )
+    limit = override or (max(base_limit, 1200) if (token or is_exploration_or_auth) else base_limit)
+
+    # Tokens are not verified here, so an IP ceiling always applies: otherwise a
+    # caller could get a fresh bucket by sending a different made-up token.
+    buckets = [(f"ip_{client_ip}", limit * 3 if token else limit)]
+    if token:
+        buckets.append((token_bucket_key(token), limit))
+    if settings.is_production and request.method == "POST" and path.endswith(_CREDENTIAL_PATHS):
+        buckets.append((f"auth_{client_ip}", settings.AUTH_RATE_LIMIT_PER_MINUTE))
+
+    for bucket, bucket_limit in buckets:
+        allowed, retry_after = await rate_limiter.check_user_rate_limit(bucket, limit=bucket_limit, window_seconds=60)
+        if not allowed:
+            headers = _cors_headers_for_request(request)
+            headers["Retry-After"] = str(retry_after)
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Rate limit exceeded"},
+                headers=headers,
+            )
     return await call_next(request)
 
 

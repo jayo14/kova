@@ -53,7 +53,13 @@ class Settings(BaseSettings):
             url = "postgresql+asyncpg://" + url[len("postgresql://"):]
         return url
 
-    CORS_ORIGINS: str = "https://kova.app,https://www.kova.app,https://kova-x.vercel.app,https://kova-9269c6.rumptycloud.app,https://kova.rumptycloud.app"
+    CORS_ORIGINS: str = "https://kova.app,https://www.kova.app,https://kova-x.vercel.app,https://kova-9269c6.rumptycloud.app,https://kova.rumptycloud.app,https://kova.rumptycloud.com"
+    CORS_ORIGIN_REGEX: str = ""
+
+    # Number of reverse proxies in front of the API that append X-Forwarded-For.
+    TRUSTED_PROXY_HOPS: int = 1
+    # Per-IP limit for sign-in, sign-up and password endpoints in production.
+    AUTH_RATE_LIMIT_PER_MINUTE: int = 20
 
     @property
     def cors_origins_list(self) -> list[str]:
