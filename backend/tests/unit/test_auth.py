@@ -151,19 +151,19 @@ def test_production_refuses_weak_or_empty_jwt_secret():
 
     # Empty secret
     with pytest.raises(ValueError, match="JWT_SECRET_KEY"):
-        Settings(ENVIRONMENT="production", JWT_SECRET_KEY="", CREDENTIAL_ENCRYPTION_KEY=valid_fernet)
+        Settings(ENVIRONMENT="production", ALLOW_DEV_AUTH=False, JWT_SECRET_KEY="", CREDENTIAL_ENCRYPTION_KEY=valid_fernet)
 
     # Default dev secret
     with pytest.raises(ValueError, match="dev-secret-key-change-me"):
-        Settings(ENVIRONMENT="production", JWT_SECRET_KEY="dev-secret-key-change-me", CREDENTIAL_ENCRYPTION_KEY=valid_fernet)
+        Settings(ENVIRONMENT="production", ALLOW_DEV_AUTH=False, JWT_SECRET_KEY="dev-secret-key-change-me", CREDENTIAL_ENCRYPTION_KEY=valid_fernet)
 
     # Under 32 characters
     with pytest.raises(ValueError, match="at least 32 characters"):
-        Settings(ENVIRONMENT="production", JWT_SECRET_KEY="short-secret-key", CREDENTIAL_ENCRYPTION_KEY=valid_fernet)
+        Settings(ENVIRONMENT="production", ALLOW_DEV_AUTH=False, JWT_SECRET_KEY="short-secret-key", CREDENTIAL_ENCRYPTION_KEY=valid_fernet)
 
     # Valid secret passes
     s = Settings(
-        ENVIRONMENT="production",
+        ENVIRONMENT="production", ALLOW_DEV_AUTH=False,
         JWT_SECRET_KEY="a" * 32,
         CREDENTIAL_ENCRYPTION_KEY=valid_fernet,
         ALLOW_LOCALHOST=False,

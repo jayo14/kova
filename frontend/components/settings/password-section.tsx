@@ -43,8 +43,8 @@ export function PasswordSection() {
       setError("New password is required.");
       return;
     }
-    if (next.length < 6) {
-      setError("Password must be at least 6 characters.");
+    if (next.length < 8) {
+      setError("Password must be at least 8 characters.");
       return;
     }
     if (next !== confirm) {
@@ -214,7 +214,7 @@ export function PasswordSection() {
                   id="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="At least 6 characters"
+                  placeholder="At least 8 characters"
                   disabled={loading}
                   autoComplete="new-password"
                 />

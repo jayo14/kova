@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { MaterialIcon } from "@/components/shared/material-icon";
@@ -8,50 +8,27 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { createClient } from "@/lib/auth/client";
 import { formatAuthError } from "@/lib/auth/errors";
 
-type Phase = "loading" | "form" | "success" | "error";
+type Phase = "form" | "success" | "error";
 
 export function ResetPasswordContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const resetToken = searchParams.get("token");
 
-  const [phase, setPhase] = useState<Phase>("loading");
-  const [error, setError] = useState<string | null>(null);
+  const [phase, setPhase] = useState<Phase>(resetToken ? "form" : "error");
+  const [error, setError] = useState<string | null>(
+    resetToken ? null : "Invalid reset link. Please request a new one.",
+  );
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [status, setStatus] = useState<"idle" | "submitting">("idle");
-
-  // Exchange the recovery code for a session on mount
-  useEffect(() => {
-    const code = searchParams.get("code") || searchParams.get("token");
-    if (!code) {
-      setPhase("error");
-      setError("Invalid reset link. Please request a new one.");
-      return;
-    }
-
-    const supabase = createClient();
-    supabase.auth
-      .exchangeCodeForSession(code)
-      .then(({ error: authError }) => {
-        if (authError) {
-          setPhase("error");
-          setError(formatAuthError(authError));
-        } else {
-          setPhase("form");
-        }
-      })
-      .catch((err) => {
-        setPhase("error");
-        setError(formatAuthError(err));
-      });
-  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password.trim() || status === "submitting") return;
 
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
       return;
     }
 
@@ -69,9 +46,10 @@ export function ResetPasswordContent() {
 
     try {
       const supabase = createClient();
-      const { error: authError } = await supabase.auth.updateUser({
-        password: cleanPassword,
-      });
+      const { error: authError } = await supabase.auth.confirmPasswordReset(
+        resetToken ?? "",
+        cleanPassword,
+      );
 
       if (authError) {
         setError(formatAuthError(authError));
@@ -86,21 +64,6 @@ export function ResetPasswordContent() {
     }
   };
 
-  // Loading state — exchanging code
-  if (phase === "loading") {
-    return (
-      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#FBF7F0] px-6 py-20 [background:radial-gradient(1000px_600px_at_50%_-10%,#F6DCC2,transparent_70%)]">
-        <div className="orb -left-20 top-20 h-[420px] w-[420px] bg-[#E9A878]" />
-        <div className="orb -right-16 bottom-20 h-[380px] w-[380px] bg-[#C9733F] [animation-delay:-6s]" />
-        <div className="relative z-10 flex flex-col items-center gap-4 text-center">
-          <div className="h-10 w-10 rounded-full border-2 border-[#8A3513]/20 border-t-[#8A3513] animate-spin" />
-          <p className="font-['DM_Mono'] text-xs uppercase tracking-wider text-[#6B5646]">Verifying reset link...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Error state
   if (phase === "error") {
     return (
       <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#FBF7F0] px-6 py-20 [background:radial-gradient(1000px_600px_at_50%_-10%,#F6DCC2,transparent_70%)]">
@@ -242,12 +205,12 @@ export function ResetPasswordContent() {
               id="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
+              placeholder="At least 8 characters"
               autoComplete="new-password"
               disabled={status === "submitting"}
               className="h-12 rounded-xl border-[#2A170D]/15 bg-white font-sans text-sm text-[#2A170D] placeholder-[#6B5646]/50 shadow-[0_1px_3px_rgba(42,23,13,0.04)] focus:border-[#8A3513] focus:bg-white focus:ring-4 focus:ring-[#8A3513]/10 transition-all"
               required
-              minLength={6}
+              minLength={8}
             />
           </div>
 

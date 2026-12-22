@@ -209,6 +209,7 @@ def test_settings_production_rejects_allow_localhost(monkeypatch):
 
     monkeypatch.setenv("ENVIRONMENT", "production")
     monkeypatch.setenv("ALLOW_LOCALHOST", "true")
+    monkeypatch.setenv("ALLOW_DEV_AUTH", "false")
     monkeypatch.setenv("JWT_SECRET_KEY", "p" * 64)
     monkeypatch.setenv("CREDENTIAL_ENCRYPTION_KEY", Fernet.generate_key().decode())
     with pytest.raises(ValueError, match="ALLOW_LOCALHOST cannot be enabled in production"):

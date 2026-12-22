@@ -1,3 +1,4 @@
+import html
 from datetime import datetime, timedelta, timezone
 from typing import Any
 import jwt
@@ -5,7 +6,7 @@ import bcrypt as py_bcrypt
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from app.modules.email.service import email_service
 from pydantic import BaseModel, EmailStr
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 import uuid
 
@@ -17,7 +18,11 @@ from app.infrastructure.database.session import get_session
 from app.modules.users.models import User
 from app.config.settings import settings
 from app.core.redis_tls import redispy_ssl_kwargs
-from app.modules.auth.dependencies import get_current_user, _get_jwt_secret
+from app.modules.auth.dependencies import (
+    _get_jwt_secret,
+    get_current_user,
+    password_fingerprint,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +37,23 @@ async def _get_redis() -> aioredis.Redis | None:
         return None
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+MIN_PASSWORD_LENGTH = 8
+
+
+def _require_strong_password(password: str | None) -> str:
+    if not password or len(password) < MIN_PASSWORD_LENGTH:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Password must be at least {MIN_PASSWORD_LENGTH} characters long",
+        )
+    return password
+
+
+async def _find_user_by_email(db: AsyncSession, email: str) -> User | None:
+    result = await db.execute(select(User).where(func.lower(User.email) == email.lower()))
+    return result.scalars().first()
 
 
 class RegisterRequest(BaseModel):
@@ -58,6 +80,7 @@ def create_access_token(user: User) -> str:
         "sub": str(user.id),
         "email": user.email,
         "user_metadata": {"name": user.name},
+        "pwv": password_fingerprint(user.password_hash),
         "iss": settings.effective_jwt_issuer or "kova",
         "aud": settings.OIDC_AUDIENCE or "authenticated",
     }
@@ -76,9 +99,8 @@ def verify_password(password: str, hashed: str) -> bool:
 
 @router.post("/register", response_model=TokenResponse)
 async def register(req: RegisterRequest, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_session)):
-    result = await db.execute(select(User).where(User.email == req.email))
-    existing_user = result.scalar_one_or_none()
-    if existing_user:
+    _require_strong_password(req.password)
+    if await _find_user_by_email(db, req.email):
         raise HTTPException(status_code=400, detail="Email already registered")
 
     new_user = User(
@@ -93,7 +115,8 @@ async def register(req: RegisterRequest, background_tasks: BackgroundTasks, db: 
     token = create_access_token(new_user)
     
     # Send welcome email asynchronously
-    html_content = f"<h2>Welcome to Kova, {new_user.name or 'User'}!</h2><p>Your autonomous software testing journey starts here.</p>"
+    safe_name = html.escape(new_user.name or "User")
+    html_content = f"<h2>Welcome to Kova, {safe_name}!</h2><p>Your autonomous software testing journey starts here.</p>"
     background_tasks.add_task(email_service.send_email, new_user.email, "Welcome to Kova", html_content)
     
     return TokenResponse(
@@ -104,9 +127,8 @@ async def register(req: RegisterRequest, background_tasks: BackgroundTasks, db: 
 
 @router.post("/login", response_model=TokenResponse)
 async def login(req: LoginRequest, db: AsyncSession = Depends(get_session)):
-    result = await db.execute(select(User).where(User.email == req.email))
-    user = result.scalar_one_or_none()
-    
+    user = await _find_user_by_email(db, req.email)
+
     if not user or not user.password_hash:
         raise HTTPException(status_code=401, detail="Invalid email or password")
         
@@ -149,14 +171,19 @@ class ResetPasswordRequest(BaseModel):
 
 @router.post("/reset-password")
 async def reset_password(req: ResetPasswordRequest, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_session)):
-    result = await db.execute(select(User).where(User.email == req.email))
-    user = result.scalar_one_or_none()
-    
+    user = await _find_user_by_email(db, req.email)
+
     if user:
         # Generate a temporary reset JWT
         expires = datetime.now(timezone.utc) + timedelta(hours=1)
         jti = str(uuid.uuid4())
-        to_encode = {"exp": expires, "sub": str(user.id), "type": "reset", "jti": jti}
+        to_encode = {
+            "exp": expires,
+            "sub": str(user.id),
+            "type": "reset",
+            "jti": jti,
+            "pwv": password_fingerprint(user.password_hash),
+        }
         secret = _get_jwt_secret()
         reset_token = jwt.encode(to_encode, secret, algorithm="HS256")
         
@@ -188,11 +215,7 @@ async def confirm_reset_password(
     req: ResetPasswordConfirmRequest,
     db: AsyncSession = Depends(get_session),
 ):
-    if len(req.new_password) < 8:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Password must be at least 8 characters long",
-        )
+    _require_strong_password(req.new_password)
 
     try:
         secret = _get_jwt_secret()
@@ -267,6 +290,15 @@ async def confirm_reset_password(
             detail="User not found",
         )
 
+    claimed = payload.get("pwv")
+    if claimed is not None and claimed != password_fingerprint(user.password_hash):
+        if redis_client:
+            await redis_client.aclose()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Reset token has already been used",
+        )
+
     user.password_hash = hash_password(req.new_password)
     _USED_RESET_TOKENS.add(token_id)
     await db.commit()
@@ -293,16 +325,15 @@ async def change_password(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_session),
 ):
-    pwd = req.new_password or req.password
-    if not pwd or len(pwd) < 8:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Password must be at least 8 characters long",
-        )
+    pwd = _require_strong_password(req.new_password or req.password)
 
     user.password_hash = hash_password(pwd)
     await db.commit()
-    return {"message": "Password updated successfully"}
+    # Every older session is now invalid; hand this caller a fresh one.
+    return {
+        "message": "Password updated successfully",
+        "access_token": create_access_token(user),
+    }
 
 
 @router.delete("/me")

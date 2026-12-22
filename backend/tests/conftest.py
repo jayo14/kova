@@ -4,6 +4,8 @@ import os
 # egress policy denies them, so the test environment opts in explicitly.
 # Must run before any app.* import instantiates Settings.
 os.environ.setdefault("ALLOW_LOCALHOST", "true")
+os.environ.setdefault("ALLOW_DEV_AUTH", "true")
+os.environ.setdefault("JWT_SECRET_KEY", "test-only-jwt-secret-not-used-anywhere-else")
 os.environ["REDIS_URL"] = "redis://localhost:6379/0"
 
 import pytest

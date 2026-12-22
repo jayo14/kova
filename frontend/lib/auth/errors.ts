@@ -38,7 +38,7 @@ export function formatAuthError(error: unknown): string {
     lower.includes("weak_password") ||
     lower.includes("password is too short")
   ) {
-    return "Password must be at least 6 characters.";
+    return "Password must be at least 8 characters.";
   }
 
   if (
