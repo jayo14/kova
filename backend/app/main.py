@@ -397,7 +397,7 @@ async def readiness():
     is_healthy = pg_ok and redis_ok and worker_status_val == WorkerStatus.WORKER_ALIVE.value
     overall_status = "ok" if is_healthy else "degraded"
 
-    return {
+    payload = {
         "status": overall_status,
         "postgres": {
             "status": "ok" if pg_ok else "unreachable",
@@ -415,3 +415,5 @@ async def readiness():
             "queue_backlog": worker_info.get("queue_backlog"),
         },
     }
+    # Without the database nothing works, so tell the platform to stop sending traffic.
+    return payload if pg_ok else JSONResponse(status_code=503, content=payload)
