@@ -24,6 +24,7 @@ from playwright.async_api import (
 
 from app.config.settings import settings
 from app.engine.browser.egress import _is_safe_url, _redact_url, evaluate_url
+from app.engine.browser.egress_proxy import EgressProxy
 from app.engine.browser.masking import build_mask_locators, configured_extra_mask_selectors
 from app.engine.browser.observer import PageObserver
 from app.engine.browser.resolver import ResolutionStrategy, TargetResolver
@@ -176,6 +177,7 @@ class BrowserSession:
         self.job_id = job_id
         self.block_heavy_resources = block_heavy_resources
         self._playwright: Playwright | None = None
+        self._egress_proxy: EgressProxy | None = None
         self._browser: Browser | None = None
         self._context: BrowserContext | None = None
         self._page: Page | None = None
@@ -207,7 +209,13 @@ class BrowserSession:
             await self.fresh_context()
             return
         self._playwright = await async_playwright().start()
-        self._browser = await self._playwright.chromium.launch(headless=self._headless)
+        self._egress_proxy = EgressProxy()
+        self._browser = await self._playwright.chromium.launch(
+            headless=self._headless,
+            # "<-loopback>" makes Chromium send local addresses through too.
+            proxy={"server": await self._egress_proxy.start(), "bypass": "<-loopback>"},
+            args=["--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
+        )
         await self._setup_context()
         logger.info("Browser session started")
 
@@ -435,7 +443,8 @@ class BrowserSession:
         # Track popups / new tabs so the session always follows the active page.
         self._context.on("page", self._on_new_page)
 
-        # Check every browser request, including subresources and redirects.
+        # First line of defence. Redirects are not routed here; the egress proxy
+        # the browser was launched with is what checks those.
         # Context routing also applies to popups and newly-created pages.
         async def _intercept_request(route):
             req = route.request
@@ -736,6 +745,10 @@ class BrowserSession:
                 self._playwright = None
         except Exception as e:
             logger.warning("Error stopping playwright: %s", e)
+
+        if self._egress_proxy:
+            await self._egress_proxy.close()
+            self._egress_proxy = None
 
         self._page = None
         logger.info("Browser session closed")

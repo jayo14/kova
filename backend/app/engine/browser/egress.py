@@ -38,6 +38,8 @@ class _Verdict:
     # None = do not rewrite (HTTPS, IP literals, localhost, unsafe).
     pin_url: str | None = None
     host_header: str | None = None
+    # The verified address to connect to, for callers that open the socket.
+    address: str | None = None
 
 
 def _redact_url(url: str) -> str:
@@ -170,7 +172,9 @@ def evaluate_url(url: str, *, allow_loopback: bool | None = None) -> _Verdict:
     raw_ip = _parse_raw_ip(host)
     if raw_ip is not None:
         # Connect target is already an address; no pin needed.
-        return _Verdict(_is_ip_safe(raw_ip, allow_loopback), scheme=scheme, host=host, port=port)
+        return _Verdict(
+            _is_ip_safe(raw_ip, allow_loopback), scheme=scheme, host=host, port=port, address=str(raw_ip)
+        )
 
     # For literal localhost: no second lookup and no rewrite — the name
     # is a local resolver fixture, not attacker-influenced DNS.
@@ -236,6 +240,7 @@ def evaluate_url(url: str, *, allow_loopback: bool | None = None) -> _Verdict:
         port=port,
         pin_url=pin_url,
         host_header=host_header,
+        address=pinned_ip,
     )
 
 
