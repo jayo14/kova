@@ -1,6 +1,7 @@
 import logging
 import uuid
 
+from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -64,8 +65,33 @@ from app.modules.validation.service import ValidationService
 
 
 from app.modules.auth.rbac import verify_project_role
+from app.modules.credentials.models import Credential
 from app.modules.auth.token_scopes import SCOPE_CI_VALIDATE, require_scope
 from app.modules.organizations.service import OrganizationService
+
+
+async def _require_allowed_target(db: AsyncSession, project, base_url: str | None) -> None:
+    """Saved logins may only be typed into hosts the project's owner listed."""
+    if not base_url:
+        return
+    has_login = project.test_credentials_ref or await db.scalar(
+        select(Credential.id).where(Credential.project_id == project.id).limit(1)
+    )
+    if not has_login:
+        return
+    host = (urlparse(str(base_url)).hostname or "").lower()
+    allowed = [(urlparse(project.base_url).hostname or "").lower()]
+    allowed += [str(h).strip().lower() for h in (project.env_config or {}).get("allowed_hosts") or []]
+    for entry in allowed:
+        if host == entry or (entry.startswith("*.") and host.endswith(entry[1:])):
+            return
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail=(
+            f"'{host}' is not an allowed address for a project with saved logins. "
+            "Add it to the project's allowed hosts first."
+        ),
+    )
 
 
 @router.post("/run", status_code=status.HTTP_201_CREATED)
@@ -85,6 +111,8 @@ async def ci_run(
         await billing_service.check_execution_limit(project.org_id)
         org_service = OrganizationService(db)
         await org_service.check_execution_quota(project.org_id)
+
+    await _require_allowed_target(db, project, data.base_url)
 
     # A preview URL applies to this run only; the project's own URL is left alone.
     snapshot = {"target_url": data.base_url} if data.base_url else None
@@ -182,6 +210,8 @@ async def ci_validate(
         await billing_service.check_execution_limit(project.org_id)
         org_service = OrganizationService(db)
         await org_service.check_execution_quota(project.org_id)
+
+    await _require_allowed_target(db, project, data.get("base_url"))
 
     # If request has scope, route to asynchronous ValidationRun (continuous validation baseline)
     if "scope" in data:
