@@ -1,27 +1,34 @@
-version: "3.9"
-
-# Kova runtime topology:
+# Kova on one machine:  ./scripts/setup.sh
+# Only this machine can reach it. To put it on a server, place a proxy with
+# HTTPS in front and set ENVIRONMENT=production.
 #
-#   frontend  (Next.js)  ── HTTP/WS ──>  backend  (FastAPI API + SSE + WS gateway)
-#                                          │
-#                                          ├── Celery broker ──> redis (db 1)
-#                                          ├── events/frames ──> redis (db 0)
-#                                          └── Postgres ──> postgres  (or external RumptyCloud)
-#                                          │
-#                                          ▼
-#                                     kova-worker (Celery, owns Playwright/Chromium)
+#   kova-frontend (Next.js) -> kova-api (FastAPI) -> postgres
+#                                  |-> redis -> kova-worker (runs the browser,
+#                                                            daily checks)
 #
-# All three backend services (kova-api, kova-worker, redis) start together with
-# `docker compose up`. The backend/.env file overrides any hardcoded defaults
-# below, so you can point DATABASE_URL / REDIS_URL / CELERY_BROKER_URL at
-# RumptyCloud or any external provider.
+# Settings come from backend/.env, which the setup script creates. Point
+# DATABASE_URL, REDIS_URL and CELERY_BROKER_URL there at hosted services if you
+# prefer them to the two containers below.
 
 services:
+  # Reachable only from the other containers: no port is published.
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kova
+      POSTGRES_PASSWORD: kova-local
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d kova"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    ports:
-      - "6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -38,7 +45,7 @@ services:
       - ./backend/.env
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
       interval: 15s
@@ -46,6 +53,8 @@ services:
       retries: 5
       start_period: 40s
     depends_on:
+      postgres:
+        condition: service_healthy
       redis:
         condition: service_healthy
     command: >-
@@ -101,11 +110,13 @@ services:
       # runtime `environment:` cannot change them.
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        # Where the web server itself reaches the API, inside the network.
+        INTERNAL_API_URL: http://kova-api:8000
         NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       kova-api:
         condition: service_healthy
