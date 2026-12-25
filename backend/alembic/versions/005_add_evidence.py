@@ -17,6 +17,13 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
+def _has_supabase_auth() -> bool:
+    """Row-level security relies on Supabase's auth.uid(); plain Postgres has none."""
+    return bool(
+        op.get_bind().execute(sa.text("SELECT to_regprocedure('auth.uid()') IS NOT NULL")).scalar()
+    )
+
+
 def upgrade() -> None:
     op.create_table(
         "evidence",
@@ -60,23 +67,24 @@ def upgrade() -> None:
         "ix_evidence_type", "evidence", ["type"]
     )
 
-    # Enable RLS
-    op.execute("ALTER TABLE evidence ENABLE ROW LEVEL SECURITY")
+    if _has_supabase_auth():
+        # Enable RLS
+        op.execute("ALTER TABLE evidence ENABLE ROW LEVEL SECURITY")
 
-    # RLS Policies — evidence accessible via execution → flow → project → user chain
-    op.execute(
-        """
-        CREATE POLICY evidence_own_data ON evidence
-          FOR ALL USING (
-            execution_id IN (
-              SELECT e.id FROM executions e
-              JOIN flows f ON e.flow_id = f.id
-              JOIN projects p ON f.project_id = p.id
-              WHERE p.user_id = auth.uid()
-            )
-          )
-        """
-    )
+        # RLS Policies — evidence accessible via execution → flow → project → user chain
+        op.execute(
+            """
+            CREATE POLICY evidence_own_data ON evidence
+              FOR ALL USING (
+                execution_id IN (
+                  SELECT e.id FROM executions e
+                  JOIN flows f ON e.flow_id = f.id
+                  JOIN projects p ON f.project_id = p.id
+                  WHERE p.user_id = auth.uid()
+                )
+              )
+            """
+        )
 
 
 def downgrade() -> None:

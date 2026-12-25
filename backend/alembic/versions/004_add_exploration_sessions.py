@@ -17,6 +17,13 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
+def _has_supabase_auth() -> bool:
+    """Row-level security relies on Supabase's auth.uid(); plain Postgres has none."""
+    return bool(
+        op.get_bind().execute(sa.text("SELECT to_regprocedure('auth.uid()') IS NOT NULL")).scalar()
+    )
+
+
 def upgrade() -> None:
     op.create_table(
         "exploration_sessions",
@@ -115,27 +122,28 @@ def upgrade() -> None:
         ["created_at"],
     )
 
-    # Enable RLS
-    op.execute("ALTER TABLE exploration_sessions ENABLE ROW LEVEL SECURITY")
-    op.execute("ALTER TABLE exploration_events ENABLE ROW LEVEL SECURITY")
+    if _has_supabase_auth():
+        # Enable RLS
+        op.execute("ALTER TABLE exploration_sessions ENABLE ROW LEVEL SECURITY")
+        op.execute("ALTER TABLE exploration_events ENABLE ROW LEVEL SECURITY")
 
-    # RLS Policies
-    op.execute(
-        """
-        CREATE POLICY exploration_sessions_own_data ON exploration_sessions
-          FOR ALL USING (user_id = auth.uid())
-        """
-    )
-    op.execute(
-        """
-        CREATE POLICY exploration_events_own_data ON exploration_events
-          FOR ALL USING (
-            exploration_id IN (
-              SELECT id FROM exploration_sessions WHERE user_id = auth.uid()
-            )
-          )
-        """
-    )
+        # RLS Policies
+        op.execute(
+            """
+            CREATE POLICY exploration_sessions_own_data ON exploration_sessions
+              FOR ALL USING (user_id = auth.uid())
+            """
+        )
+        op.execute(
+            """
+            CREATE POLICY exploration_events_own_data ON exploration_events
+              FOR ALL USING (
+                exploration_id IN (
+                  SELECT id FROM exploration_sessions WHERE user_id = auth.uid()
+                )
+              )
+            """
+        )
 
 
 def downgrade() -> None:

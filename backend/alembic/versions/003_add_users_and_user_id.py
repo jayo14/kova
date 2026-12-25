@@ -16,6 +16,13 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
+def _has_supabase_auth() -> bool:
+    """Row-level security relies on Supabase's auth.uid(); plain Postgres has none."""
+    return bool(
+        op.get_bind().execute(sa.text("SELECT to_regprocedure('auth.uid()') IS NOT NULL")).scalar()
+    )
+
+
 def upgrade() -> None:
     # 1. Create users table
     op.create_table(
@@ -57,68 +64,69 @@ def upgrade() -> None:
     )
     op.create_index("ix_projects_user_id", "projects", ["user_id"])
 
-    # 4. Enable RLS on all tables
-    op.execute("ALTER TABLE users ENABLE ROW LEVEL SECURITY")
-    op.execute("ALTER TABLE projects ENABLE ROW LEVEL SECURITY")
-    op.execute("ALTER TABLE flows ENABLE ROW LEVEL SECURITY")
-    op.execute("ALTER TABLE executions ENABLE ROW LEVEL SECURITY")
-    op.execute("ALTER TABLE execution_events ENABLE ROW LEVEL SECURITY")
-    op.execute("ALTER TABLE credentials ENABLE ROW LEVEL SECURITY")
+    if _has_supabase_auth():
+        # 4. Enable RLS on all tables
+        op.execute("ALTER TABLE users ENABLE ROW LEVEL SECURITY")
+        op.execute("ALTER TABLE projects ENABLE ROW LEVEL SECURITY")
+        op.execute("ALTER TABLE flows ENABLE ROW LEVEL SECURITY")
+        op.execute("ALTER TABLE executions ENABLE ROW LEVEL SECURITY")
+        op.execute("ALTER TABLE execution_events ENABLE ROW LEVEL SECURITY")
+        op.execute("ALTER TABLE credentials ENABLE ROW LEVEL SECURITY")
 
-    # 5. RLS policies: users can only access their own data
-    op.execute(
-        """
-        CREATE POLICY users_own_data ON users
-          FOR ALL USING (id = auth.uid())
-        """
-    )
-    op.execute(
-        """
-        CREATE POLICY projects_own_data ON projects
-          FOR ALL USING (user_id = auth.uid())
-        """
-    )
-    op.execute(
-        """
-        CREATE POLICY flows_own_data ON flows
-          FOR ALL USING (
-            project_id IN (SELECT id FROM projects WHERE user_id = auth.uid())
-          )
-        """
-    )
-    op.execute(
-        """
-        CREATE POLICY executions_own_data ON executions
-          FOR ALL USING (
-            flow_id IN (
-              SELECT f.id FROM flows f
-              JOIN projects p ON f.project_id = p.id
-              WHERE p.user_id = auth.uid()
-            )
-          )
-        """
-    )
-    op.execute(
-        """
-        CREATE POLICY execution_events_own_data ON execution_events
-          FOR ALL USING (
-            execution_id IN (
-              SELECT e.id FROM executions e
-              JOIN flows f ON e.flow_id = f.id
-              JOIN projects p ON f.project_id = p.id
-              WHERE p.user_id = auth.uid()
-            )
-          )
-        """
-    )
-    op.execute(
-        """
-        CREATE POLICY credentials_own_data ON credentials
-          FOR ALL USING (
-            project_id IN (SELECT id FROM projects WHERE user_id = auth.uid())
-          )
-        """
-    )
+        # 5. RLS policies: users can only access their own data
+        op.execute(
+            """
+            CREATE POLICY users_own_data ON users
+              FOR ALL USING (id = auth.uid())
+            """
+        )
+        op.execute(
+            """
+            CREATE POLICY projects_own_data ON projects
+              FOR ALL USING (user_id = auth.uid())
+            """
+        )
+        op.execute(
+            """
+            CREATE POLICY flows_own_data ON flows
+              FOR ALL USING (
+                project_id IN (SELECT id FROM projects WHERE user_id = auth.uid())
+              )
+            """
+        )
+        op.execute(
+            """
+            CREATE POLICY executions_own_data ON executions
+              FOR ALL USING (
+                flow_id IN (
+                  SELECT f.id FROM flows f
+                  JOIN projects p ON f.project_id = p.id
+                  WHERE p.user_id = auth.uid()
+                )
+              )
+            """
+        )
+        op.execute(
+            """
+            CREATE POLICY execution_events_own_data ON execution_events
+              FOR ALL USING (
+                execution_id IN (
+                  SELECT e.id FROM executions e
+                  JOIN flows f ON e.flow_id = f.id
+                  JOIN projects p ON f.project_id = p.id
+                  WHERE p.user_id = auth.uid()
+                )
+              )
+            """
+        )
+        op.execute(
+            """
+            CREATE POLICY credentials_own_data ON credentials
+              FOR ALL USING (
+                project_id IN (SELECT id FROM projects WHERE user_id = auth.uid())
+              )
+            """
+        )
 
 
 def downgrade() -> None:
