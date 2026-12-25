@@ -33,8 +33,6 @@ export function AgentActivity({
   title = "Activity",
   className,
 }: AgentActivityProps) {
-  if (activities.length === 0) return null;
-
   // Identify the single active activity (last active item wins)
   const lastActiveIndex = activities.reduce((lastIdx, act, idx) => {
     return act.status === "active" ? idx : lastIdx;
@@ -49,6 +47,8 @@ export function AgentActivity({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [activities.length, lastActiveIndex]);
+
+  if (activities.length === 0) return null;
 
   return (
     <div className={cn("flex flex-col space-y-2", className)}>

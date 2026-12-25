@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parseKovaInput, normalizeUrl } from "../input-parser";
+import { parseKovaInput, normalizeUrl, normalizeHostname, extractProjectName } from "../input-parser";
 
 describe("Kova Input & URL Parser", () => {
   it("parses canonical HTTPS URL without goal", () => {
@@ -102,7 +102,6 @@ describe("Kova Input & URL Parser", () => {
   });
 
   it("normalizes hostnames by stripping www and protocol", () => {
-    const { normalizeHostname } = require("../input-parser");
     assert.equal(normalizeHostname("https://www.summastudy.com.ng"), "summastudy.com.ng");
     assert.equal(normalizeHostname("www.summastudy.com.ng"), "summastudy.com.ng");
     assert.equal(normalizeHostname("https://summastudy.com.ng/"), "summastudy.com.ng");
@@ -110,7 +109,6 @@ describe("Kova Input & URL Parser", () => {
   });
 
   it("extracts clean project name from www URLs without naming project Www", () => {
-    const { extractProjectName } = require("../input-parser");
     assert.equal(extractProjectName("https://www.summastudy.com.ng"), "SummaStudy");
     assert.equal(extractProjectName("www.summastudy.com.ng"), "SummaStudy");
     assert.equal(extractProjectName("https://quotes.toscrape.com"), "Quotes");
