@@ -1,9 +1,11 @@
 """Generated journeys must consist of steps the runner can actually perform."""
 
+import json
 import uuid
 
 from app.engine.execution.runner import FlowRunner
 from app.engine.exploration.explorer import ExplorationEngine
+from app.modules.exploration.schemas import DiscoveredMission
 from app.engine.exploration.agent.journey_synthesizer import JourneySynthesizer
 from app.engine.exploration.agent.understanding import ApplicationUnderstanding, EpistemicState
 
@@ -44,3 +46,9 @@ def test_forms_with_bare_field_names_are_summarised():
     sections = engine._extract_key_sections({"forms": [{"id": "contact", "fields": ["email", "message"]}]})
 
     assert [i["name"] for i in sections[0]["inputs"]] == ["email", "message"]
+
+
+def test_missions_built_from_saved_flows_are_json_serialisable():
+    mission = DiscoveredMission(id="m", name="n", title="n", description="d", objective="o", flow_id=uuid.uuid4())
+
+    assert json.loads(json.dumps(mission.model_dump()))["flow_id"] == str(mission.flow_id)

@@ -877,6 +877,23 @@ def classify_page(
             identity=identity_token,
         )
 
+    # Small apps often have a title unrelated to their domain and little
+    # navigation. On the requested host, with no sign of an error, loading or
+    # hosting screen, a titled page with something to interact with is the app.
+    if (
+        integrity.aligned
+        and informative_title
+        and title
+        and signals.text_length >= 40
+        and signals.interactive_count >= 1
+    ):
+        return result(
+            PageReadiness.APPLICATION_READY,
+            "Page on the requested host has a title, content and controls",
+            0.6,
+            identity=identity_token,
+        )
+
     return result(
         PageReadiness.UNKNOWN_PAGE,
         "Page could not be identified as the requested application",

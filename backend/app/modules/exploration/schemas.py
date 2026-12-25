@@ -1,7 +1,7 @@
 import re
 import uuid
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, field_serializer
 
 
 from typing import Any
@@ -52,6 +52,11 @@ class DiscoveredMission(BaseModel):
     repaired: bool = False
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_serializer("flow_id")
+    def _flow_id_as_text(self, value: uuid.UUID | str | None) -> str | None:
+        # Missions are stored and streamed as JSON, which has no UUID type.
+        return None if value is None else str(value)
 
 
 class DiscoveryItem(BaseModel):
