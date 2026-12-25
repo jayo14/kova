@@ -1,0 +1,398 @@
+"""Use a live app the way a visitor would and report what works.
+
+Every result shown to the owner comes from actually doing the thing. A failure
+is only called broken on concrete evidence (an error page, a server error, a
+crash, or a button that does nothing), and only after it fails twice.
+"""
+
+import asyncio
+import logging
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from urllib.parse import urldefrag, urljoin, urlparse
+
+from app.engine.browser.masking import build_mask_locators, configured_extra_mask_selectors
+from app.engine.browser.session import BrowserSession
+from app.engine.checkup import forms as form_tools
+from app.engine.checkup.report import (
+    BROKEN,
+    NEEDS_HELP,
+    NEEDS_LOGIN,
+    NEEDS_PERMISSION,
+    WORKS,
+    CheckResult,
+    fix_prompt,
+)
+
+logger = logging.getLogger(__name__)
+
+MAX_LINKS = 8
+MAX_FORM_CHECKS = 3
+NAVIGATION_TIMEOUT_MS = 30000
+
+# Following these could sign someone out, spend money or destroy data.
+_UNSAFE_LINK_WORDS = ("logout", "log-out", "signout", "sign-out", "delete", "remove", "unsubscribe",
+                      "checkout", "/pay", "billing", "purchase", "/api/")
+_FILE_ENDINGS = (".pdf", ".zip", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".mp4", ".dmg", ".exe")
+_ERROR_PAGE_WORDS = ("404", "page not found", "application error", "internal server error",
+                     "something went wrong", "502 bad gateway", "this page could not be found")
+_FAILURE_WORDS = ("something went wrong", "error occurred", "server error", "unexpected error",
+                  "failed to", "could not be completed", "try again later", "network error")
+_SUCCESS_WORDS = ("thank", "success", "welcome", "received", "check your email", "check your inbox",
+                  "message sent", "subscribed", "verify your", "dashboard", "signed in", "logged in")
+_REJECTION_WORDS = ("invalid", "incorrect", "wrong password", "not found", "already", "required",
+                    "please enter", "too short", "not allowed", "captcha")
+
+_FORM_TITLES = {
+    form_tools.SIGNUP: "People can sign up",
+    form_tools.LOGIN: "People can log in",
+    form_tools.CONTACT: "Your contact form sends",
+    form_tools.SUBSCRIBE: "People can subscribe",
+    form_tools.SEARCH: "Search works",
+}
+_FORM_ORDER = list(_FORM_TITLES)
+_FORM_PAGE_WORDS = ("sign up", "signup", "register", "log in", "login", "sign in", "signin",
+                    "contact", "subscribe", "waitlist", "get started", "join", "search")
+
+# (check title, current page address, JPEG screenshot)
+Progress = Callable[[str, str, bytes | None], Awaitable[None]]
+OnResult = Callable[[CheckResult, bytes | None], Awaitable[None]]
+
+
+class AppUnreachable(Exception):
+    """The address could not be opened at all."""
+
+
+@dataclass
+class _Signals:
+    """Things that go wrong behind the page."""
+
+    errors: list[str]
+    server_errors: list[str]
+    writes: list[int]
+
+    def clear(self) -> None:
+        self.errors.clear()
+        self.server_errors.clear()
+        self.writes.clear()
+
+
+class Checkup:
+    def __init__(
+        self,
+        url: str,
+        *,
+        allow_test_data: bool = False,
+        login: dict | None = None,
+        on_progress: Progress | None = None,
+        on_result: OnResult | None = None,
+        browser: BrowserSession | None = None,
+    ):
+        self.url = url
+        self.allow_test_data = allow_test_data
+        self.login = login
+        self._on_progress = on_progress
+        self._on_result = on_result
+        self._browser = browser or BrowserSession(headless=True)
+        self._signals = _Signals([], [], [])
+        self.results: list[CheckResult] = []
+
+    async def run(self) -> list[CheckResult]:
+        await self._browser.start()
+        try:
+            links = await self._check_home()
+            if links is not None:
+                await self._check_links(links)
+                await self._check_forms(links)
+            return self.results
+        finally:
+            await self._browser.close()
+
+    # --- browser helpers -------------------------------------------------
+
+    async def _fresh_page(self):
+        await self._browser.fresh_context()
+        page = self._browser.page
+        self._signals = signals = _Signals([], [], [])
+
+        def on_response(response):
+            request = response.request
+            if request.resource_type not in ("document", "fetch", "xhr"):
+                return
+            if request.method != "GET":
+                signals.writes.append(response.status)
+            if response.status >= 500:
+                signals.server_errors.append(f"{request.method} {_path(response.url)} answered {response.status}")
+
+        page.on("pageerror", lambda error: signals.errors.append(str(error).split("\n")[0]))
+        page.on("response", on_response)
+        return page
+
+    async def _open(self, page, url: str) -> int | None:
+        response = await page.goto(url, wait_until="domcontentloaded", timeout=NAVIGATION_TIMEOUT_MS)
+        await _settle(page)
+        return response.status if response else None
+
+    async def _screenshot(self, page) -> bytes | None:
+        try:
+            return await page.screenshot(
+                type="jpeg",
+                quality=55,
+                mask=build_mask_locators(page, configured_extra_mask_selectors()),
+                timeout=10000,
+            )
+        except Exception as error:
+            logger.debug("Screenshot failed: %s", error)
+            return None
+
+    async def _progress(self, title: str, page) -> None:
+        if self._on_progress:
+            await self._on_progress(title, page.url, await self._screenshot(page))
+
+    async def _record(self, result: CheckResult, page) -> None:
+        if result.status == BROKEN:
+            result.fix_prompt = fix_prompt(self.url, result)
+        self.results.append(result)
+        if self._on_result:
+            await self._on_result(result, await self._screenshot(page))
+
+    async def _confirmed(self, attempt: Callable[[], Awaitable[tuple[CheckResult, object]]]) -> None:
+        """Run a check, and run it again before calling anything broken."""
+        result, page = await attempt()
+        if result.status == BROKEN:
+            second, page = await attempt()
+            if second.status != BROKEN:
+                second.summary += " (It failed once and worked on a second try.)"
+            result = second
+        await self._record(result, page)
+
+    # --- checks ----------------------------------------------------------
+
+    async def _check_home(self) -> list[dict] | None:
+        links: list[dict] = []
+
+        async def attempt():
+            page = await self._fresh_page()
+            result = CheckResult("home", "Your app loads", WORKS, "Your home page opens and shows content.",
+                                 steps=[f"Open {self.url}"], page_url=self.url)
+            try:
+                status = await self._open(page, self.url)
+            except Exception as error:
+                if not self.results and not links:
+                    raise AppUnreachable(str(error).split("\n")[0]) from error
+                raise
+            await self._progress(result.title, page)
+            text = await _visible_text(page)
+            controls = await page.locator("a[href], button, input, textarea, select").count()
+            result.details = self._signals.server_errors + self._signals.errors
+            if status and status >= 400:
+                result.status, result.summary = BROKEN, f"Your home page answers with error {status}."
+            elif len(text) < 2 and not controls:
+                result.status, result.summary = BROKEN, "Your home page is blank."
+            elif self._signals.server_errors:
+                result.status, result.summary = BROKEN, "Part of your home page fails to load from the server."
+            elif self._signals.errors:
+                result.summary += " The browser reported a script error, which may be worth a look."
+            links[:] = await _same_site_links(page)
+            return result, page
+
+        await self._confirmed(attempt)
+        home = self.results[-1]
+        # With no usable home page there is nothing further to try.
+        return None if home.status == BROKEN and not links else links
+
+    async def _check_links(self, links: list[dict]) -> None:
+        targets = [link for link in links if _safe_to_follow(link["url"])][:MAX_LINKS]
+        if not targets:
+            return
+
+        async def attempt():
+            page = await self._fresh_page()
+            failed: list[tuple[str, str]] = []
+            for link in targets:
+                try:
+                    status = await self._open(page, link["url"])
+                    heading = (await _heading(page)).lower()
+                    text = await _visible_text(page)
+                    if status and status >= 400:
+                        failed.append((link["url"], f"{_path(link['url'])} answers with error {status}"))
+                    elif any(word in heading for word in _ERROR_PAGE_WORDS):
+                        failed.append((link["url"], f"{_path(link['url'])} shows '{heading[:60]}'"))
+                    elif len(text) < 2 and not await page.locator("input, button, img, canvas, video").count():
+                        failed.append((link["url"], f"{_path(link['url'])} is blank"))
+                except Exception as error:
+                    failed.append((link["url"], f"{_path(link['url'])} does not open: {str(error).splitlines()[0][:120]}"))
+                await self._progress("Your pages open", page)
+
+            result = CheckResult("links", "Your pages open", WORKS,
+                                 f"Checked {len(targets)} page(s) linked from your home page. All open.",
+                                 steps=[f"Open {self.url}"], page_url=self.url)
+            if failed:
+                result.status = BROKEN
+                result.summary = "Some links on your home page lead to broken pages."
+                result.page_url = failed[0][0]
+                result.steps.append(f"Follow the link to {_path(failed[0][0])}")
+                result.details = [reason for _, reason in failed]
+                try:
+                    await self._open(page, failed[0][0])
+                except Exception:
+                    pass
+            return result, page
+
+        await self._confirmed(attempt)
+
+    async def _check_forms(self, links: list[dict]) -> None:
+        found: dict[str, str] = {}
+        candidates = [self.url] + [
+            link["url"] for link in links
+            if _safe_to_follow(link["url"])
+            and any(word in f"{link['text']} {_path(link['url'])}".lower().replace("-", " ") for word in _FORM_PAGE_WORDS)
+        ][:6]
+        page = await self._fresh_page()
+        for url in candidates:
+            try:
+                await self._open(page, url)
+                for form in await form_tools.find_forms(page):
+                    found.setdefault(form.kind, url)
+            except Exception as error:
+                logger.debug("Could not inspect %s: %s", url, error)
+
+        for kind in sorted(found, key=_FORM_ORDER.index)[:MAX_FORM_CHECKS]:
+            await self._confirmed(lambda kind=kind: self._try_form(kind, found[kind]))
+
+    async def _try_form(self, kind: str, url: str):
+        page = await self._fresh_page()
+        title = _FORM_TITLES[kind]
+        await self._open(page, url)
+        form = next((f for f in await form_tools.find_forms(page) if f.kind == kind), None)
+        result = CheckResult(kind, title, NEEDS_HELP, "Kova could not find this form a second time.", page_url=url)
+        if form is None:
+            return result, page
+        await self._progress(title, page)
+
+        if kind == form_tools.LOGIN and not self.login:
+            result.summary = "Give Kova a test login and it will check that signing in works."
+            result.needs = NEEDS_LOGIN
+            return result, page
+        if kind in (form_tools.SIGNUP, form_tools.CONTACT, form_tools.SUBSCRIBE) and not self.allow_test_data:
+            result.summary = "Checking this sends test data to your app. Allow it and Kova will try."
+            result.needs = NEEDS_PERMISSION
+            return result, page
+
+        button = form.button or "the submit button"
+        result.steps = [f"Open {url}", "Fill in the form with test details", f"Press '{button}'"]
+        try:
+            await form_tools.fill(page, form, self.login if kind == form_tools.LOGIN else None)
+        except Exception as error:
+            result.summary = "Kova could not fill in this form, so it could not check it."
+            result.details = [str(error).splitlines()[0]]
+            return result, page
+
+        before_url, before_text = page.url, await _visible_text(page)
+        self._signals.clear()
+        try:
+            await page.locator(f"[data-kova-submit='{form.id}']").click(timeout=5000)
+        except Exception:
+            result.status = BROKEN
+            result.summary = f"The '{button}' button cannot be clicked."
+            return result, page
+        await _settle(page, extra_ms=1500)
+
+        after_text = await _visible_text(page)
+        new_words = _new_text(before_text, after_text)
+        alert = await _alert_text(page)
+        still_asking = await page.locator("input[type=password]:visible").count()
+        result.details = self._signals.server_errors + self._signals.errors + ([alert] if alert else [])
+        said = f"{alert} {new_words}".lower()
+        moved = _path(page.url) != _path(before_url)
+        signed_in = kind == form_tools.LOGIN and moved and not still_asking
+
+        if self._signals.server_errors:
+            result.status, result.summary = BROKEN, f"Pressing '{button}' causes a server error."
+        elif any(word in said for word in _FAILURE_WORDS):
+            result.status, result.summary = BROKEN, f"Pressing '{button}' shows an error message."
+        elif any(word in said for word in _REJECTION_WORDS):
+            result.summary = (
+                "Your app did not accept the test login. Check the email and password."
+                if kind == form_tools.LOGIN
+                else f"Your app rejected Kova's test details: “{(alert or new_words)[:140]}”"
+            )
+            result.needs = NEEDS_LOGIN if kind == form_tools.LOGIN else None
+        elif signed_in or moved or any(word in said for word in _SUCCESS_WORDS):
+            result.status, result.summary = WORKS, f"Pressing '{button}' works."
+        elif self._signals.errors:
+            result.status, result.summary = BROKEN, f"Pressing '{button}' crashes a script on the page."
+        elif self._signals.writes:
+            if all(code < 400 for code in self._signals.writes):
+                result.status = WORKS
+                result.summary = f"Your app accepted it, though the page shows no confirmation after '{button}'."
+            else:
+                result.status, result.summary = BROKEN, f"Your app refuses the request sent by '{button}'."
+                result.details.append(f"The server answered {self._signals.writes[0]}")
+        elif not new_words and page.url == before_url:
+            if await page.evaluate("() => !!document.querySelector('form :invalid')"):
+                result.summary = "The form did not accept Kova's test details, so it could not be checked."
+            else:
+                result.status, result.summary = BROKEN, f"Nothing happens when you press '{button}'."
+        else:
+            result.summary = "Something changed on the page, but Kova cannot tell whether it worked."
+        return result, page
+
+
+# --- page reading ---------------------------------------------------------
+
+async def _settle(page, extra_ms: int = 500) -> None:
+    try:
+        await page.wait_for_load_state("networkidle", timeout=5000)
+    except Exception:
+        pass  # Apps that poll are never idle.
+    await asyncio.sleep(extra_ms / 1000)
+
+
+async def _visible_text(page) -> str:
+    try:
+        return (await page.locator("body").inner_text(timeout=5000)).strip()
+    except Exception:
+        return ""
+
+
+async def _heading(page) -> str:
+    title = await page.title()
+    heading = page.locator("h1").first
+    if await heading.count():
+        title = f"{title} {await heading.inner_text()}"
+    return title.strip()
+
+
+async def _alert_text(page) -> str:
+    alerts = page.locator("[role=alert]:visible, .error:visible, .alert-danger:visible")
+    texts = [await alerts.nth(i).inner_text() for i in range(min(await alerts.count(), 3))]
+    return " ".join(t.strip() for t in texts if t.strip())
+
+
+async def _same_site_links(page) -> list[dict]:
+    raw = await page.eval_on_selector_all(
+        "a[href]", "els => els.map(e => ({url: e.href, text: (e.innerText || '').trim().slice(0, 60)}))"
+    )
+    home = urlparse(page.url)
+    links: dict[str, dict] = {}
+    for link in raw:
+        url = urldefrag(urljoin(page.url, link["url"]))[0]
+        parsed = urlparse(url)
+        if parsed.scheme in ("http", "https") and parsed.netloc == home.netloc and parsed.path != home.path:
+            links.setdefault(url, {"url": url, "text": link["text"]})
+    return list(links.values())
+
+
+def _safe_to_follow(url: str) -> bool:
+    lowered = url.lower()
+    return not any(word in lowered for word in _UNSAFE_LINK_WORDS) and not urlparse(lowered).path.endswith(_FILE_ENDINGS)
+
+
+def _new_text(before: str, after: str) -> str:
+    old = set(before.splitlines())
+    return " ".join(line.strip() for line in after.splitlines() if line.strip() and line not in old)[:600]
+
+
+def _path(url: str) -> str:
+    return urlparse(url).path or "/"
