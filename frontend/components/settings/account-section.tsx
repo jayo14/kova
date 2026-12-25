@@ -25,6 +25,7 @@ export function AccountSection({ user, onUserUpdate }: AccountSectionProps) {
   const [editOpen, setEditOpen] = useState(false);
   const [name, setName] = useState(user.user_metadata?.name ?? "");
   const [email, setEmail] = useState(user.email ?? "");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -44,6 +45,7 @@ export function AccountSection({ user, onUserUpdate }: AccountSectionProps) {
       const result = await updateProfile({
         name: name.trim(),
         email: emailChanged ? email.trim() : undefined,
+        currentPassword: emailChanged ? currentPassword : undefined,
       });
 
       if (result.error) {
@@ -62,10 +64,9 @@ export function AccountSection({ user, onUserUpdate }: AccountSectionProps) {
       }
 
       setEditOpen(false);
+      setCurrentPassword("");
       setSuccessMessage(
-        emailChanged
-          ? "Profile updated. Check your inbox to confirm your new email address."
-          : "Profile updated."
+        "Profile updated."
       );
       setTimeout(() => setSuccessMessage(null), 5000);
     } catch {
@@ -180,9 +181,17 @@ export function AccountSection({ user, onUserUpdate }: AccountSectionProps) {
                 disabled={loading}
                 required
               />
-              <p className="text-caption text-muted-foreground/80">
-                Changing your email requires confirming the link sent to your new address.
-              </p>
+              {email.trim().toLowerCase() !== user.email?.toLowerCase() && (
+                <Input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Current password, to change your email"
+                  aria-label="Current password"
+                  autoComplete="current-password"
+                  disabled={loading}
+                />
+              )}
             </div>
           </div>
 

@@ -5,6 +5,7 @@ import jwt
 import bcrypt as py_bcrypt
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from app.modules.email.service import email_service
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, EmailStr
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,6 +16,7 @@ import ssl
 import redis.asyncio as aioredis
 
 from app.infrastructure.database.session import get_session
+from app.modules.checks.guests import is_guest
 from app.modules.users.models import User
 from app.config.settings import settings
 from app.core.redis_tls import redispy_ssl_kwargs
@@ -73,6 +75,18 @@ class TokenResponse(BaseModel):
     user: dict[str, Any]
 
 
+class UpdateProfileRequest(BaseModel):
+    name: str | None = None
+    email: EmailStr | None = None
+    current_password: str | None = None
+
+
+def _require_current_password(user: User, password: str | None) -> None:
+    """A borrowed session must not be enough to take over the account."""
+    if user.password_hash and not (password and verify_password(password, user.password_hash)):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+
+
 def create_access_token(user: User) -> str:
     expires = datetime.now(timezone.utc) + timedelta(days=7)
     to_encode = {
@@ -97,10 +111,39 @@ def verify_password(password: str, hashed: str) -> bool:
     return py_bcrypt.checkpw(password.encode("utf-8"), hashed.encode("utf-8"))
 
 
+def _send_set_password_link(user: User, background_tasks: BackgroundTasks) -> None:
+    """Email a single-use link, valid for an hour, that sets the password."""
+    to_encode = {
+        "exp": datetime.now(timezone.utc) + timedelta(hours=1),
+        "sub": str(user.id),
+        "type": "reset",
+        "jti": str(uuid.uuid4()),
+        "pwv": password_fingerprint(user.password_hash),
+    }
+    reset_token = jwt.encode(to_encode, _get_jwt_secret(), algorithm="HS256")
+    link = f"{settings.FRONTEND_URL.rstrip('/')}/auth/reset-password?token={reset_token}"
+    html_content = (
+        f"<h2>Choose your password</h2><p>Click <a href='{link}'>here</a> to set it. "
+        "This link expires in 1 hour.</p>"
+    )
+    background_tasks.add_task(email_service.send_email, user.email, "Set your Kova password", html_content)
+
+
 @router.post("/register", response_model=TokenResponse)
 async def register(req: RegisterRequest, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_session)):
     _require_strong_password(req.password)
-    if await _find_user_by_email(db, req.email):
+    existing = await _find_user_by_email(db, req.email)
+    if existing and not existing.password_hash and email_service.is_configured:
+        # Invited, or signed up with only an email. A link to that inbox proves
+        # who is asking; setting the password here would let anyone claim it.
+        _send_set_password_link(existing, background_tasks)
+        # Returned, not raised: FastAPI drops background tasks on an exception.
+        return JSONResponse(
+            status_code=400,
+            content={"detail": "This email is already set up. We have emailed you a link to choose your password."},
+            background=background_tasks,
+        )
+    if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
 
     new_user = User(
@@ -149,6 +192,31 @@ async def get_me(user: User = Depends(get_current_user)):
         "email": user.email,
         "name": user.name,
         "onboarding_step": getattr(user, "onboarding_step", 0) or 0,
+        "has_password": bool(user.password_hash),
+    }
+
+
+@router.patch("/me")
+async def update_profile(
+    req: UpdateProfileRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
+    if is_guest(user):
+        raise HTTPException(status_code=403, detail="Add your email first")
+    if req.name is not None:
+        user.name = req.name.strip()[:255] or None
+    if req.email and req.email.lower() != (user.email or "").lower():
+        _require_current_password(user, req.current_password)
+        if await _find_user_by_email(db, req.email):
+            raise HTTPException(status_code=400, detail="Email already registered")
+        user.email = req.email
+    await db.commit()
+    return {
+        "id": str(user.id),
+        "email": user.email,
+        "name": user.name,
+        "access_token": create_access_token(user),
     }
 
 
@@ -174,25 +242,8 @@ async def reset_password(req: ResetPasswordRequest, background_tasks: Background
     user = await _find_user_by_email(db, req.email)
 
     if user:
-        # Generate a temporary reset JWT
-        expires = datetime.now(timezone.utc) + timedelta(hours=1)
-        jti = str(uuid.uuid4())
-        to_encode = {
-            "exp": expires,
-            "sub": str(user.id),
-            "type": "reset",
-            "jti": jti,
-            "pwv": password_fingerprint(user.password_hash),
-        }
-        secret = _get_jwt_secret()
-        reset_token = jwt.encode(to_encode, secret, algorithm="HS256")
-        
-        frontend_url = settings.FRONTEND_URL.rstrip("/")
-        reset_link = f"{frontend_url}/auth/reset-password?token={reset_token}"
-        
-        html_content = f"<h2>Password Reset</h2><p>Click <a href='{reset_link}'>here</a> to reset your password. This link expires in 1 hour.</p>"
-        background_tasks.add_task(email_service.send_email, user.email, "Reset your Kova password", html_content)
-        
+        _send_set_password_link(user, background_tasks)
+
     # Always return success to prevent email enumeration
     return {"message": "If that email exists, we sent a password reset link."}
 
@@ -206,6 +257,7 @@ class ResetPasswordConfirmRequest(BaseModel):
 
 
 class ChangePasswordRequest(BaseModel):
+    current_password: str | None = None
     new_password: str | None = None
     password: str | None = None
 
@@ -326,6 +378,7 @@ async def change_password(
     db: AsyncSession = Depends(get_session),
 ):
     pwd = _require_strong_password(req.new_password or req.password)
+    _require_current_password(user, req.current_password)
 
     user.password_hash = hash_password(pwd)
     await db.commit()

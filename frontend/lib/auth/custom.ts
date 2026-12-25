@@ -257,7 +257,12 @@ export class CustomAuthClient {
       }
     },
 
-    updateUser: async (attrs: { password?: string; email?: string; data?: Record<string, string> }) => {
+    updateUser: async (attrs: {
+      password?: string;
+      currentPassword?: string;
+      email?: string;
+      data?: Record<string, string>;
+    }) => {
       const token = typeof window !== "undefined" ? Cookies.get("access_token") : undefined;
       if (!token) {
         return { data: { user: null }, error: new Error("Not authenticated") };
@@ -271,7 +276,7 @@ export class CustomAuthClient {
               "Content-Type": "application/json",
               Authorization: `Bearer ${token}`,
             },
-            body: JSON.stringify({ new_password: attrs.password }),
+            body: JSON.stringify({ new_password: attrs.password, current_password: attrs.currentPassword }),
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) {
@@ -281,6 +286,28 @@ export class CustomAuthClient {
           if (data.access_token) {
             Cookies.set("access_token", data.access_token, { expires: 7, path: "/" });
           }
+        }
+
+        if (attrs.email || attrs.data?.name) {
+          const res = await fetch("/api/v1/auth/me", {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${Cookies.get("access_token")}`,
+            },
+            body: JSON.stringify({
+              name: attrs.data?.name,
+              email: attrs.email,
+              current_password: attrs.currentPassword,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const detail = typeof data.detail === "string" ? data.detail : "Failed to update profile";
+            return { data: { user: null }, error: new Error(detail) };
+          }
+          Cookies.set("access_token", data.access_token, { expires: 7, path: "/" });
+          _cachedUser = null;
         }
 
         const { data } = await this.auth.getUser();

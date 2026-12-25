@@ -22,41 +22,28 @@ function mapAuthError(errorMsg?: string, fallback = "Something went wrong. Try a
 export async function updateProfile(updates: {
   name?: string;
   email?: string;
+  currentPassword?: string;
 }): Promise<{ error?: string; user?: User }> {
   try {
-    const supabase = createClient();
-
-    const authUpdates: Record<string, string> = {};
-    if (updates.name !== undefined) authUpdates.name = updates.name.trim();
-
-    if (Object.keys(authUpdates).length > 0) {
-      const { data, error } = await supabase.auth.updateUser({
-        data: authUpdates,
-      });
-      if (error) return { error: mapAuthError(error.message) };
-      if (data.user) return { user: data.user };
-    }
-
-    if (updates.email !== undefined && updates.email.trim()) {
-      const { data, error } = await supabase.auth.updateUser({
-        email: updates.email.trim(),
-      });
-      if (error) return { error: mapAuthError(error.message) };
-      if (data.user) return { user: data.user };
-    }
-
-    const { data: { user } } = await supabase.auth.getUser();
-    return { user: user ?? undefined };
+    const { data, error } = await createClient().auth.updateUser({
+      data: updates.name === undefined ? undefined : { name: updates.name.trim() },
+      email: updates.email?.trim() || undefined,
+      currentPassword: updates.currentPassword,
+    });
+    // The server's messages here are written for people, so show them as they are.
+    if (error) return { error: error.message };
+    return { user: data.user ?? undefined };
   } catch {
     return { error: "Something went wrong. Try again." };
   }
 }
 
-export async function updatePassword(newPassword: string): Promise<{ error?: string }> {
+export async function updatePassword(newPassword: string, currentPassword?: string): Promise<{ error?: string }> {
   try {
     const supabase = createClient();
     const { error } = await supabase.auth.updateUser({
       password: newPassword,
+      currentPassword,
     });
     if (error) return { error: mapAuthError(error.message) };
     return {};

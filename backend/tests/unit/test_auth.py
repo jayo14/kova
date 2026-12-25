@@ -249,7 +249,7 @@ async def test_reset_password_confirm_flow(db_session: AsyncSession):
             resp = await c.post(
                 "/api/v1/auth/change-password",
                 headers={"Authorization": f"Bearer {auth_token}"},
-                json={"new_password": "changedPassword123!"},
+                json={"current_password": "validNewPassword123!", "new_password": "changedPassword123!"},
             )
             assert resp.status_code == 200
             await db_session.refresh(user)

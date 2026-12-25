@@ -74,7 +74,7 @@ export function PasswordSection() {
         return;
       }
 
-      const result = await updatePassword(next);
+      const result = await updatePassword(next, cur);
       if (result.error) {
         setError(result.error);
         return;
