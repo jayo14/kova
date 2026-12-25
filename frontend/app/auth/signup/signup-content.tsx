@@ -101,10 +101,10 @@ export function SignupContent() {
 
       // Check for custom redirect or default to onboarding
       const redirectParam = searchParams.get("redirect");
-      if (redirectParam && redirectParam.startsWith("/")) {
+      if (redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")) {
         router.push(redirectParam);
       } else {
-        router.push("/onboarding");
+        router.push("/apps");
       }
       router.refresh();
     } catch (err) {

@@ -29,7 +29,7 @@ export function AppHeader({
         >
           <MaterialIcon name="menu" size={20} />
         </Button>
-        <a href="/dashboard" className="flex items-center lg:hidden" aria-label="Kova home">
+        <a href="/apps" className="flex items-center lg:hidden" aria-label="Kova home">
           <Logo size="sm" />
         </a>
 

@@ -59,8 +59,8 @@ const satoshi = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Kova — Autonomous software agent",
-  description: "Give Kova a website and a goal. It explores the product, figures out what needs to happen, and executes the journey like a real user.",
+  title: "Kova — Know your app still works",
+  description: "Paste your app's link. Kova uses it like a customer and tells you what is broken, with a prompt to fix it.",
 };
 
 export default function RootLayout({

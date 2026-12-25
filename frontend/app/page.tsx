@@ -1,5 +1,5 @@
-import { LandingRedesign } from "@/components/marketing/landing-redesign";
+import { Landing } from "@/components/checks/landing";
 
 export default function Home() {
-  return <LandingRedesign />;
+  return <Landing />;
 }

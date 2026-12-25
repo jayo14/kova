@@ -19,16 +19,10 @@ interface NavItem {
 }
 
 const primaryNav: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: "dashboard" },
-  { label: "Explore Studio", href: "/explore", icon: "explore" },
-  { label: "Flows", href: "/flows", icon: "account_tree" },
-  { label: "Proof & Runs", href: "/executions", icon: "verified" },
-  { label: "Projects", href: "/projects", icon: "folder" },
+  { label: "My apps", href: "/apps", icon: "verified" },
 ];
 
 const secondaryNav: NavItem[] = [
-  { label: "Credentials", href: "/credentials", icon: "key" },
-  { label: "Organization", href: "/organization", icon: "group" },
   { label: "Settings", href: "/settings", icon: "settings" },
 ];
 
@@ -41,7 +35,6 @@ export function MobileNav({ open, onOpenChange }: MobileNavProps) {
   const pathname = usePathname();
 
   const isActive = (href: string) => {
-    if (href === "/dashboard") return pathname === "/dashboard";
     return pathname.startsWith(href);
   };
 
@@ -51,7 +44,7 @@ export function MobileNav({ open, onOpenChange }: MobileNavProps) {
         <SheetHeader className="border-b border-border px-5 py-4 text-left">
           <SheetTitle className="sr-only">Mobile navigation</SheetTitle>
           <Link
-            href="/dashboard"
+            href="/apps"
             onClick={() => onOpenChange(false)}
             className="flex items-center gap-2"
             aria-label="Kova home"

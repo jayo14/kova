@@ -78,19 +78,11 @@ export function UserMenu({ user }: UserMenuProps) {
         <DropdownMenuSeparator className="my-1" />
 
         <DropdownMenuItem
-          onClick={() => router.push("/dashboard")}
+          onClick={() => router.push("/apps")}
           className="gap-2.5 px-3 py-2 cursor-pointer text-body-sm"
         >
-          <MaterialIcon name="dashboard" size={16} className="text-muted-foreground" />
-          <span>Dashboard</span>
-        </DropdownMenuItem>
-
-        <DropdownMenuItem
-          onClick={() => router.push("/projects")}
-          className="gap-2.5 px-3 py-2 cursor-pointer text-body-sm"
-        >
-          <MaterialIcon name="folder" size={16} className="text-muted-foreground" />
-          <span>Projects</span>
+          <MaterialIcon name="verified" size={16} className="text-muted-foreground" />
+          <span>My apps</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem

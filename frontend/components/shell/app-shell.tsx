@@ -30,7 +30,7 @@ export function AppShell({ children, user, organizationName }: AppShellProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <AppSidebar organizationName={activeWorkspaceName} />
+      <AppSidebar />
       <MobileNav open={mobileNavOpen} onOpenChange={setMobileNavOpen} />
 
       <div className="lg:pl-60">

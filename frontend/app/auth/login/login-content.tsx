@@ -92,10 +92,10 @@ export function LoginContent() {
 
       // Check for custom redirect or default to dashboard
       const redirectParam = searchParams.get("redirect");
-      if (redirectParam && redirectParam.startsWith("/")) {
+      if (redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")) {
         router.push(redirectParam);
       } else {
-        router.push("/dashboard");
+        router.push("/apps");
       }
       router.refresh();
     } catch (err) {

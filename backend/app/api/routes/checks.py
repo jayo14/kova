@@ -108,6 +108,7 @@ def _checkup_view(checkup: Checkup, app: WatchedApp, project: Project, user: Use
         "allow_test_data": app.allow_test_data,
         "has_login": project.test_credentials_ref is not None,
         "is_guest": is_guest(user),
+        "email_alerts": email_service.is_configured,
     }
 
 

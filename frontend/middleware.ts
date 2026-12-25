@@ -1,6 +1,8 @@
 import { createServerClient as createCustomServerClient, type CookieToSet } from "./lib/auth/custom-server";
 import { NextResponse, type NextRequest } from "next/server";
 
+const HIDDEN = ["/dashboard", "/onboarding", "/explore", "/organization"];
+
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -31,21 +33,27 @@ export async function middleware(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
+  // Screens from the earlier product are hidden while the simple flow launches.
+  if (HIDDEN.some((route) => pathname === route || pathname.startsWith(`${route}/`))) {
+    const url = request.nextUrl.clone();
+    url.pathname = user ? "/apps" : "/";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
   const isAuthRoute = pathname.startsWith("/auth");
   const isProtectedRoute =
-    pathname.startsWith("/dashboard") ||
-    pathname.startsWith("/explore") ||
+    pathname.startsWith("/apps") ||
     pathname.startsWith("/projects") ||
     pathname.startsWith("/flows") ||
     pathname.startsWith("/executions") ||
     pathname.startsWith("/credentials") ||
-    pathname.startsWith("/organization") ||
     pathname.startsWith("/settings");
 
   if (isAuthRoute && user) {
-    const nextPath = request.nextUrl.searchParams.get("redirect") || "/dashboard";
+    const nextPath = request.nextUrl.searchParams.get("redirect") || "/apps";
     const url = request.nextUrl.clone();
-    url.pathname = nextPath.startsWith("/") ? nextPath : "/dashboard";
+    url.pathname = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/apps";
     url.search = "";
     return NextResponse.redirect(url);
   }
@@ -54,7 +62,7 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
 
-    if (pathname !== "/dashboard") {
+    if (pathname !== "/apps") {
       url.searchParams.set("redirect", pathname);
     }
 
@@ -70,6 +78,9 @@ export const config = {
     "/dashboard/:path*",
     "/explore/:path*",
     "/explore",
+    "/apps/:path*",
+    "/apps",
+    "/onboarding",
     "/projects/:path*",
     "/flows/:path*",
     "/executions/:path*",
