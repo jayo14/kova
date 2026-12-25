@@ -188,16 +188,24 @@ async def _notify_if_newly_broken(db, checkup: Checkup, app: WatchedApp, project
     """Email the owner about things that worked last time and are broken now."""
     if checkup.trigger != "daily":
         return
-    previous = (await db.execute(
-        select(Checkup)
-        .where(Checkup.project_id == checkup.project_id, Checkup.status == "done", Checkup.id != checkup.id)
-        .order_by(Checkup.created_at.desc())
-        .limit(1)
-    )).scalar_one_or_none()
-    before = {r["key"]: r["status"] for r in previous.results} if previous else {}
-    newly = [r for r in checkup.results if r["status"] == BROKEN and before.get(r["key"]) == WORKS]
-    if checkup.status == "failed" and previous:
-        newly = [{"summary": checkup.error_message}]
+    async def latest(*statuses: str) -> Checkup | None:
+        return (await db.execute(
+            select(Checkup)
+            .where(
+                Checkup.project_id == checkup.project_id, Checkup.status.in_(statuses), Checkup.id != checkup.id
+            )
+            .order_by(Checkup.created_at.desc())
+            .limit(1)
+        )).scalar_one_or_none()
+
+    if checkup.status == "failed":
+        # Tell them when the app goes down, not on every day it stays down.
+        previous = await latest("done", "failed")
+        newly = [{"summary": checkup.error_message}] if previous and previous.status == "done" else []
+    else:
+        previous = await latest("done")
+        before = {r["key"]: r["status"] for r in previous.results} if previous else {}
+        newly = [r for r in checkup.results if r["status"] == BROKEN and before.get(r["key"]) == WORKS]
     user = await db.get(User, app.user_id)
     if not newly or not user or is_guest(user) or not email_service.is_configured:
         return
