@@ -61,6 +61,11 @@ class Settings(BaseSettings):
     # Per-IP limit for sign-in, sign-up and password endpoints in production.
     AUTH_RATE_LIMIT_PER_MINUTE: int = 20
 
+    # Limits on the free, no-sign-up checkups.
+    FREE_APP_LIMIT: int = 1
+    CHECKS_PER_IP_PER_HOUR: int = 10
+    CHECKS_PER_APP_PER_DAY: int = 20
+
     @property
     def cors_origins_list(self) -> list[str]:
         origins = [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]

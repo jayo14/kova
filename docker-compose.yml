@@ -90,7 +90,7 @@ services:
       start_period: 60s
     # Chromium shutdown plus in-flight task cleanup needs more than the 10s default.
     stop_grace_period: 90s
-    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=1
+    command: celery -A app.workers.celery_app worker -B --loglevel=info --concurrency=1 -Q kova-free,kova-pro,kova-enterprise
 
   # Next.js frontend
   kova-frontend:

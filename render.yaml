@@ -47,7 +47,7 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     plan: starter
-    dockerCommand: celery -A app.workers.celery_app worker --loglevel=info --concurrency=2
+    dockerCommand: celery -A app.workers.celery_app worker -B --loglevel=info --concurrency=2 -Q kova-free,kova-pro,kova-enterprise
     envVars:
       - key: ENVIRONMENT
         value: production

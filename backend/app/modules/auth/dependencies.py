@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.database.session import get_session
 from app.config.settings import settings
+from app.modules.checks.guests import GUEST_PATHS, is_guest
 from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
 
@@ -157,8 +158,17 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Session expired, please sign in again",
         )
+    if is_guest(user) and request is not None and not _guest_may_call(request.url.path):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Add your email to use this part of Kova",
+        )
     user._token_scopes = ["*"]
     return user
+
+
+def _guest_may_call(path: str) -> bool:
+    return any(path == allowed or path.startswith(f"{allowed}/") for allowed in GUEST_PATHS)
 
 
 async def get_optional_current_user(

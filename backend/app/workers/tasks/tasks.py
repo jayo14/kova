@@ -18,6 +18,7 @@ import app.modules.flows.models  # noqa: F401
 import app.modules.executions.models  # noqa: F401
 import app.modules.credentials.models  # noqa: F401
 import app.modules.users.models  # noqa: F401
+import app.workers.tasks.checkup  # noqa: F401
 
 logger = logging.getLogger(__name__)
 

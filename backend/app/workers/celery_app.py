@@ -63,6 +63,12 @@ celery_app.conf.update(
     # gets a graceful cleanup window before the recovery watchdog declares it
     # abandoned at 660s. The hard kill is raised per-task to 3660s.
     soft_time_limit=630,
+    # Run the worker with -B to start daily checkups. Extra schedulers are
+    # harmless: each due app is claimed by a single conditional update.
+    beat_schedule={
+        "start-due-checkups": {"task": "start_due_checkups", "schedule": 900.0},
+    },
+    beat_schedule_filename="/tmp/celerybeat-schedule",
     task_default_queue=default_queue,
     task_default_exchange=default_queue,
     task_default_routing_key=default_queue,

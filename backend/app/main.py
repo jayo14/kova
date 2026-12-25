@@ -11,6 +11,7 @@ from redis.asyncio import Redis
 import sentry_sdk
 
 from app.api.routes import (
+    checks,
     auth,
     billing,
     ci,
@@ -336,6 +337,7 @@ app.include_router(exploration.router, prefix="/api/v1")
 app.include_router(exploration.router)
 app.include_router(exploration.explorations_router, prefix="/api/v1")
 app.include_router(exploration.explorations_router)
+app.include_router(checks.router, prefix="/api/v1")
 app.include_router(metrics.router)
 app.include_router(viewport.router)
 

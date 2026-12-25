@@ -15,10 +15,10 @@ case "${KOVA_ROLE:-all}" in
     migrate
     exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" ;;
   worker)
-    exec celery -A app.workers.celery_app worker --loglevel=info --concurrency="$CONC" -Q "$QUEUES" ;;
+    exec celery -A app.workers.celery_app worker -B --loglevel=info --concurrency="$CONC" -Q "$QUEUES" ;;
   all)
     migrate
-    celery -A app.workers.celery_app worker --loglevel=info --concurrency="$CONC" -Q "$QUEUES" &
+    celery -A app.workers.celery_app worker -B --loglevel=info --concurrency="$CONC" -Q "$QUEUES" &
     WORKER_PID=$!
     uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" &
     API_PID=$!
