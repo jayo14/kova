@@ -6,6 +6,7 @@ import { useState } from "react";
 const OWNER = "Needs your ownership tag";
 
 const CHECKS = [
+  { name: "Payments", does: "Presses your buy button and waits for checkout.", tells: "Whether people can still pay you. Kova never enters a card or pays.", needs: OWNER },
   { name: "Links", does: "Opens the pages linked from your home page.", tells: "Which ones show an error or come up blank.", needs: "Runs straight away" },
   { name: "Sign up", does: "Creates a test account with made-up details.", tells: "Whether a new person can actually get in.", needs: OWNER },
   { name: "Log in", does: "Signs in with a test account you give it.", tells: "Whether your existing users can come back.", needs: OWNER },
@@ -16,7 +17,7 @@ const CHECKS = [
 
 /** Pick a part of an app to see what Kova does with it. */
 export function Explorer() {
-  const [selected, setSelected] = useState(1);
+  const [selected, setSelected] = useState(0);
   const check = CHECKS[selected];
 
   return (

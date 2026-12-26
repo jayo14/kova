@@ -13,7 +13,7 @@ import { Reveal, useScrollProgress } from "./motion";
 const BUILDERS = ["Lovable", "Bolt", "Replit", "v0", "Cursor"];
 
 const STATEMENT =
-  "You built it in a weekend. Real people use it every day. If sign up breaks on a Tuesday, who tells you?";
+  "You built it in a weekend. Real people use it every day. If checkout breaks on a Tuesday, who tells you?";
 
 const PLANS = [
   { id: null, name: "Free", price: "$0", note: "Available now", points: ["1 app", "Full check with screenshots", "Daily checks included for now"] },
@@ -23,7 +23,7 @@ const PLANS = [
 
 const QUESTIONS = [
   ["Do I need to know how to code?", "No. You paste a link, and anything broken comes with a prompt you paste into the tool that built your app."],
-  ["Could it mess up my app?", "To begin with Kova only reads your pages and uses search. It sends other forms after you show the app is yours and allow it, and it never submits delete or payment forms."],
+  ["Could it mess up my app?", "To begin with Kova only reads your pages and uses search. After you show the app is yours and allow it, it sends your forms and opens your checkout. It never pays or deletes anything."],
   ["How do I show an app is mine?", "Kova gives you a short line to add to your home page. Paste it into your AI builder, publish, and run the check again."],
   ["Does it prove my whole app works?", "No. It covers what is listed on your results page, and says so when it cannot tell."],
   ["Which apps can it check?", "Web apps with a public link, however they were built."],

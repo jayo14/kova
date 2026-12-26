@@ -44,8 +44,8 @@ export function Hero() {
               <Row title="Your pages open" status="Works" />
             </FloatingCard>
             <FloatingCard delay="1.25s" className="mt-3">
-              <Row title="People can sign up" status="Broken" />
-              <p className="mt-2 text-sm text-[#6B5646]">Pressing “Create account” causes a server error.</p>
+              <Row title="People can pay you" status="Broken" />
+              <p className="mt-2 text-sm text-[#6B5646]">Pressing “Buy now” causes a server error.</p>
               <div className="mt-3 rounded-full bg-[#2A170D] py-2.5 text-center text-sm font-semibold text-[#FBF7F0]">
                 Copy fix prompt
               </div>

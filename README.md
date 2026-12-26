@@ -13,8 +13,9 @@ No account to try it, no scripts to write, and no AI key needed for checks.
 - Runs a failure a second time before reporting it as broken.
 - Sends no form except search until you show the app is yours, by adding a tag
   Kova gives you to your home page.
-- Asks before doing anything that creates data. It never submits delete or
-  payment forms.
+- Asks before doing anything that creates data.
+- For apps proven yours, presses your buy button to see that checkout opens. It
+  never enters a card or pays, and never submits delete or payment forms.
 - With an email, checks again every day and writes to you when something that
   worked stops working (needs email sending to be set up).
 

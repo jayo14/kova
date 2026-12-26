@@ -10,7 +10,7 @@ const STEPS = [
   },
   {
     title: "Watch Kova use it",
-    text: "It opens your pages and tries your forms in a real browser, and shows each answer as soon as it is proven.",
+    text: "It opens your pages, your checkout and your forms in a real browser, and shows each answer as soon as it is proven.",
     visual: <ChecksVisual />,
   },
   {
@@ -106,7 +106,7 @@ function ChecksVisual() {
   const rows = [
     ["Your app loads", "Works", "bg-green-100 text-green-800"],
     ["Your pages open", "Works", "bg-green-100 text-green-800"],
-    ["People can sign up", "Broken", "bg-red-100 text-red-800"],
+    ["People can pay you", "Broken", "bg-red-100 text-red-800"],
     ["People can log in", "Needs your help", "bg-amber-100 text-amber-900"],
   ];
   return (
@@ -127,7 +127,7 @@ function FixVisual() {
       <p className="text-xs font-semibold uppercase tracking-widest text-[#8A3513]">Fix prompt</p>
       <p className="mt-3 font-mono text-[13px] leading-6">
         Something is broken in my live app.<br /><br />
-        Problem: Pressing “Create account” causes a server error.<br /><br />
+        Problem: Pressing “Buy now” causes a server error.<br /><br />
         Find the cause and fix it.
       </p>
       <p className="mt-4 rounded-full bg-[#F1E7D8] py-2.5 text-center text-sm font-semibold">Copy</p>
@@ -147,7 +147,7 @@ function EmailVisual() {
       </div>
       <p className="mt-4 font-heading text-lg font-bold">Something broke on your app</p>
       <p className="mt-1 text-sm text-[#6B5646]">These worked before and do not now:</p>
-      <p className="mt-2 rounded-2xl bg-[#F1E7D8] p-3 text-sm">Pressing “Create account” causes a server error.</p>
+      <p className="mt-2 rounded-2xl bg-[#F1E7D8] p-3 text-sm">Pressing “Buy now” causes a server error.</p>
     </div>
   );
 }
