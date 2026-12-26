@@ -14,6 +14,7 @@ from urllib.parse import urldefrag, urljoin, urlparse
 from app.engine.browser.masking import build_mask_locators, configured_extra_mask_selectors
 from app.engine.browser.session import BrowserSession
 from app.engine.checkup import forms as form_tools
+from app.engine.checkup import payment as payment_tools
 from app.engine.checkup.report import (
     BROKEN,
     NEEDS_HELP,
@@ -111,6 +112,7 @@ class Checkup:
             if links is not None:
                 await self._check_links(links)
                 self._owned = await self._proves_ownership()
+                await self._check_payment(links)
                 await self._check_forms(links)
             return self.results
         finally:
@@ -268,6 +270,91 @@ class Checkup:
             return result, page
 
         await self._confirmed(attempt)
+
+    async def _check_payment(self, links: list[dict]) -> None:
+        candidates = [self.url] + [
+            link["url"] for link in links
+            if _safe_to_follow(link["url"])
+            and any(word in f"{link['text']} {_path(link['url'])}".lower() for word in payment_tools.PAGE_WORDS)
+        ][:4]
+        page = await self._fresh_page()
+        for url in candidates:
+            try:
+                await self._open(page, url)
+                found = await payment_tools.find_buy_button(page)
+            except Exception as error:
+                logger.debug("Could not look for a buy button on %s: %s", url, error)
+                continue
+            if found:
+                await self._confirmed(lambda url=url: self._try_payment(url))
+                return
+
+    async def _try_payment(self, url: str):
+        """Press the buy button and see whether checkout opens. Nothing is paid."""
+        page = await self._fresh_page()
+        await self._open(page, url)
+        result = CheckResult("payment", "People can pay you", NEEDS_HELP,
+                             "Kova could not find your buy button a second time.", page_url=url)
+        button = await payment_tools.find_buy_button(page)
+        if button is None:
+            return result, page
+        name = button["text"]
+        await self._progress(result.title, page)
+
+        # Starting a checkout creates something in the app, so it is for the owner to allow.
+        if not self._owned:
+            result.needs = NEEDS_OWNERSHIP
+            result.summary = "Show Kova this app is yours and it will try your checkout."
+            return result, page
+        if not _same_host(page.url, self.url):
+            result.summary = "This button is on another website, so Kova left it alone."
+            return result, page
+        if not self.allow_test_data:
+            result.needs = NEEDS_PERMISSION
+            result.summary = f"Allow it and Kova will press '{name}' to see checkout open. Nothing is paid."
+            return result, page
+
+        result.steps = [f"Open {url}", f"Press '{name}'"]
+        before_url, before_text = page.url, await _visible_text(page)
+        self._signals.clear()
+        popups = []
+        page.on("popup", lambda popup: popups.append(popup))
+        try:
+            await page.locator(f"[{payment_tools.BUTTON_MARK}='{button['id']}']").click(timeout=5000)
+        except Exception:
+            result.status, result.summary = BROKEN, f"The '{name}' button cannot be clicked."
+            return result, page
+        await _settle(page, extra_ms=2000)
+        if popups:
+            page = popups[-1]
+            await _settle(page, extra_ms=1000)
+
+        after_text = await _visible_text(page)
+        new_words = _new_text(before_text, after_text)
+        alert = await _alert_text(page)
+        said = f"{alert} {new_words}".lower()
+        heading = (await _heading(page)).lower()
+        result.details = self._signals.server_errors + self._signals.errors + ([alert] if alert else [])
+
+        if self._signals.server_errors:
+            result.status, result.summary = BROKEN, f"Pressing '{name}' causes a server error."
+        elif await payment_tools.payment_box_showing(page):
+            result.status, result.summary = WORKS, f"Pressing '{name}' opens checkout. Nothing was paid."
+        elif any(word in said for word in _FAILURE_WORDS):
+            result.status, result.summary = BROKEN, f"Pressing '{name}' shows an error message."
+        elif page.url != before_url and any(word in heading for word in _ERROR_PAGE_WORDS):
+            result.status, result.summary = BROKEN, f"'{name}' leads to a broken page."
+        elif await page.locator("input[type=password]:visible").count():
+            result.summary = f"'{name}' asks people to sign in first, so Kova could not reach checkout."
+        elif self._signals.errors:
+            result.status, result.summary = BROKEN, f"Pressing '{name}' crashes a script on the page."
+        elif self._signals.writes and any(code >= 400 for code in self._signals.writes):
+            result.status, result.summary = BROKEN, f"Your app refuses the request sent by '{name}'."
+        elif page.url == before_url and not new_words and not self._signals.writes:
+            result.status, result.summary = BROKEN, f"Nothing happens when you press '{name}'."
+        else:
+            result.summary = f"Kova pressed '{name}' but could not find a payment box."
+        return result, page
 
     async def _check_forms(self, links: list[dict]) -> None:
         found: dict[str, str] = {}

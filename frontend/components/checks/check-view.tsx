@@ -214,9 +214,9 @@ function PermissionPanel({ busy, onAllow }: { busy: boolean; onAllow: () => void
   const [agreed, setAgreed] = useState(false);
   return (
     <section className={`${card} mt-4`}>
-      <h2 className="font-heading text-lg font-bold">Let Kova try your forms</h2>
+      <h2 className="font-heading text-lg font-bold">Let Kova try your forms and checkout</h2>
       <p className="mt-1 text-sm text-[#6B5646]">
-        Kova will sign up and send messages using obviously fake details ending in @example.com. These will
+        Kova will sign up, send messages and open your checkout, without paying, using fake details ending in @example.com. These will
         appear in your app&apos;s data and in any notifications it sends.
       </p>
       <label className="mt-3 flex items-start gap-2 text-sm">
@@ -235,7 +235,7 @@ function OwnershipPanel({ tag, busy, onAdded }: { tag: string; busy: boolean; on
 
   return (
     <section className={`${card} mt-4`}>
-      <h2 className="font-heading text-lg font-bold">Let Kova try your forms</h2>
+      <h2 className="font-heading text-lg font-bold">Let Kova try your forms and checkout</h2>
       <p className="mt-1 text-sm text-[#6B5646]">
         First show that this app is yours. Paste this into your AI builder and publish your app.
       </p>
@@ -250,7 +250,7 @@ function OwnershipPanel({ tag, busy, onAdded }: { tag: string; busy: boolean; on
       </button>
       <label className="mt-4 flex items-start gap-2 text-sm">
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1" />
-        Kova may sign up and send messages with fake @example.com details. They will appear in my app&apos;s data.
+        Kova may sign up, send messages and open checkout (never paying) with fake @example.com details. These will appear in my app&apos;s data.
       </label>
       <button type="button" disabled={!agreed || busy} onClick={onAdded} className={`${primaryButton} mt-3`}>
         I&apos;ve published it, check my forms
