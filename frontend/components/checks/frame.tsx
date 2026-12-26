@@ -13,7 +13,7 @@ export const field =
   "w-full rounded-xl border border-[#2A170D]/15 bg-white px-4 py-2.5 text-base text-[#2A170D] outline-none focus:border-[#8A3513] focus:ring-2 focus:ring-[#8A3513]/20";
 
 /** Header and page width shared by every screen a new user sees. */
-export function Frame({ children }: { children: React.ReactNode }) {
+export function Frame({ children, links = [] }: { children: React.ReactNode; links?: [string, string][] }) {
   const [signedIn, setSignedIn] = useState(false);
   // Read the cookie after mount so server and browser render the same HTML.
   useEffect(() => {
@@ -22,12 +22,16 @@ export function Frame({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#FBF7F0] text-[#2A170D]">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-5">
+    <div className="min-h-screen overflow-x-clip bg-[#FBF7F0] text-[#2A170D]">
+      <header className="sticky top-0 z-20 border-b border-[#2A170D]/5 bg-[#FBF7F0]/70 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
         <Link href="/" className="font-heading text-2xl font-bold tracking-tight">
           Kova<span className="text-[#D58A56]">.</span>
         </Link>
-        <nav className="flex items-center gap-4 text-sm font-medium text-[#6B5646]">
+        <nav className="flex items-center gap-4 text-sm font-medium text-[#6B5646] sm:gap-6">
+          {links.map(([label, href]) => (
+            <a key={href} href={href} className="hidden hover:text-[#8A3513] sm:inline">{label}</a>
+          ))}
           {signedIn ? (
             <>
               <Link href="/apps" className="hover:text-[#8A3513]">My apps</Link>
@@ -37,6 +41,7 @@ export function Frame({ children }: { children: React.ReactNode }) {
             <Link href="/auth/login" className="hover:text-[#8A3513]">Sign in</Link>
           )}
         </nav>
+        </div>
       </header>
       <main className="mx-auto max-w-5xl px-5 pb-24">{children}</main>
     </div>
