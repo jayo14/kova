@@ -10,7 +10,9 @@ import uuid
 import jwt
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from app.infrastructure.database.base import Base
 
 from app.api import get_session
 from app.config.settings import settings
@@ -36,8 +38,13 @@ def _make_auth_header(user: User) -> dict[str, str]:
 
 
 @pytest.fixture
-async def load_test_env(db_engine):
-    session_factory = async_sessionmaker(db_engine, class_=AsyncSession, expire_on_commit=False)
+async def load_test_env(tmp_path):
+    # A database file gives each request its own connection, as a server would. The
+    # shared in-memory one let parallel requests commit over each other at random.
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path}/load.db", connect_args={"timeout": 30})
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     N = 10
     user_flows = []
@@ -88,6 +95,7 @@ async def load_test_env(db_engine):
     app.dependency_overrides[get_session] = override_get_db
     yield session_factory, user_flows
     app.dependency_overrides.pop(get_session, None)
+    await engine.dispose()
 
 
 @pytest.mark.asyncio
