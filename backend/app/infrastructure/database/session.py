@@ -115,6 +115,8 @@ def create_worker_engine(url: str | None = None) -> AsyncEngine:
     active loop, and await engine.dispose() releases the engine.
     """
     target_url = url or settings.DATABASE_URL
+    if not target_url.startswith("postgresql"):
+        return create_async_engine(target_url, poolclass=NullPool)
     connect_args: dict = {
         "server_settings": {
             "tcp_keepalives_idle": "60",
