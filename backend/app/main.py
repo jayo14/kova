@@ -367,7 +367,9 @@ async def readiness():
             await connection.execute(text("SELECT 1"))
     except Exception as e:
         pg_ok = False
-        pg_error = str(e)
+        # The details name hosts and users, so they go to the log and not to the caller.
+        pg_error = "unavailable"
+        logger.warning("Readiness: database check failed: %s", e)
 
     redis_ok = True
     redis_error = None
@@ -386,7 +388,8 @@ async def readiness():
             await r.aclose()
     except Exception as e:
         redis_ok = False
-        redis_error = str(e)
+        redis_error = "unavailable"
+        logger.warning("Readiness: Redis check failed: %s", e)
 
     from app.engine.worker_liveness import get_queued_status_payload, WorkerStatus
     worker_info = await get_queued_status_payload()

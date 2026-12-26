@@ -8,6 +8,7 @@ import uuid
 
 import pytest
 
+from app.infrastructure.database.session import engine
 from app.main import app
 from tests.security.conftest import API
 
@@ -69,3 +70,16 @@ async def test_route_never_crashes_on_nonsense(client, alice, method, path):
                 headers={**headers, "Content-Type": "application/json"},
             )
             assert res.status_code < 500 or res.status_code in (501, 503), f"{body!r}: {res.text[:300]}"
+
+
+@pytest.mark.asyncio
+async def test_readiness_does_not_tell_strangers_about_the_infrastructure(client, monkeypatch):
+    def refuse(*args, **kwargs):
+        raise OSError("could not connect to db-internal.corp:5432 as user kova_admin")
+
+    monkeypatch.setattr(type(engine), "connect", refuse)
+
+    res = await client.get("/health/ready")
+
+    assert res.status_code == 503
+    assert "db-internal" not in res.text and "kova_admin" not in res.text
