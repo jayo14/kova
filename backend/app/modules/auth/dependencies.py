@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.database.session import get_session
 from app.config.settings import settings
+from app.modules.auth.token_scopes import token_may_call
 from app.modules.checks.guests import GUEST_PATHS, is_guest
 from app.modules.users.models import User
 from app.modules.users.repository import UserRepository
@@ -79,7 +80,13 @@ async def get_current_user(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User not found",
             )
-        user._token_scopes = api_token.scopes if getattr(api_token, "scopes", None) else ["*"]
+        # None is a token from before scopes existed; an empty list grants nothing.
+        user._token_scopes = ["*"] if api_token.scopes is None else api_token.scopes
+        if request is not None and not token_may_call(user._token_scopes, request.method, request.url.path):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Forbidden: Token missing required scope for this action",
+            )
         return user
 
     secret = _get_jwt_secret()

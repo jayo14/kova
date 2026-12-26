@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Callable, Iterable
 
 from fastapi import Depends, HTTPException, Request, status
@@ -46,6 +47,27 @@ def has_scope(granted_scopes: Iterable[str] | None, required_scope: str) -> bool
             return True
 
     return False
+
+
+# What a limited token needs in order to change something. A path not listed here,
+# including everything about the account and billing, is closed to limited tokens.
+_WRITES: tuple[tuple[str, str], ...] = (
+    (r"/flows(/|:|$)|/suites(/|$)|/projects/[^/]+/flows", SCOPE_FLOWS_WRITE),
+    (r"/(executions|runs|explorations?|checks)(/|$)", SCOPE_EXECUTIONS_WRITE),
+    (r"/ci(/|$)", SCOPE_CI_VALIDATE),
+    (r"(/projects/[^/]+)?/integrations(/|$)", SCOPE_INTEGRATIONS_MANAGE),
+    (r"/orgs(/|$)|/projects/[^/]+/members(/|$)", SCOPE_ORG_MANAGE),
+)
+
+
+def token_may_call(granted: Iterable[str], method: str, path: str) -> bool:
+    """Whether an API token with these scopes may make this request at all."""
+    if SCOPE_ALL in granted:
+        return True
+    if method in ("GET", "HEAD", "OPTIONS"):
+        return bool(granted)
+    route = path.removeprefix("/api/v1")
+    return any(re.match(pattern, route) and has_scope(granted, scope) for pattern, scope in _WRITES)
 
 
 def require_scope(required_scope: str) -> Callable:
