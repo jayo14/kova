@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -32,7 +33,7 @@ const QUESTIONS = [
 const NAV = [["How it works", "#how"], ["What it checks", "#checks"], ["Pricing", "#pricing"]];
 
 const heading = "font-heading text-4xl font-bold leading-[1.05] tracking-[-0.03em] sm:text-6xl";
-const accent = "font-serif font-normal italic text-[#8A3513]";
+const accent = "font-serif font-normal italic text-accent-ink";
 
 function startCheck() {
   const input = document.getElementById("app-url");
@@ -42,7 +43,7 @@ function startCheck() {
 
 export function Landing() {
   return (
-    <div className="overflow-x-clip bg-[#FBF7F0] text-[#2A170D]">
+    <div className="overflow-x-clip bg-paper text-ink">
       <Nav />
       <main>
         <Hero />
@@ -81,18 +82,19 @@ function Nav() {
 
   return (
     <header className="fixed inset-x-0 top-4 z-30 px-3">
-      <div className="rise mx-auto flex max-w-3xl items-center justify-between rounded-full border border-[#2A170D]/10 bg-white/90 py-2 pl-6 pr-2 shadow-[0_10px_30px_-18px_rgba(42,23,13,0.4)] backdrop-blur">
+      <div className="rise mx-auto flex max-w-3xl items-center justify-between rounded-full border border-ink/10 bg-surface/90 py-2 pl-6 pr-2 shadow-[0_10px_30px_-18px_rgba(42,23,13,0.4)] backdrop-blur">
         <Link href="/" className="font-heading text-2xl font-bold tracking-tight">
-          Kova<span className="text-[#D58A56]">.</span>
+          Kova<span className="text-clay">.</span>
         </Link>
-        <nav className="hidden gap-7 text-sm font-medium text-[#6B5646] md:flex">
-          {NAV.map(([label, href]) => <a key={href} href={href} className="transition hover:text-[#2A170D]">{label}</a>)}
+        <nav className="hidden gap-7 text-sm font-medium text-mut md:flex">
+          {NAV.map(([label, href]) => <a key={href} href={href} className="transition hover:text-ink">{label}</a>)}
         </nav>
         <div className="flex items-center gap-1">
-          <Link href={signedIn ? "/apps" : "/auth/login"} className="rounded-full px-4 py-2 text-sm font-medium hover:bg-[#F1E7D8]">
+          <ThemeToggle />
+          <Link href={signedIn ? "/apps" : "/auth/login"} className="rounded-full px-4 py-2 text-sm font-medium hover:bg-sand">
             {signedIn ? "My apps" : "Sign in"}
           </Link>
-          <button type="button" onClick={startCheck} className="rounded-full bg-[#2A170D] px-5 py-2.5 text-sm font-semibold text-[#FBF7F0] transition hover:bg-[#8A3513]">
+          <button type="button" onClick={startCheck} className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition hover:bg-brand hover:text-cream">
             Try it
           </button>
         </div>
@@ -104,13 +106,13 @@ function Nav() {
 function Builders() {
   return (
     <section aria-label="Works with apps from AI builders" className="mx-auto mt-16 max-w-4xl px-5">
-      <p className="text-center text-sm font-medium text-[#6B5646]">For apps made with</p>
+      <p className="text-center text-sm font-medium text-mut">For apps made with</p>
       <div className="marquee mt-5 overflow-hidden">
         <div className="marquee-track flex w-max">
           {[0, 1].map((copy) => (
             <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0 gap-20 pr-20">
               {[...BUILDERS, ...BUILDERS].map((name, index) => (
-                <li key={index} className="font-heading text-2xl font-bold text-[#2A170D]/30">{name}</li>
+                <li key={index} className="font-heading text-2xl font-bold text-ink/30">{name}</li>
               ))}
             </ul>
           ))}
@@ -148,10 +150,10 @@ function Pricing() {
           const current = !plan.id;
           return (
             <Reveal key={plan.name} delay={index * 100}>
-              <div className={`flex h-full flex-col rounded-[2rem] p-8 transition duration-300 hover:-translate-y-1.5 ${current ? "bg-[#2A170D] text-[#FBF7F0]" : "bg-[#F1E7D8]"}`}>
+              <div className={`flex h-full flex-col rounded-[2rem] p-8 transition duration-300 hover:-translate-y-1.5 ${current ? "bg-night text-cream" : "bg-sand"}`}>
                 <div className="flex items-center justify-between">
                   <h3 className="font-heading text-xl font-bold">{plan.name}</h3>
-                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${current ? "bg-[#D58A56] text-[#2A170D]" : "bg-white"}`}>{plan.note}</span>
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${current ? "bg-clay text-night" : "bg-surface"}`}>{plan.note}</span>
                 </div>
                 <p className="mt-8 font-heading text-6xl font-bold tracking-tight">
                   {plan.price}<span className="text-base font-normal opacity-60"> /month</span>
@@ -159,7 +161,7 @@ function Pricing() {
                 <ul className="mt-8 flex-1 space-y-3 text-sm">
                   {plan.points.map((point) => (
                     <li key={point} className="flex items-center gap-3">
-                      <span aria-hidden="true" className={current ? "text-[#D58A56]" : "text-[#8A3513]"}>✓</span>
+                      <span aria-hidden="true" className={current ? "text-clay" : "text-accent-ink"}>✓</span>
                       {point}
                     </li>
                   ))}
@@ -168,7 +170,7 @@ function Pricing() {
                   {plan.id ? (
                     <Waitlist plan={plan.id} />
                   ) : (
-                    <button type="button" onClick={startCheck} className="w-full rounded-full bg-[#FBF7F0] py-3 text-sm font-semibold text-[#2A170D] transition hover:bg-white">
+                    <button type="button" onClick={startCheck} className="w-full rounded-full bg-cream py-3 text-sm font-semibold text-night transition hover:bg-surface">
                       Check my app
                     </button>
                   )}
@@ -187,9 +189,9 @@ function Waitlist({ plan }: { plan: "builder" | "studio" }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "joined">("idle");
   const [error, setError] = useState<string | null>(null);
-  const button = "w-full rounded-full bg-white py-3 text-sm font-semibold transition hover:bg-[#2A170D] hover:text-[#FBF7F0]";
+  const button = "w-full rounded-full bg-surface py-3 text-sm font-semibold transition hover:bg-ink hover:text-paper";
 
-  if (state === "joined") return <p role="status" className="py-3 text-center text-sm font-semibold text-green-800">You are on the list.</p>;
+  if (state === "joined") return <p role="status" className="py-3 text-center text-sm font-semibold text-green-800 dark:text-green-400">You are on the list.</p>;
   if (!open) {
     return <button type="button" className={button} onClick={() => setOpen(true)}>Join the waiting list</button>;
   }
@@ -211,7 +213,7 @@ function Waitlist({ plan }: { plan: "builder" | "studio" }) {
     >
       <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" aria-label="Email" className={field} />
       <button type="submit" disabled={state === "sending"} className={button}>Join</button>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
     </form>
   );
 }
@@ -225,12 +227,12 @@ function Questions() {
       <div className="space-y-3">
         {QUESTIONS.map(([question, answer], index) => (
           <Reveal key={question} delay={index * 60}>
-            <details className="faq group rounded-3xl bg-white px-6 py-5" name="faq">
+            <details className="faq group rounded-3xl bg-surface px-6 py-5" name="faq">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
                 {question}
-                <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#F1E7D8] text-xl transition duration-300 group-open:rotate-45">+</span>
+                <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sand text-xl transition duration-300 group-open:rotate-45">+</span>
               </summary>
-              <p className="mt-3 max-w-xl leading-relaxed text-[#6B5646]">{answer}</p>
+              <p className="mt-3 max-w-xl leading-relaxed text-mut">{answer}</p>
             </details>
           </Reveal>
         ))}
@@ -242,12 +244,12 @@ function Questions() {
 function Closing() {
   return (
     <section className="mt-32 px-3 pb-3 sm:px-5 sm:pb-5">
-      <div className="mx-auto max-w-[88rem] overflow-hidden rounded-[2.5rem] bg-[#2A170D] text-[#FBF7F0]">
+      <div className="mx-auto max-w-[88rem] overflow-hidden rounded-[2.5rem] bg-night text-cream">
         <div className="grid lg:grid-cols-2">
           <div className="flex flex-col justify-center p-8 py-16 sm:p-16">
             <Reveal>
-              <h2 className={heading}>Sleep well. <span className="font-serif font-normal italic text-[#D58A56]">Kova&apos;s looking.</span></h2>
-              <button type="button" onClick={startCheck} className="mt-10 rounded-full bg-[#FBF7F0] px-8 py-4 font-semibold text-[#2A170D] transition hover:scale-105">
+              <h2 className={heading}>Sleep well. <span className="font-serif font-normal italic text-clay">Kova&apos;s looking.</span></h2>
+              <button type="button" onClick={startCheck} className="mt-10 rounded-full bg-cream px-8 py-4 font-semibold text-night transition hover:scale-105">
                 Check my app
               </button>
             </Reveal>
@@ -257,14 +259,14 @@ function Closing() {
           </div>
         </div>
         <footer className="border-t border-white/10 px-8 pt-8 sm:px-16">
-          <div className="flex flex-wrap justify-between gap-4 text-sm text-[#FBF7F0]/70">
+          <div className="flex flex-wrap justify-between gap-4 text-sm text-cream/70">
             <nav className="flex flex-wrap gap-6">
               {NAV.map(([label, href]) => <a key={href} href={href} className="hover:text-white">{label}</a>)}
               <Link href="/auth/login" className="hover:text-white">Sign in</Link>
             </nav>
             <p>© {new Date().getFullYear()} Kova</p>
           </div>
-          <p aria-hidden="true" className="mt-6 select-none text-center font-heading text-[28vw] font-bold leading-[0.8] tracking-tighter text-[#FBF7F0]/10 xl:text-[22rem]">
+          <p aria-hidden="true" className="mt-6 select-none text-center font-heading text-[28vw] font-bold leading-[0.8] tracking-tighter text-cream/10 xl:text-[22rem]">
             Kova.
           </p>
         </footer>

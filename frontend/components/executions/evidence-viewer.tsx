@@ -558,7 +558,7 @@ export function EvidenceViewer({
                         className={cn(
                           "flex items-center gap-2 px-3 py-2 rounded-lg text-caption border",
                           chk.passed
-                            ? "bg-emerald-500/5 border-emerald-500/20 text-emerald-700"
+                            ? "bg-emerald-500/5 border-emerald-500/20 text-emerald-700 dark:text-emerald-400"
                             : "bg-destructive/5 border-destructive/20 text-destructive"
                         )}
                       >

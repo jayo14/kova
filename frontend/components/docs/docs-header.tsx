@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import Link from "next/link";
 import { useState } from "react";
 import { Logo } from "@/components/shared/logo";
@@ -61,6 +62,7 @@ export function DocsHeader({ navigation, onToggleMobileNav }: DocsHeaderProps) {
 
           {/* Right: Quick Links + CTA */}
           <div className="flex items-center gap-2 sm:gap-3">
+            <ThemeToggle />
             <button
               type="button"
               onClick={() => setSearchOpen(true)}

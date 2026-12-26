@@ -77,8 +77,8 @@ export default function OrganizationAuditPage() {
               <MaterialIcon name="shield" size={24} />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-white">Security & Audit Log</h1>
-              <p className="text-sm text-zinc-400">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">Security & Audit Log</h1>
+              <p className="text-sm text-muted-foreground">
                 Immutable, SOC2-compliant activity trail for workspace {org.name}
               </p>
             </div>
@@ -87,7 +87,7 @@ export default function OrganizationAuditPage() {
 
         <button
           onClick={() => fetchAuditEvents()}
-          className="flex items-center gap-2 px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-medium rounded-md border border-zinc-700 transition"
+          className="flex items-center gap-2 px-3 py-2 bg-secondary hover:bg-accent text-foreground text-sm font-medium rounded-md border border-border transition"
         >
           <MaterialIcon
             name="refresh"
@@ -99,9 +99,9 @@ export default function OrganizationAuditPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-4 mb-6 bg-zinc-900/60 p-4 rounded-lg border border-zinc-800">
+      <div className="flex flex-wrap gap-4 mb-6 bg-card p-4 rounded-lg border border-border">
         <div className="relative flex-1 min-w-[200px] flex items-center">
-          <div className="absolute left-3 text-zinc-500 flex items-center">
+          <div className="absolute left-3 text-muted-foreground flex items-center">
             <MaterialIcon name="search" size={18} />
           </div>
           <input
@@ -112,7 +112,7 @@ export default function OrganizationAuditPage() {
               setActionFilter(e.target.value);
               setPage(0);
             }}
-            className="w-full bg-zinc-800/80 border border-zinc-700 rounded-md pl-9 pr-3 py-1.5 text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="w-full bg-secondary border border-border rounded-md pl-9 pr-3 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
           />
         </div>
       </div>
@@ -123,23 +123,23 @@ export default function OrganizationAuditPage() {
           {error}
         </div>
       ) : loading && events.length === 0 ? (
-        <div className="flex justify-center items-center py-24 text-zinc-500 gap-2">
+        <div className="flex justify-center items-center py-24 text-muted-foreground gap-2">
           <MaterialIcon name="refresh" size={20} className="animate-spin" />
           Loading audit trail...
         </div>
       ) : events.length === 0 ? (
-        <div className="text-center py-16 bg-zinc-900/30 border border-zinc-800/60 rounded-lg">
-          <div className="flex justify-center mb-2 text-zinc-600">
+        <div className="text-center py-16 bg-card border border-border rounded-lg">
+          <div className="flex justify-center mb-2 text-muted-foreground">
             <MaterialIcon name="timeline" size={32} />
           </div>
-          <h3 className="text-sm font-medium text-zinc-300">No audit events found</h3>
-          <p className="text-xs text-zinc-500 mt-1">Mutating operations will appear here automatically.</p>
+          <h3 className="text-sm font-medium text-foreground">No audit events found</h3>
+          <p className="text-xs text-muted-foreground mt-1">Mutating operations will appear here automatically.</p>
         </div>
       ) : (
-        <div className="bg-zinc-900/70 border border-zinc-800 rounded-lg overflow-hidden shadow-xl">
+        <div className="bg-card border border-border rounded-lg overflow-hidden shadow-xl">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-zinc-800/50 text-zinc-400 uppercase tracking-wider font-semibold border-b border-zinc-800">
+              <thead className="bg-secondary text-muted-foreground uppercase tracking-wider font-semibold border-b border-border">
                 <tr>
                   <th className="py-3 px-4">Timestamp</th>
                   <th className="py-3 px-4">Event Type</th>
@@ -149,10 +149,10 @@ export default function OrganizationAuditPage() {
                   <th className="py-3 px-4">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-800/60">
+              <tbody className="divide-y divide-border">
                 {events.map((ev) => (
-                  <tr key={ev.id} className="hover:bg-zinc-800/30 transition">
-                    <td className="py-3 px-4 font-mono text-zinc-400 whitespace-nowrap">
+                  <tr key={ev.id} className="hover:bg-accent transition">
+                    <td className="py-3 px-4 font-mono text-muted-foreground whitespace-nowrap">
                       {ev.created_at ? formatTimestamp(ev.created_at) : "—"}
                     </td>
                     <td className="py-3 px-4">
@@ -160,22 +160,22 @@ export default function OrganizationAuditPage() {
                         {ev.event_type}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-medium text-zinc-200">
+                    <td className="py-3 px-4 font-medium text-foreground">
                       {ev.action}
                     </td>
-                    <td className="py-3 px-4 text-zinc-300 font-mono text-[11px] max-w-[200px] truncate" title={ev.target}>
+                    <td className="py-3 px-4 text-foreground font-mono text-[11px] max-w-[200px] truncate" title={ev.target}>
                       {ev.target}
                     </td>
-                    <td className="py-3 px-4 text-zinc-400 font-mono text-[11px]">
+                    <td className="py-3 px-4 text-muted-foreground font-mono text-[11px]">
                       {ev.actor_user_id ? `${ev.actor_user_id.slice(0, 8)}...` : "System"}
                     </td>
                     <td className="py-3 px-4">
                       {ev.metadata && Object.keys(ev.metadata).length > 0 ? (
-                        <pre className="text-[10px] bg-zinc-950 p-1.5 rounded text-zinc-400 max-w-[220px] overflow-x-auto border border-zinc-800">
+                        <pre className="text-[10px] bg-muted p-1.5 rounded text-muted-foreground max-w-[220px] overflow-x-auto border border-border">
                           {JSON.stringify(ev.metadata, null, 1)}
                         </pre>
                       ) : (
-                        <span className="text-zinc-600">—</span>
+                        <span className="text-muted-foreground">—</span>
                       )}
                     </td>
                   </tr>
@@ -185,22 +185,22 @@ export default function OrganizationAuditPage() {
           </div>
 
           {/* Pagination */}
-          <div className="flex items-center justify-between px-4 py-3 bg-zinc-900 border-t border-zinc-800">
-            <span className="text-xs text-zinc-400">
+          <div className="flex items-center justify-between px-4 py-3 bg-card border-t border-border">
+            <span className="text-xs text-muted-foreground">
               Showing page {page + 1}
             </span>
             <div className="flex gap-2">
               <button
                 disabled={page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="p-1 rounded bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed text-zinc-300 flex items-center justify-center"
+                className="p-1 rounded bg-secondary hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed text-foreground flex items-center justify-center"
               >
                 <MaterialIcon name="chevron_left" size={18} />
               </button>
               <button
                 disabled={events.length < limit}
                 onClick={() => setPage((p) => p + 1)}
-                className="p-1 rounded bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed text-zinc-300 flex items-center justify-center"
+                className="p-1 rounded bg-secondary hover:bg-accent disabled:opacity-40 disabled:cursor-not-allowed text-foreground flex items-center justify-center"
               >
                 <MaterialIcon name="chevron_right" size={18} />
               </button>

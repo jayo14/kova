@@ -44,7 +44,7 @@ export function ForgotPasswordContent() {
   if (sent) {
     return (
       <AuthShell title="Check your" accent="email." text={<>We sent a password reset link to <strong>{email}</strong>.</>}>
-        <p className="text-sm text-[#6B5646]">
+        <p className="text-sm text-mut">
           Nothing arrived?{" "}
           <button
             type="button"

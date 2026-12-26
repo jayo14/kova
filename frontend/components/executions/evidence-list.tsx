@@ -58,7 +58,7 @@ export function EvidenceList({ evidence, onEvidenceClick, executionId }: Evidenc
     return (
       <div className="text-center py-8">
         {isDev && orphanScreenshots.length > 0 && (
-          <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-700 text-caption mb-4">
+          <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-700 dark:text-amber-400 text-caption mb-4">
             Found {orphanScreenshots.length} orphan screenshot(s) — capture path bug.
           </div>
         )}
@@ -97,7 +97,7 @@ export function EvidenceList({ evidence, onEvidenceClick, executionId }: Evidenc
   return (
     <div className="space-y-6">
       {isDev && orphanScreenshots.length > 0 && (
-        <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-700 text-caption mb-3">
+        <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-700 dark:text-amber-400 text-caption mb-3">
           Found {orphanScreenshots.length} orphan screenshot(s) — capture path bug.
         </div>
       )}
@@ -218,7 +218,7 @@ export function EvidenceList({ evidence, onEvidenceClick, executionId }: Evidenc
                 {assertionItem && (
                   <div
                     onClick={() => onEvidenceClick?.(assertionItem)}
-                    className="cursor-pointer flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[12px] text-emerald-700 hover:bg-emerald-500/10 transition-colors"
+                    className="cursor-pointer flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[12px] text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
                   >
                     <MaterialIcon name="verified" size={14} className="text-emerald-600 shrink-0" />
                     <span className="font-medium truncate">Supports assertion: {assertionItem.title}</span>

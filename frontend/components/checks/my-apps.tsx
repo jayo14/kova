@@ -46,16 +46,16 @@ export function MyApps() {
     <Frame>
       <div className="rise flex flex-wrap items-end justify-between gap-4 px-2 py-8">
         <h1 className="font-heading text-4xl font-bold tracking-tight sm:text-6xl">
-          My <em className="font-serif font-normal italic text-[#8A3513]">apps.</em>
+          My <em className="font-serif font-normal italic text-accent-ink">apps.</em>
         </h1>
         {!!apps?.length && <Link href="/" className={primaryButton}>Check another app</Link>}
       </div>
-      {error && <p role="alert" className="mb-4 text-sm font-medium text-red-700">{error}</p>}
-      {!apps && !error && <p role="status" className="text-[#6B5646]">Loading…</p>}
+      {error && <p role="alert" className="mb-4 text-sm font-medium text-red-700 dark:text-red-400">{error}</p>}
+      {!apps && !error && <p role="status" className="text-mut">Loading…</p>}
 
       {apps?.length === 0 && (
         <div className={`${sandCard} flex flex-col items-center text-center`}>
-          <p className="mb-5 text-lg text-[#6B5646]">Paste the link to your app and Kova will check it.</p>
+          <p className="mb-5 text-lg text-mut">Paste the link to your app and Kova will check it.</p>
           <LinkForm />
         </div>
       )}
@@ -69,10 +69,10 @@ export function MyApps() {
           return (
             <li key={app.app_id} className={`${card} rise flex flex-col`}>
               <div className="flex items-center gap-3">
-                <span className={`h-3 w-3 shrink-0 rounded-full ${running ? "animate-pulse bg-[#8A3513]" : health.dot}`} />
+                <span className={`h-3 w-3 shrink-0 rounded-full ${running ? "animate-pulse bg-brand" : health.dot}`} />
                 <h2 className="break-all font-heading text-2xl font-bold tracking-tight">{app.name}</h2>
               </div>
-              <p className="mt-2 text-sm text-[#6B5646]">
+              <p className="mt-2 text-sm text-mut">
                 {running ? "Checking now" : health.label}
                 {app.checked_at && !running && ` · checked ${new Date(app.checked_at).toLocaleString()}`}
                 {app.daily && " · daily"}

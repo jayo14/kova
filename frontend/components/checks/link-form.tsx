@@ -30,7 +30,7 @@ export function LinkForm() {
     <div className="mx-auto w-full max-w-xl">
       <form
         onSubmit={submit}
-        className="flex flex-col gap-2 rounded-3xl border border-[#2A170D]/10 bg-white p-2 shadow-lg sm:flex-row sm:rounded-full"
+        className="flex flex-col gap-2 rounded-3xl border border-ink/10 bg-surface p-2 shadow-lg sm:flex-row sm:rounded-full"
       >
         <label htmlFor="app-url" className="sr-only">Link to your app</label>
         <input
@@ -47,7 +47,7 @@ export function LinkForm() {
           {busy ? "Starting…" : "Check my app"}
         </button>
       </form>
-      {error && <p role="alert" className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm font-medium text-red-700 dark:text-red-400">{error}</p>}
     </div>
   );
 }

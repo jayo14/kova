@@ -22,7 +22,7 @@ export function Explorer() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
-      <div className="flex flex-col rounded-[2rem] bg-[#F1E7D8] p-6 sm:p-10">
+      <div className="flex flex-col rounded-[2rem] bg-sand p-6 sm:p-10">
         <div role="tablist" aria-label="What Kova checks" className="flex flex-wrap gap-2">
           {CHECKS.map((item, index) => (
             <button
@@ -32,7 +32,7 @@ export function Explorer() {
               aria-selected={index === selected}
               onClick={() => setSelected(index)}
               className={`rounded-full px-4 py-2 text-sm font-semibold transition duration-300 ${
-                index === selected ? "bg-[#2A170D] text-[#FBF7F0]" : "bg-white/70 hover:bg-white"
+                index === selected ? "bg-ink text-paper" : "bg-surface/70 hover:bg-surface"
               }`}
             >
               {item.name}
@@ -41,8 +41,8 @@ export function Explorer() {
         </div>
         <div key={check.name} role="tabpanel" className="rise mt-auto pt-16">
           <p className="font-heading text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{check.does}</p>
-          <p className="mt-4 text-lg text-[#6B5646]">You learn: {check.tells.charAt(0).toLowerCase() + check.tells.slice(1)}</p>
-          <p className="mt-6 inline-block rounded-full bg-white px-4 py-1.5 text-sm font-medium">{check.needs}</p>
+          <p className="mt-4 text-lg text-mut">You learn: {check.tells.charAt(0).toLowerCase() + check.tells.slice(1)}</p>
+          <p className="mt-6 inline-block rounded-full bg-surface px-4 py-1.5 text-sm font-medium">{check.needs}</p>
         </div>
       </div>
       <div className="relative min-h-80 overflow-hidden rounded-[2rem] lg:min-h-[34rem]">

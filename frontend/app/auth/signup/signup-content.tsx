@@ -163,7 +163,7 @@ export function SignupContent() {
           {isSubmitting ? "Creating your account…" : "Create account"}
         </button>
       </form>
-      <p className="mt-6 text-sm text-[#6B5646]">
+      <p className="mt-6 text-sm text-mut">
         Already have an account? <Link href={loginHref} className={authLink}>Sign in</Link>
       </p>
     </AuthShell>

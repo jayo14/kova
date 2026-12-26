@@ -1,5 +1,6 @@
 "use client";
 
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MaterialIcon } from "@/components/shared/material-icon";
@@ -85,9 +86,12 @@ export default function StatusPage() {
               <p className="text-xs text-muted-foreground">Live platform telemetry and service health</p>
             </div>
           </div>
-          <Link href="/dashboard" className="text-xs text-muted-foreground hover:text-foreground">
-            Return to Dashboard →
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/apps" className="text-xs text-muted-foreground hover:text-foreground">
+              Return to My apps →
+            </Link>
+            <ThemeToggle />
+          </div>
         </div>
 
         {/* Global status banner */}
@@ -108,8 +112,8 @@ export default function StatusPage() {
               <div className="text-lg font-bold">
                 {isHealthy ? "All Systems Operational" : "Service Degraded"}
               </div>
-              <div className="text-xs text-muted-foreground">
-                Last checked: {lastChecked.toLocaleTimeString()} (auto-refreshes every 30s)
+              <div className="text-xs text-muted-foreground" suppressHydrationWarning>
+                {`Last checked: ${lastChecked.toLocaleTimeString()} (auto-refreshes every 30s)`}
               </div>
             </div>
           </div>

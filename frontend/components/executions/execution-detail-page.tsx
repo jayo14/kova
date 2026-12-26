@@ -35,11 +35,11 @@ const stepStatusLabels: Record<string, string> = {
 };
 
 const stepStatusStyles: Record<string, string> = {
-  passed: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700",
-  verified: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700",
+  passed: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  verified: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
   failed: "border-destructive/30 bg-destructive/10 text-destructive",
   error: "border-destructive/30 bg-destructive/10 text-destructive",
-  unverified: "border-amber-500/30 bg-amber-500/10 text-amber-700",
+  unverified: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
 };
 
 const stepCountOrder = ["passed", "verified", "failed", "error", "unverified", "pending", "skipped"];
@@ -358,7 +358,7 @@ export function ExecutionDetailPage({
                 <div className="flex items-start gap-3">
                   <MaterialIcon name="route" size={20} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <h3 className="text-body-sm font-semibold text-amber-700 dark:text-amber-400">
+                    <h3 className="text-body-sm font-semibold text-amber-700 dark:text-amber-400 dark:text-amber-400">
                       This flow has nothing to run
                     </h3>
                     <p className="text-caption text-foreground/80">

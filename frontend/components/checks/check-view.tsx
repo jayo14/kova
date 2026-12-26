@@ -18,9 +18,9 @@ import { card, field, Frame, primaryButton, quietButton, sandCard } from "./fram
 const POLL_MS = 1500;
 
 const BADGES: Record<Status, { label: string; className: string }> = {
-  works: { label: "Works", className: "bg-green-100 text-green-800" },
-  broken: { label: "Broken", className: "bg-red-100 text-red-800" },
-  needs_help: { label: "Needs your help", className: "bg-amber-100 text-amber-900" },
+  works: { label: "Works", className: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300" },
+  broken: { label: "Broken", className: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300" },
+  needs_help: { label: "Needs your help", className: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200" },
 };
 
 const host = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -74,7 +74,7 @@ export function CheckView() {
             <Link href="/" className={`${primaryButton} mt-4`}>Check an app</Link>
           </div>
         ) : (
-          <p role="status" className="py-20 text-center text-[#6B5646]">Loading…</p>
+          <p role="status" className="py-20 text-center text-mut">Loading…</p>
         )}
       </Frame>
     );
@@ -119,8 +119,8 @@ function Results({ checkup, refresh }: { checkup: Checkup; refresh: () => void }
 
   return (
     <Frame>
-      <section className="rise mb-4 rounded-[2rem] bg-[#2A170D] p-6 text-[#FBF7F0] sm:p-10">
-        <p className="break-all text-sm font-semibold text-[#D58A56]">{host(checkup.url)}</p>
+      <section className="rise mb-4 rounded-[2rem] bg-night p-6 text-cream sm:p-10">
+        <p className="break-all text-sm font-semibold text-clay">{host(checkup.url)}</p>
         <h1 className="mt-3 max-w-2xl text-balance font-heading text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl" aria-live="polite">{headline}</h1>
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
           <ul className="flex flex-wrap gap-2 text-sm font-semibold">
@@ -137,20 +137,20 @@ function Results({ checkup, refresh }: { checkup: Checkup; refresh: () => void }
         </div>
       </section>
 
-      {error && <p role="alert" className="mb-4 text-sm font-medium text-red-700">{error}</p>}
+      {error && <p role="alert" className="mb-4 text-sm font-medium text-red-700 dark:text-red-400">{error}</p>}
       {checkup.error_message && <p role="alert" className={`${card} mb-4 font-medium`}>{checkup.error_message}</p>}
 
       {running && (
         <div className={`${card} mb-4`}>
           <p role="status" className="flex items-center gap-2 font-medium">
-            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#8A3513]" />
+            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-brand" />
             {checkup.status === "queued" ? "Waiting for a free browser…" : `${checkup.current_step ?? "Working"}…`}
           </p>
           {checkup.live_frame && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={image(checkup.live_frame)} alt="What Kova sees right now" className="mt-4 w-full rounded-2xl border border-[#2A170D]/10" />
+            <img src={image(checkup.live_frame)} alt="What Kova sees right now" className="mt-4 w-full rounded-2xl border border-ink/10" />
           )}
-          <p className="mt-3 text-sm text-[#6B5646]">This usually takes under a minute. Results appear below as each one is proven.</p>
+          <p className="mt-3 text-sm text-mut">This usually takes under a minute. Results appear below as each one is proven.</p>
         </div>
       )}
 
@@ -187,7 +187,7 @@ function ResultCard({ result }: { result: CheckResult }) {
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${badge.className}`}>{badge.label}</span>
         <h2 className="font-heading text-2xl font-bold tracking-tight">{result.title}</h2>
       </div>
-      <p className="mt-3 text-lg leading-relaxed text-[#6B5646]">{result.summary}</p>
+      <p className="mt-3 text-lg leading-relaxed text-mut">{result.summary}</p>
 
       {result.fix_prompt && (
         <div className="mt-3">
@@ -202,13 +202,13 @@ function ResultCard({ result }: { result: CheckResult }) {
 
       {(result.screenshot || result.details.length > 0) && (
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer font-medium text-[#8A3513]">See what Kova saw</summary>
+          <summary className="cursor-pointer font-medium text-accent-ink">See what Kova saw</summary>
           {result.screenshot && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={image(result.screenshot)} alt={`Screenshot: ${result.title}`} className="mt-2 w-full rounded-2xl border border-[#2A170D]/10" />
+            <img src={image(result.screenshot)} alt={`Screenshot: ${result.title}`} className="mt-2 w-full rounded-2xl border border-ink/10" />
           )}
           {result.details.length > 0 && (
-            <ul className="mt-2 space-y-1 break-words font-mono text-xs text-[#6B5646]">
+            <ul className="mt-2 space-y-1 break-words font-mono text-xs text-mut">
               {result.details.map((detail, index) => <li key={index}>{detail}</li>)}
             </ul>
           )}
@@ -223,7 +223,7 @@ function PermissionPanel({ busy, onAllow }: { busy: boolean; onAllow: () => void
   return (
     <section className={`${sandCard} mt-4`}>
       <h2 className="font-heading text-2xl font-bold tracking-tight">Let Kova try your forms and checkout</h2>
-      <p className="mt-1 text-sm text-[#6B5646]">
+      <p className="mt-1 text-sm text-mut">
         Kova will sign up, send messages and open your checkout, without paying, using fake details ending in @example.com. These will
         appear in your app&apos;s data and in any notifications it sends.
       </p>
@@ -244,10 +244,10 @@ function OwnershipPanel({ tag, busy, onAdded }: { tag: string; busy: boolean; on
   return (
     <section className={`${sandCard} mt-4`}>
       <h2 className="font-heading text-2xl font-bold tracking-tight">Let Kova try your forms and checkout</h2>
-      <p className="mt-1 text-sm text-[#6B5646]">
+      <p className="mt-1 text-sm text-mut">
         First show that this app is yours. Paste this into your AI builder and publish your app.
       </p>
-      <pre className="mt-3 whitespace-pre-wrap break-all rounded-2xl bg-white p-4 font-mono text-xs">{prompt}</pre>
+      <pre className="mt-3 whitespace-pre-wrap break-all rounded-2xl bg-surface p-4 font-mono text-xs">{prompt}</pre>
       <button
         type="button"
         className={`${quietButton} mt-2`}
@@ -279,7 +279,7 @@ function LoginPanel({ busy, onLogin }: { busy: boolean; onLogin: (login: { email
       }}
     >
       <h2 className="font-heading text-2xl font-bold tracking-tight">Check that people can log in</h2>
-      <p className="mt-1 text-sm text-[#6B5646]">
+      <p className="mt-1 text-sm text-mut">
         Give Kova a test account on your app, not your own. The password is stored encrypted.
       </p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -318,7 +318,7 @@ function DailyPanel({ checkup, refresh }: { checkup: Checkup; refresh: () => voi
     return (
       <section className={`${card} mt-4`}>
         <h2 className="font-heading text-2xl font-bold tracking-tight">Checking this app every day</h2>
-        <p className="mt-1 text-sm text-[#6B5646]">{alerts}</p>
+        <p className="mt-1 text-sm text-mut">{alerts}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href="/apps" className={primaryButton}>My apps</Link>
           <button type="button" disabled={busy} className={quietButton} onClick={() => act(() => setDaily(checkup.app_id, false))}>Stop daily checks</button>
@@ -330,7 +330,7 @@ function DailyPanel({ checkup, refresh }: { checkup: Checkup; refresh: () => voi
   return (
     <section className={`${card} mt-4`}>
       <h2 className="font-heading text-2xl font-bold tracking-tight">Check this every day</h2>
-      <p className="mt-1 text-sm text-[#6B5646]">{alerts}</p>
+      <p className="mt-1 text-sm text-mut">{alerts}</p>
       {checkup.is_guest ? (
         <form
           className="mt-3 space-y-2"
@@ -352,7 +352,7 @@ function DailyPanel({ checkup, refresh }: { checkup: Checkup; refresh: () => voi
         <button type="button" disabled={busy} className={`${primaryButton} mt-3`} onClick={() => act(() => setDaily(checkup.app_id, true))}>Start daily checks</button>
       )}
       {error && (
-        <p role="alert" className="mt-2 text-sm font-medium text-red-700">
+        <p role="alert" className="mt-2 text-sm font-medium text-red-700 dark:text-red-400">
           {error.message}{" "}
           {error.status === 409 && <Link href="/auth/login?redirect=/apps" className="underline">Sign in</Link>}
         </p>
