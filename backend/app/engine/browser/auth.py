@@ -14,6 +14,7 @@ import re
 from urllib.parse import urlparse
 from typing import Any
 
+from app.engine.browser.egress import browser_get
 from app.engine.ai.schemas import AuthPageClassification, HumanChallengeClassification
 
 logger = logging.getLogger(__name__)
@@ -885,7 +886,7 @@ async def open_auth_view_if_needed(page: Any, is_signup: bool = False, provider:
         for path in fallback_paths:
             try:
                 target_url = f"{base}{path}"
-                resp = await page.request.get(target_url, timeout=2000, fail_on_status_code=False)
+                resp = await browser_get(page, target_url, timeout=2000, fail_on_status_code=False)
                 if 200 <= resp.status < 400:
                     await page.goto(target_url, wait_until="domcontentloaded", timeout=4000)
                     await asyncio.sleep(1.0)

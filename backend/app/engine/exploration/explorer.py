@@ -20,6 +20,7 @@ import uuid
 from typing import Any, Callable
 from urllib.parse import urlparse
 
+from app.engine.browser.egress import UnsafeRedirect, browser_get, get_following_safe_redirects
 from app.engine.browser.session import BrowserSession
 from app.engine.browser.screenshot_storage import screenshot_storage
 from app.modules.exploration.models import ExplorationStatus
@@ -697,14 +698,13 @@ class ExplorationEngine:
 
         try:
             async with httpx.AsyncClient(
-                verify=False,
-                follow_redirects=True,
+                follow_redirects=False,
                 timeout=httpx.Timeout(connect=30.0, read=120.0, write=10.0, pool=10.0),
             ) as client:
                 while time.time() < deadline:
                     last_phase = f"waiting_for_headers ({int(time.time() - t0)}s)"
                     try:
-                        resp = await client.get(target_url, headers=headers)
+                        resp = await get_following_safe_redirects(client, target_url, headers=headers)
                         received_headers = True
                         last_status_code = resp.status_code
                         ttfb_seconds = round(time.perf_counter() - t_perf_0, 3)
@@ -795,6 +795,15 @@ class ExplorationEngine:
                             "ttfb_seconds": ttfb_seconds,
                             "platform": detected_platform,
                             "first_byte_message": first_byte_msg,
+                        }
+
+                    except UnsafeRedirect as exc:
+                        return {
+                            "success": False,
+                            "error_code": "INVALID_TARGET",
+                            "error": str(exc),
+                            "elapsed": int(time.time() - t0),
+                            "last_phase": last_phase,
                         }
 
                     except (httpx.ConnectTimeout, httpx.ReadTimeout, httpx.TimeoutException) as exc:
@@ -2980,7 +2989,7 @@ class ExplorationEngine:
             for p in fallback_paths:
                 try:
                     cand_url = f"{base}{p}"
-                    resp = await page.request.get(cand_url, timeout=2000, fail_on_status_code=False)
+                    resp = await browser_get(page, cand_url, timeout=2000, fail_on_status_code=False)
                     if 200 <= resp.status < 400:
                         await page.goto(cand_url, wait_until="domcontentloaded", timeout=4000)
                         await asyncio.sleep(1.0)
@@ -3389,7 +3398,7 @@ class ExplorationEngine:
         sitemap_url = f"{base_parsed.scheme}://{base_parsed.netloc}/sitemap.xml"
 
         try:
-            response = await page.request.get(sitemap_url, timeout=800, fail_on_status_code=False)
+            response = await browser_get(page, sitemap_url, timeout=800, fail_on_status_code=False)
             if response.status >= 400:
                 return sitemap_routes
 
@@ -3686,8 +3695,8 @@ class ExplorationEngine:
         route_info = route.copy()
 
         try:
-            response = await page.request.get(
-                route["url"], timeout=1200, fail_on_status_code=False
+            response = await browser_get(
+                page, route["url"], timeout=1200, fail_on_status_code=False
             )
             route_info["status"] = response.status
             route_info["accessible"] = 200 <= response.status < 400

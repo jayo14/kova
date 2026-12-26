@@ -16,7 +16,7 @@ rewritten.
 import ipaddress
 import socket
 from dataclasses import dataclass
-from urllib.parse import urlparse, urlunparse
+from urllib.parse import urlparse, urlunparse, urljoin
 
 from app.config.settings import settings
 
@@ -250,3 +250,43 @@ def _is_safe_url(url: str, *, allow_loopback: bool | None = None) -> bool:
     Thin wrapper over evaluate_url() for boolean call sites.
     """
     return evaluate_url(url, allow_loopback=allow_loopback).safe
+
+
+class UnsafeRedirect(ValueError):
+    """A server sent Kova towards an address it must not visit."""
+
+
+def _refuse(url: str) -> None:
+    """Raise for an address Kova must not visit; a name that does not exist is left to fail as one."""
+    if _is_safe_url(url):
+        return
+    host = urlparse(url).hostname or ""
+    try:
+        socket.getaddrinfo(host, None)
+    except OSError:
+        return
+    raise UnsafeRedirect("The site points to an address Kova is not allowed to visit.")
+
+
+async def get_following_safe_redirects(client, url: str, *, headers: dict | None = None, max_redirects: int = 10):
+    """GET with every hop checked. The client must not follow redirects itself."""
+    for _ in range(max_redirects + 1):
+        _refuse(url)
+        response = await client.get(url, headers=headers)
+        location = response.headers.get("location")
+        if not (300 <= response.status_code < 400 and location):
+            return response
+        url = urljoin(url, location)
+    raise UnsafeRedirect("The site redirects too many times.")
+
+
+async def browser_get(page, url: str, *, max_redirects: int = 10, **options):
+    """page.request.get with every hop checked: the browser's request guard does not see these."""
+    for _ in range(max_redirects + 1):
+        _refuse(url)
+        response = await page.request.get(url, max_redirects=0, **options)
+        location = response.headers.get("location")
+        if not (300 <= response.status < 400 and location):
+            return response
+        url = urljoin(url, location)
+    raise UnsafeRedirect("The site redirects too many times.")
