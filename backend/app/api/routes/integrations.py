@@ -42,6 +42,22 @@ async def _run_orchestrator_task(
             logger.exception("Background orchestrator execution failed: %s", e)
 
 
+async def _json_object(request: Request) -> dict:
+    """The webhook body, which anyone can send, as a JSON object or a 400."""
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+    return payload
+
+
+def _section(payload: dict, key: str) -> dict:
+    value = payload.get(key)
+    return value if isinstance(value, dict) else {}
+
+
 async def _accept_event(
     repo: IntegrationRepository,
     integration: Integration,
@@ -81,12 +97,9 @@ async def github_webhook(
 ):
     """Receive and verify GitHub webhooks for PR automated continuous validation."""
     body_bytes = await request.body()
-    try:
-        payload = await request.json()
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+    payload = await _json_object(request)
 
-    repo_info = payload.get("repository", {})
+    repo_info = _section(payload, "repository")
     repo_full_name = repo_info.get("full_name") or repo_info.get("name")
     if not repo_full_name:
         raise HTTPException(status_code=400, detail="Missing repository in payload")
@@ -118,7 +131,7 @@ async def github_webhook(
         delivery_id=x_github_delivery or str(uuid.uuid4()),
         event_type=f"pull_request.{action}",
         payload=payload,
-        pr_num=payload.get("pull_request", {}).get("number"),
+        pr_num=_section(payload, "pull_request").get("number"),
         background_tasks=background_tasks,
     )
 
@@ -133,12 +146,9 @@ async def gitlab_webhook(
     db: AsyncSession = Depends(get_session),
 ):
     """Receive and verify GitLab webhooks for MR automated continuous validation."""
-    try:
-        payload = await request.json()
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+    payload = await _json_object(request)
 
-    project_info = payload.get("project", {})
+    project_info = _section(payload, "project")
     project_id = str(project_info.get("id") or project_info.get("path_with_namespace") or "")
     if not project_id:
         raise HTTPException(status_code=400, detail="Missing project information in payload")
@@ -159,11 +169,11 @@ async def gitlab_webhook(
     if integration is None:
         raise HTTPException(status_code=401, detail="Invalid GitLab webhook token")
 
-    event_type = payload.get("event_type") or (x_gitlab_event or "").lower()
+    event_type = str(payload.get("event_type") or (x_gitlab_event or "").lower())
     if "merge_request" not in event_type and "merge request" not in event_type:
         return {"status": "ignored", "reason": "Event is not merge_request"}
 
-    action = payload.get("object_attributes", {}).get("action")
+    action = _section(payload, "object_attributes").get("action")
     if action not in ("open", "reopen", "update"):
         return {"status": "ignored", "reason": f"Merge request action '{action}' is not tracked"}
 
@@ -173,7 +183,7 @@ async def gitlab_webhook(
         delivery_id=x_gitlab_event_uuid or str(uuid.uuid4()),
         event_type=f"merge_request.{action}",
         payload=payload,
-        pr_num=payload.get("object_attributes", {}).get("iid"),
+        pr_num=_section(payload, "object_attributes").get("iid"),
         background_tasks=background_tasks,
     )
 
