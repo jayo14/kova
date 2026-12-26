@@ -46,8 +46,8 @@ export function UsageContent() {
         <div>
           <Link href="/billing">
             <Button className="flex items-center gap-2">
-              <MaterialIcon name="upgrade" size={16} />
-              Upgrade Plan
+              <MaterialIcon name="sell" size={16} />
+              See plans
             </Button>
           </Link>
         </div>
@@ -152,13 +152,13 @@ export function UsageContent() {
                 <div>
                   <div className="font-bold text-sm">Execution limit reached for this billing period</div>
                   <div className="text-xs text-destructive/80 mt-0.5">
-                    CI runs will return HTTP 402 Payment Required until you upgrade your subscription.
+                    CI runs will return HTTP 402 Payment Required until the limit resets next month. Paid plans are not open yet.
                   </div>
                 </div>
               </div>
               <Link href="/billing">
                 <Button size="sm" variant="destructive">
-                  Upgrade Now
+                  See plans
                 </Button>
               </Link>
             </div>

@@ -4,23 +4,17 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { joinWaitlist, sessionToken } from "@/lib/api/checks";
+import { sessionToken } from "@/lib/api/checks";
 import { Explorer } from "./explorer";
-import { field } from "./frame";
 import { Hero } from "./hero";
 import { HowItWorks } from "./how-it-works";
 import { Reveal, useScrollProgress } from "./motion";
+import { PlanCard, PLANS } from "./plans";
 
 const BUILDERS = ["Lovable", "Bolt", "Replit", "v0", "Cursor"];
 
 const STATEMENT =
   "You built it in a weekend. Real people use it every day. If checkout breaks on a Tuesday, who tells you?";
-
-const PLANS = [
-  { id: null, name: "Free", price: "$0", note: "Available now", points: ["1 app", "Full check with screenshots", "Daily checks included for now"] },
-  { id: "builder", name: "Builder", price: "$19", note: "Coming soon", points: ["For a product with paying users", "Daily checks", "Email alerts"] },
-  { id: "studio", name: "Studio", price: "$59", note: "Coming soon", points: ["For agencies", "Up to 10 client apps", "Daily checks and alerts"] },
-] as const;
 
 const QUESTIONS = [
   ["Do I need to know how to code?", "No. You paste a link, and anything broken comes with a prompt you paste into the tool that built your app."],
@@ -146,75 +140,13 @@ function Pricing() {
         <h2 className={`${heading} text-center`}>Start free. <span className={accent}>Stay calm.</span></h2>
       </Reveal>
       <div className="mt-12 grid gap-4 md:grid-cols-3">
-        {PLANS.map((plan, index) => {
-          const current = !plan.id;
-          return (
-            <Reveal key={plan.name} delay={index * 100}>
-              <div className={`flex h-full flex-col rounded-[2rem] p-8 transition duration-300 hover:-translate-y-1.5 ${current ? "bg-night text-cream" : "bg-sand"}`}>
-                <div className="flex items-center justify-between">
-                  <h3 className="font-heading text-xl font-bold">{plan.name}</h3>
-                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${current ? "bg-clay text-night" : "bg-surface"}`}>{plan.note}</span>
-                </div>
-                <p className="mt-8 font-heading text-6xl font-bold tracking-tight">
-                  {plan.price}<span className="text-base font-normal opacity-60"> /month</span>
-                </p>
-                <ul className="mt-8 flex-1 space-y-3 text-sm">
-                  {plan.points.map((point) => (
-                    <li key={point} className="flex items-center gap-3">
-                      <span aria-hidden="true" className={current ? "text-clay" : "text-accent-ink"}>✓</span>
-                      {point}
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-8">
-                  {plan.id ? (
-                    <Waitlist plan={plan.id} />
-                  ) : (
-                    <button type="button" onClick={startCheck} className="w-full rounded-full bg-cream py-3 text-sm font-semibold text-night transition hover:bg-surface">
-                      Check my app
-                    </button>
-                  )}
-                </div>
-              </div>
-            </Reveal>
-          );
-        })}
+        {PLANS.map((plan, index) => (
+          <Reveal key={plan.name} delay={index * 100}>
+            <PlanCard plan={plan} onStart={startCheck} />
+          </Reveal>
+        ))}
       </div>
     </section>
-  );
-}
-
-function Waitlist({ plan }: { plan: "builder" | "studio" }) {
-  const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "joined">("idle");
-  const [error, setError] = useState<string | null>(null);
-  const button = "w-full rounded-full bg-surface py-3 text-sm font-semibold transition hover:bg-ink hover:text-paper";
-
-  if (state === "joined") return <p role="status" className="py-3 text-center text-sm font-semibold text-green-800 dark:text-green-400">You are on the list.</p>;
-  if (!open) {
-    return <button type="button" className={button} onClick={() => setOpen(true)}>Join the waiting list</button>;
-  }
-  return (
-    <form
-      className="space-y-2"
-      onSubmit={async (event) => {
-        event.preventDefault();
-        setState("sending");
-        setError(null);
-        try {
-          await joinWaitlist(email, plan);
-          setState("joined");
-        } catch (problem) {
-          setError((problem as Error).message);
-          setState("idle");
-        }
-      }}
-    >
-      <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" aria-label="Email" className={field} />
-      <button type="submit" disabled={state === "sending"} className={button}>Join</button>
-      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>}
-    </form>
   );
 }
 

@@ -5,7 +5,7 @@ import { BillingContent } from "@/components/billing/billing-content";
 
 export const metadata: Metadata = {
   title: "Billing & Plans — Kova",
-  description: "Manage subscription plans, usage metering, and billing invoices.",
+  description: "Your plan and usage.",
 };
 
 export default async function BillingPage() {
