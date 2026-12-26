@@ -1,0 +1,23 @@
+/* Bucky motion: load rise, scroll reveal, drifting cards, logo strip, sliding answers */
+html { scroll-behavior: smooth; }
+.rise { animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.reveal { transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.reveal-hidden { opacity: 0; transform: translateY(40px); }
+.floating { animation: floating 6s ease-in-out infinite alternate; }
+.marquee { mask-image: linear-gradient(90deg, transparent, black 15%, black 85%, transparent); }
+.marquee-track { animation: marquee 30s linear infinite; }
+/* Answers slide open where the browser can animate to their natural height. */
+.faq::details-content { block-size: 0; overflow: clip; transition: block-size 0.35s ease, content-visibility 0.35s allow-discrete; }
+.faq[open]::details-content { block-size: auto; }
+:root { interpolate-size: allow-keywords; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+@keyframes floating { to { translate: 0 -8px; } }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .rise, .floating, .marquee-track { animation: none; }
+  .reveal, .reveal-hidden { transition: none; opacity: 1; transform: none; }
+  .faq::details-content { transition: none; }
+}
