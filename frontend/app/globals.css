@@ -2,10 +2,21 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* The redesigned screens are light only, their dialogs included. */
-@custom-variant dark (&:is(.dark *):not(body:has(.light-only) *));
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-paper: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-mut: var(--mut);
+  --color-accent-ink: var(--accent-ink);
+  --color-brand: var(--rust);
+  --color-brand-hover: var(--brand-hover);
+  --color-clay: var(--clay);
+  --color-sand: var(--sand);
+  --color-night: var(--night);
+  --color-cream: var(--cream);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-dm-sans), var(--font-satoshi), sans-serif;
@@ -46,8 +57,8 @@
   --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-:root,
-body:has(.light-only) {
+:root {
+  color-scheme: light;
   --bg: #FBF7F0;
   --ink: #2A170D;
   --mut: #6B5646;
@@ -55,6 +66,11 @@ body:has(.light-only) {
   --clay: #D58A56;
   --sand: #F1E7D8;
   --line: rgba(42, 23, 13, 0.1);
+  --surface: #FFFFFF;
+  --accent-ink: #8A3513;
+  --brand-hover: #6E2A0F;
+  --night: #2A170D;
+  --cream: #FBF7F0;
 
   --background: #FBF7F0;
   --foreground: #2A170D;
@@ -95,40 +111,44 @@ body:has(.light-only) {
 }
 
 .dark {
-  --background: #1C1917;
-  --foreground: #F9F6F0;
+  color-scheme: dark;
+  --bg: #17100C;
+  --surface: #241A14;
+  --ink: #F7EEE4;
+  --mut: #BBA895;
+  --accent-ink: #E3A272;
+  --rust: #A44A1F;
+  --brand-hover: #B85728;
+  --sand: #32241B;
+  --night: #2F2017;
+  --line: rgba(247, 238, 228, 0.12);
 
-  --card: #292524;
-  --card-foreground: #F9F6F0;
-
-  --popover: #292524;
-  --popover-foreground: #F9F6F0;
-
-  --primary: #A0522D;
-  --primary-foreground: #F9F6F0;
-
-  --secondary: #3D3835;
-  --secondary-foreground: #F9F6F0;
-
-  --muted: #3D3835;
-  --muted-foreground: #A8A29E;
-
-  --accent: #3D3835;
-  --accent-foreground: #F9F6F0;
-
-  --destructive: #DC2626;
-  --border: #44403C;
-  --input: #44403C;
-  --ring: #A0522D;
-
-  --sidebar: #1C1917;
-  --sidebar-foreground: #F9F6F0;
-  --sidebar-primary: #A0522D;
-  --sidebar-primary-foreground: #F9F6F0;
-  --sidebar-accent: #3D3835;
-  --sidebar-accent-foreground: #F9F6F0;
-  --sidebar-border: #44403C;
-  --sidebar-ring: #A0522D;
+  --background: #17100C;
+  --foreground: #F7EEE4;
+  --card: #241A14;
+  --card-foreground: #F7EEE4;
+  --popover: #2B1F18;
+  --popover-foreground: #F7EEE4;
+  --primary: #A44A1F;
+  --primary-foreground: #FBF7F0;
+  --secondary: #32241B;
+  --secondary-foreground: #F7EEE4;
+  --muted: #32241B;
+  --muted-foreground: #BBA895;
+  --accent: #3B2A1F;
+  --accent-foreground: #F7EEE4;
+  --destructive: #F87171;
+  --border: rgba(247, 238, 228, 0.12);
+  --input: rgba(247, 238, 228, 0.18);
+  --ring: #E3A272;
+  --sidebar: #120C09;
+  --sidebar-foreground: #F7EEE4;
+  --sidebar-primary: #A44A1F;
+  --sidebar-primary-foreground: #FBF7F0;
+  --sidebar-accent: #2B1F18;
+  --sidebar-accent-foreground: #F7EEE4;
+  --sidebar-border: rgba(247, 238, 228, 0.12);
+  --sidebar-ring: #E3A272;
 }
 
 @layer base {
