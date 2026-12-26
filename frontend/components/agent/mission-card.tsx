@@ -146,7 +146,7 @@ export function MissionCard({
                   mission.category === "auth" && "bg-amber-500/10 border-amber-500/20 text-amber-600",
                   mission.category === "feature" && "bg-blue-500/10 border-blue-500/20 text-blue-600",
                   mission.category === "content" && "bg-green-500/10 border-green-500/20 text-green-600",
-                  mission.category === "navigation" && "bg-gray-500/10 border-gray-500/20 text-gray-600",
+                  mission.category === "navigation" && "bg-muted border-border text-muted-foreground",
                 )}>
                   {mission.category}
                 </span>
