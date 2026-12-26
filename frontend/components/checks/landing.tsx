@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { joinWaitlist } from "@/lib/api/checks";
 import { card, field, Frame, primaryButton, quietButton } from "./frame";
+import { HeroDemo } from "./hero-demo";
 import { LinkForm } from "./link-form";
 
-const STEPS = [
-  ["Paste your link", "No account, no setup and nothing to install."],
-  ["Watch Kova use it", "It opens your pages and tries your forms the way a visitor would."],
-  ["Fix what broke", "Plain English, a screenshot, and a prompt to paste into your AI builder."],
+const GAINS = [
+  ["A straight answer", "Works, Broken or Needs your help for each thing Kova tried, with a picture of what it saw."],
+  ["The fix, written for you", "Copy the prompt, paste it into Lovable, Bolt, Replit, v0 or Cursor, then check again."],
+  ["Fewer surprises", "Turn on daily checks and Kova keeps trying your app after you have moved on."],
 ];
 
 const PLANS = [
@@ -20,28 +21,37 @@ const PLANS = [
 export function Landing() {
   return (
     <Frame>
-      <section className="py-12 text-center sm:py-20">
-        <h1 className="mx-auto max-w-3xl font-heading text-4xl font-bold tracking-tight sm:text-6xl">
-          Know your app <em className="font-serif font-normal text-[#8A3513]">still works.</em>
-        </h1>
-        <p className="mx-auto mt-5 max-w-xl text-lg text-[#6B5646]">
-          Built it with Lovable, Bolt, Replit, v0 or Cursor? Kova uses it like a customer would and tells
-          you what is broken before they do.
-        </p>
-        <div className="mt-8"><LinkForm /></div>
-        <p className="mt-3 text-sm text-[#6B5646]">
-          Kova only reads your pages until you allow it to submit forms. It never deletes or pays for anything.
-        </p>
+      <section className="grid items-center gap-10 py-8 sm:py-12 lg:grid-cols-2">
+        <div className="text-center lg:text-left">
+          <h1 className="font-heading text-4xl font-bold tracking-tight sm:text-5xl">
+            Find what&apos;s broken in your app <em className="font-serif font-normal text-[#8A3513]">before your customers do.</em>
+          </h1>
+          <p className="mx-auto mt-5 max-w-xl text-lg text-[#6B5646] lg:mx-0">
+            Paste your link. Kova uses your app like a customer would, shows you what works and what
+            doesn&apos;t, and writes the message that gets it fixed.
+          </p>
+          <div className="mt-7"><LinkForm /></div>
+          <p className="mt-3 text-sm font-medium">Free to try · No account · Nothing to install</p>
+          <p className="mt-1 text-sm text-[#6B5646]">
+            Kova only reads your pages until you allow it to submit forms. It never deletes or pays for anything.
+          </p>
+        </div>
+        <HeroDemo />
       </section>
 
-      <section aria-label="How it works" className="grid gap-4 sm:grid-cols-3">
-        {STEPS.map(([title, text], index) => (
-          <div key={title} className={card}>
-            <p className="text-sm font-semibold text-[#D58A56]">{index + 1}</p>
-            <h2 className="mt-1 font-heading text-xl font-bold">{title}</h2>
-            <p className="mt-1 text-sm text-[#6B5646]">{text}</p>
-          </div>
-        ))}
+      <section aria-labelledby="gains" className="mt-6">
+        <h2 id="gains" className="text-center font-heading text-3xl font-bold">What you get</h2>
+        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+          {GAINS.map(([title, text]) => (
+            <div key={title} className={card}>
+              <h3 className="font-heading text-xl font-bold">{title}</h3>
+              <p className="mt-1 text-sm text-[#6B5646]">{text}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 text-center text-sm text-[#6B5646]">
+          Kova looks for: home page and links, sign up, log in, contact, subscribe and search.
+        </p>
       </section>
 
       <section id="pricing" className="mt-20">
