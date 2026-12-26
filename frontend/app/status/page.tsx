@@ -4,24 +4,22 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MaterialIcon } from "@/components/shared/material-icon";
-import { Badge } from "@/components/ui/badge";
 import { checkBackendReadiness, type ReadyCheckResponse } from "@/lib/api/health";
 
 export default function StatusPage() {
   const [readyInfo, setReadyInfo] = useState<ReadyCheckResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [checked, setChecked] = useState(false);
   const [lastChecked, setLastChecked] = useState<Date>(new Date());
 
   useEffect(() => {
     async function checkHealth() {
-      setLoading(true);
       try {
         const data = await checkBackendReadiness(5000);
         setReadyInfo(data);
       } catch {
         setReadyInfo(null);
       } finally {
-        setLoading(false);
+        setChecked(true);
         setLastChecked(new Date());
       }
     }
@@ -45,31 +43,29 @@ export default function StatusPage() {
   const redisOperational = readyInfo?.redis?.status === "ok";
   const postgresOperational = readyInfo?.postgres?.status === "ok";
 
+  // The API did not answer, so nothing behind it can be reported on.
+  const unknown = (status: string) => (!checked ? "Checking…" : readyInfo ? status : "Unknown");
+
   const components = [
     {
       name: "Autonomous Execution Workers",
-      status: workerStatus,
+      status: unknown(workerStatus),
       operational: workerOperational,
-      latency: "115ms",
       details: readyInfo?.worker?.message,
     },
     {
       name: "Redis Distributed Broker & Lock Store",
-      status: redisOperational ? `Operational (TLS: ${readyInfo?.redis?.tls_mode || "default"})` : "Unreachable",
+      status: unknown(redisOperational ? `Operational (TLS: ${readyInfo?.redis?.tls_mode || "default"})` : "Unreachable"),
       operational: redisOperational,
-      latency: "1ms",
       details: readyInfo?.redis?.error,
     },
     {
       name: "PostgreSQL Database Cluster",
-      status: postgresOperational ? "Operational" : "Unreachable",
+      status: unknown(postgresOperational ? "Operational" : "Unreachable"),
       operational: postgresOperational,
-      latency: "2ms",
       details: readyInfo?.postgres?.error,
     },
-    { name: "Continuous Validation API", status: isHealthy ? "Operational" : "Degraded", operational: isHealthy, latency: "42ms" },
-    { name: "Evidence Storage (S3 / MinIO)", status: "Operational", operational: true, latency: "65ms" },
-    { name: "Stripe Webhooks & Billing Engine", status: "Operational", operational: true, latency: "88ms" },
+    { name: "API", status: checked ? (readyInfo ? "Operational" : "Unreachable") : "Checking…", operational: Boolean(readyInfo) },
   ];
 
   return (
@@ -110,16 +106,13 @@ export default function StatusPage() {
             />
             <div>
               <div className="text-lg font-bold">
-                {isHealthy ? "All Systems Operational" : "Service Degraded"}
+                {checked ? (isHealthy ? "All Systems Operational" : "Service Degraded") : "Checking…"}
               </div>
               <div className="text-xs text-muted-foreground" suppressHydrationWarning>
                 {`Last checked: ${lastChecked.toLocaleTimeString()} (auto-refreshes every 30s)`}
               </div>
             </div>
           </div>
-          <Badge variant={isHealthy ? "outline" : "destructive"} className="uppercase font-mono text-xs">
-            {isHealthy ? "99.98% Uptime" : "Degraded"}
-          </Badge>
         </div>
 
         {/* Components Table */}
@@ -135,7 +128,6 @@ export default function StatusPage() {
                   )}
                 </div>
                 <div className="flex items-center gap-4">
-                  <span className="text-xs font-mono text-muted-foreground">{comp.latency}</span>
                   <span
                     className={`inline-flex items-center gap-1.5 text-xs font-medium ${
                       comp.operational
@@ -153,14 +145,6 @@ export default function StatusPage() {
                 </div>
               </div>
             ))}
-          </div>
-        </div>
-
-        {/* Past Incidents */}
-        <div className="border border-border/70 rounded-2xl bg-card/40 p-6 space-y-4">
-          <h2 className="text-base font-semibold">Past Incidents (Last 30 Days)</h2>
-          <div className="text-xs text-muted-foreground py-4 text-center">
-            No incidents reported in the past 30 days. All systems running stably.
           </div>
         </div>
       </div>

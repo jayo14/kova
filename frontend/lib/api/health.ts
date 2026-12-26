@@ -33,7 +33,8 @@ export async function checkBackendReadiness(timeoutMs = 5000): Promise<ReadyChec
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!res.ok) return null;
+    // 503 still carries the report: it is how the server says the database is down.
+    if (!res.ok && res.status !== 503) return null;
     return await res.json();
   } catch {
     return null;
