@@ -36,15 +36,15 @@ export function DegradedBanner() {
   return (
     <div
       role="status"
-      className="bg-amber-500/15 border-b border-amber-500/30 text-amber-950 dark:text-amber-200 px-4 py-2 text-xs flex items-center justify-between transition-all duration-300"
+      className="fixed bottom-3 right-3 z-40 flex w-[calc(100%-1.5rem)] max-w-sm items-start justify-between rounded-2xl border border-amber-500/40 bg-amber-100 px-4 py-3 text-xs text-amber-950 shadow-lg dark:bg-amber-950 dark:text-amber-200"
     >
-      <div className="flex items-center gap-2 max-w-4xl mx-auto flex-1">
+      <div className="flex flex-1 flex-wrap items-center gap-x-2 gap-y-1">
         <MaterialIcon name="warning" size={16} className="text-amber-500 shrink-0" />
         <span className="font-semibold">Service degraded:</span>
-        <span className="truncate">
+        <span>
           {workerMsg || "Worker or background services are temporarily experiencing delays."}
         </span>
-        <Link href="/status" className="underline hover:text-foreground font-medium ml-1 shrink-0">
+        <Link href="/status" className="underline hover:text-foreground font-medium shrink-0">
           View Status →
         </Link>
       </div>
