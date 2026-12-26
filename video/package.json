@@ -1,0 +1,26 @@
+{
+  "name": "kova-intro-video",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "music": "python3 music.py",
+    "capture": "node capture.js",
+    "render": "remotion render src/index.ts Intro out/kova-intro.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.551",
+    "@remotion/fonts": "^4.0.551",
+    "@remotion/google-fonts": "^4.0.551",
+    "@remotion/transitions": "^4.0.551",
+    "culori": "^4.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.551"
+  },
+  "devDependencies": {
+    "@types/culori": "^4.0.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "typescript": "^7.1.2"
+  }
+}

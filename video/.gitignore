@@ -1,0 +1,6 @@
+node_modules/
+out/
+public/*.wav
+public/footage/
+owner_tag.txt
+public/fonts/
