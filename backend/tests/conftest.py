@@ -40,15 +40,16 @@ socket.socket.connect = _local_only
 _getaddrinfo = socket.getaddrinfo
 
 
-def _example_names_resolve(host, port, *args, **kwargs):
-    """example.com and friends get a public address without asking a DNS server."""
-    name = host.decode() if isinstance(host, bytes) else str(host or "")
-    if name.rstrip(".").endswith(("example.com", "example.org", "example.net")):
+def _public_names_resolve(host, port, *args, **kwargs):
+    """Made-up web addresses get a public address without asking a DNS server."""
+    name = (host.decode() if isinstance(host, bytes) else str(host or "")).rstrip(".")
+    top = name.rsplit(".", 1)[-1]
+    if "." in name and top.isalpha() and top not in ("invalid", "internal", "local"):
         return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port or 0))]
     return _getaddrinfo(host, port, *args, **kwargs)
 
 
-socket.getaddrinfo = _example_names_resolve
+socket.getaddrinfo = _public_names_resolve
 
 import pytest
 from sqlalchemy import event
