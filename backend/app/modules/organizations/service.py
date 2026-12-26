@@ -111,9 +111,11 @@ class OrganizationService:
                         await client.expire(key, 3600)  # 1 hour safety TTL
                         await client.aclose()
                         return True
-                    # Revert increment if at capacity
+                    # At capacity. Redis is the shared count, so its answer is final.
                     await client.decr(key)
                     await client.aclose()
+                    await asyncio.sleep(poll_interval)
+                    continue
                 except Exception:
                     global _redis_unavailable_until
                     _redis_unavailable_until = time.time() + 60.0
@@ -122,7 +124,7 @@ class OrganizationService:
                     except Exception:
                         pass
 
-            # In-memory check
+            # Without Redis, count in this process only.
             current = _memory_concurrent_counts.get(str(org_id), 0)
             if current < max_concurrent:
                 _memory_concurrent_counts[str(org_id)] = current + 1
