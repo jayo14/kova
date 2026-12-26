@@ -1,5 +1,6 @@
 """Recognise the forms on a page and fill them with harmless test data."""
 
+import re
 import secrets
 from dataclasses import dataclass, field
 
@@ -12,6 +13,10 @@ _DESCRIBE_FORMS = """
     const style = getComputedStyle(el);
     return box.width > 0 && box.height > 0 && style.visibility !== 'hidden';
   };
+  // Marks from an earlier look would otherwise be on two elements at once.
+  for (const name of ['data-kova-field', 'data-kova-submit']) {
+    for (const el of document.querySelectorAll('[' + name + ']')) el.removeAttribute(name);
+  }
   const fields = [...document.querySelectorAll('input, textarea, select')]
     .filter(el => !['hidden', 'submit', 'button', 'image', 'reset', 'file'].includes(el.type))
     .filter(visible);
@@ -90,6 +95,10 @@ def classify(fields: list[dict], button: str, page_text: str) -> str | None:
     if any(f["type"] == "search" or "search" in f["hint"] for f in fields):
         return SEARCH
     has_email = any(f["type"] == "email" or "email" in f["hint"] for f in fields)
+    # "Sign in", an email box and "Continue": the password is on the next step.
+    if (has_email and len(fields) == 1 and button.strip().lower() in ("continue", "next")
+            and re.search(r"log ?in|sign ?in", words)):
+        return LOGIN
     if any(f["tag"] == "textarea" for f in fields):
         return CONTACT
     if has_email:
@@ -98,7 +107,9 @@ def classify(fields: list[dict], button: str, page_text: str) -> str | None:
 
 
 async def find_forms(page) -> list[Form]:
-    title = f"{page.url} {await page.title()}"
+    heading = page.locator("h1, h2").locator("visible=true")
+    headings = " ".join(await heading.all_inner_texts()) if await heading.count() else ""
+    title = f"{page.url} {await page.title()} {headings}"
     forms = []
     for raw in await page.evaluate(_DESCRIBE_FORMS):
         if not raw["button"] and raw["button"] != "":

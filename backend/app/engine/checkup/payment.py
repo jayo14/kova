@@ -11,9 +11,11 @@ BUTTON_MARK = "data-kova-buy"
 
 # Words on buttons that open a checkout.
 _OPENER = re.compile(
-    r"^(buy\b|checkout\b|check out\b|upgrade\b|order now\b|pre-?order\b|donate\b|"
-    r"(get|go|start|choose|subscribe to|join)\b.{0,20}\b(pro|premium|plus|plan|membership|subscription)\b)"
+    r"^(buy\b|checkout\b|check out\b|(proceed|continue) to checkout\b|upgrade\b|order now\b|pre-?order\b|donate\b|"
+    r"(get|go|start|choose|subscribe to|join|become)\b.{0,20}\b(pro|premium|plus|plan|membership|member|subscription)\b)"
 )
+# Vague on their own, but beside a price they plainly mean "buy this".
+_VAGUE = re.compile(r"^(get started|start now|subscribe|choose|select|join( now| us)?|sign me up|enrol(l)?( now)?|get (it|access|tickets?)( now)?)\W*$")
 # Words that suggest the button would finish a payment or lose something.
 _FINISHER = re.compile(r"\b(pay|place|confirm|complete|cancel|delete|remove|refund|withdraw|send|transfer)\b")
 
@@ -35,8 +37,15 @@ _BUTTONS = """
       && !el.disabled && !(form && form.querySelector('input:not([type=hidden]), textarea, select'));
   })
   .map((el, i) => {
+    if (i === 0) document.querySelectorAll('[data-kova-buy]').forEach(old => old.removeAttribute('data-kova-buy'));
     el.setAttribute('data-kova-buy', String(i));
-    return { id: String(i), text: (el.innerText || '').trim().slice(0, 60), href: el.href || '' };
+    // The nearest box around the button that names a price.
+    let price = '';
+    for (let node = el.parentElement, up = 0; node && node !== document.body && up < 3; node = node.parentElement, up++) {
+      const found = node.innerText.match(/[$€£₦]\\s?[1-9][\\d,.]*/);
+      if (found) { price = found[0]; break; }
+    }
+    return { id: String(i), text: (el.innerText || '').trim().slice(0, 60), href: el.href || '', price };
   })
 """
 
@@ -52,10 +61,15 @@ def opens_checkout(text: str) -> bool:
 
 
 async def find_buy_button(page) -> dict | None:
-    for button in await page.evaluate(_BUTTONS):
-        if opens_checkout(button["text"]) and not _FINISHER.search(urlparse(button["href"]).query.lower()):
-            return button
-    return None
+    buttons = [
+        button for button in await page.evaluate(_BUTTONS)
+        if not _FINISHER.search(urlparse(button["href"]).query.lower())
+    ]
+    plain = next((b for b in buttons if opens_checkout(b["text"])), None)
+    priced = next(
+        (b for b in buttons if b["price"] and not b["href"] and _VAGUE.match(" ".join(b["text"].lower().split()))), None
+    )
+    return plain or priced
 
 
 def is_processor(url: str) -> bool:

@@ -13,6 +13,7 @@ from urllib.parse import urldefrag, urljoin, urlparse
 
 from app.engine.browser.masking import build_mask_locators, configured_extra_mask_selectors
 from app.engine.browser.session import BrowserSession
+from app.engine.checkup import explore
 from app.engine.checkup import forms as form_tools
 from app.engine.checkup import payment as payment_tools
 from app.engine.checkup.report import (
@@ -32,6 +33,8 @@ logger = logging.getLogger(__name__)
 OWNERSHIP_META = "kova-verification"
 
 MAX_LINKS = 8
+# Addresses people type when they cannot find the link.
+_GUESSES = {"payment": "/pricing", "login": "/login", "signup": "/signup", "contact": "/contact"}
 MAX_FORM_CHECKS = 3
 NAVIGATION_TIMEOUT_MS = 30000
 
@@ -56,9 +59,6 @@ _FORM_TITLES = {
     form_tools.SEARCH: "Search works",
 }
 _FORM_ORDER = list(_FORM_TITLES)
-_FORM_PAGE_WORDS = ("sign up", "signup", "register", "log in", "login", "sign in", "signin",
-                    "contact", "subscribe", "waitlist", "get started", "join", "search")
-
 # (check title, current page address, JPEG screenshot)
 Progress = Callable[[str, str, bytes | None], Awaitable[None]]
 OnResult = Callable[[CheckResult, bytes | None], Awaitable[None]]
@@ -103,6 +103,7 @@ class Checkup:
         self._on_result = on_result
         self._browser = browser or BrowserSession(headless=True)
         self._signals = _Signals([], [], [])
+        self._routes: dict[str, explore.Route] = {}
         self.results: list[CheckResult] = []
 
     async def run(self) -> list[CheckResult]:
@@ -112,8 +113,9 @@ class Checkup:
             if links is not None:
                 await self._check_links(links)
                 self._owned = await self._proves_ownership()
-                await self._check_payment(links)
-                await self._check_forms(links)
+                await self._look_around()
+                await self._check_payment()
+                await self._check_forms()
             return self.results
         finally:
             await self._browser.close()
@@ -142,6 +144,17 @@ class Checkup:
         response = await page.goto(url, wait_until="domcontentloaded", timeout=NAVIGATION_TIMEOUT_MS)
         await _settle(page)
         return response.status if response else None
+
+    async def _go(self, page, route: explore.Route) -> int | None:
+        """Get back to a place found earlier."""
+        status = await self._open(page, route.url)
+        await explore.clear_the_way(page)
+        for label in route.presses:
+            if not await explore.press(page, label):
+                break
+            await _settle(page)
+            await explore.clear_the_way(page)
+        return status
 
     async def _screenshot(self, page) -> bytes | None:
         try:
@@ -271,28 +284,129 @@ class Checkup:
 
         await self._confirmed(attempt)
 
-    async def _check_payment(self, links: list[dict]) -> None:
-        candidates = [self.url] + [
-            link["url"] for link in links
-            if _safe_to_follow(link["url"])
-            and any(word in f"{link['text']} {_path(link['url'])}".lower() for word in payment_tools.PAGE_WORDS)
-        ][:4]
-        page = await self._fresh_page()
-        for url in candidates:
-            try:
-                await self._open(page, url)
-                found = await payment_tools.find_buy_button(page)
-            except Exception as error:
-                logger.debug("Could not look for a buy button on %s: %s", url, error)
-                continue
-            if found:
-                await self._confirmed(lambda url=url: self._try_payment(url))
-                return
+    async def _next_step(self, page, first) -> "form_tools.Form | None":
+        """Sign-ins that ask for the email first: continue, then fill in the password."""
+        self._signals.clear()
+        await page.locator(f"[data-kova-submit='{first.id}']").click(timeout=5000)
+        await _settle(page, extra_ms=1000)
+        second = next(
+            (f for f in await form_tools.find_forms(page) if any(x["type"] == "password" for x in f.fields)), None
+        )
+        if second:
+            await form_tools.fill(page, second, self.login)
+        return second
 
-    async def _try_payment(self, url: str):
+    # --- finding things ---------------------------------------------------
+
+    async def _look_around(self) -> None:
+        """Explore until the payment button and each kind of form is found, or the budget is spent."""
+        wanted = set(explore.SCENT)
+        may_add = self._owned and self.allow_test_data
+        # (promise, order, route, depth): the most promising place is visited next.
+        frontier: list[tuple[int, int, explore.Route, int]] = [(100, 0, explore.Route(self.url), 0)]
+        seen: set[tuple] = {(self.url, ())}
+        guessed = False
+        visited = 0
+        page = await self._fresh_page()
+        deadline = asyncio.get_running_loop().time() + explore.MAX_SECONDS
+
+        while visited < explore.MAX_PLACES and asyncio.get_running_loop().time() < deadline and wanted - {"search", "subscribe"}:
+            if not frontier:
+                if guessed:
+                    break
+                guessed = True
+                frontier = [
+                    (1, len(seen) + n, explore.Route(urljoin(self.url, path)), explore.MAX_DEPTH)
+                    for n, (goal, path) in enumerate(_GUESSES.items()) if goal in wanted
+                ]
+                continue
+            frontier.sort(key=lambda entry: (-entry[0], entry[3], entry[1]))
+            _, _, route, depth = frontier.pop(0)
+            try:
+                before = await self._visit(page, route, may_add)
+                if before is None:
+                    continue
+                visited += 1
+                await self._progress("Looking around your app", page)
+                await self._notice(page, route, wanted)
+                if depth >= explore.MAX_DEPTH or not _same_host(page.url, self.url):
+                    continue
+                for promise, address, label in await explore.moves(page, wanted, may_add):
+                    onward = explore.Route(address) if address else explore.Route(route.url, [*route.presses, label])
+                    key = (onward.url, tuple(onward.presses))
+                    if key not in seen:
+                        seen.add(key)
+                        # Nearer places win when two look equally promising.
+                        frontier.append((promise * 10 - depth, len(seen), onward, depth + 1))
+            except Exception as error:
+                logger.debug("Dead end at %s %s: %s", route.url, route.presses, error)
+                page = await self._fresh_page()
+
+    async def _visit(self, page, route: explore.Route, may_add: bool):
+        """Go to a place while only reading. None when it is not a real page."""
+        allowed_writes = [label for label in route.presses if may_add and explore._ADDS.search(label.lower())]
+
+        async def reads_only(request_route):
+            if request_route.request.method in ("GET", "HEAD", "OPTIONS"):
+                await request_route.fallback()
+            else:
+                await request_route.abort()
+
+        status = await self._open(page, route.url)
+        if status and status >= 400:
+            return None
+        await explore.clear_the_way(page)
+        if route.presses:
+            if not allowed_writes:
+                await page.route("**/*", reads_only)
+            try:
+                for label in route.presses:
+                    if not await explore.press(page, label):
+                        return None
+                    await _settle(page)
+                    await explore.clear_the_way(page)
+            finally:
+                if not allowed_writes:
+                    await page.unroute("**/*", reads_only)
+        return page
+
+    async def _notice(self, page, route: explore.Route, wanted: set[str]) -> None:
+        """Remember what is here, so it can be checked later."""
+        if "payment" in wanted:
+            button = await payment_tools.find_buy_button(page)
+            # A shop's "Add to cart" is a step towards paying, not the end of it.
+            if button and not explore._ADDS.search(button["text"].lower()):
+                self._routes["payment"] = route
+                wanted.discard("payment")
+            elif not self._owned and await page.get_by_role("button", name=explore._ADDS).count():
+                self._routes.setdefault("basket", route)
+        for form in await form_tools.find_forms(page):
+            if form.kind in wanted:
+                self._routes[form.kind] = route
+                wanted.discard(form.kind)
+
+    # --- payment ----------------------------------------------------------
+
+    async def _check_payment(self) -> None:
+        route = self._routes.get("payment")
+        if route:
+            await self._confirmed(lambda: self._try_payment(route))
+            return
+        shop = self._routes.get("basket")
+        if shop:
+            page = await self._fresh_page()
+            await self._go(page, shop)
+            await self._record(CheckResult(
+                "payment", "People can pay you", NEEDS_HELP,
+                "Show Kova this app is yours and it will add something to your basket and open checkout.",
+                needs=NEEDS_OWNERSHIP, page_url=page.url,
+            ), page)
+
+    async def _try_payment(self, route: explore.Route):
         """Press the buy button and see whether checkout opens. Nothing is paid."""
         page = await self._fresh_page()
-        await self._open(page, url)
+        await self._go(page, route)
+        url = page.url
         result = CheckResult("payment", "People can pay you", NEEDS_HELP,
                              "Kova could not find your buy button a second time.", page_url=url)
         button = await payment_tools.find_buy_button(page)
@@ -314,7 +428,7 @@ class Checkup:
             result.summary = f"Allow it and Kova will press '{name}' to see checkout open. Nothing is paid."
             return result, page
 
-        result.steps = [f"Open {url}", f"Press '{name}'"]
+        result.steps = [*route.steps(), f"Press '{name}'"]
         before_url, before_text = page.url, await _visible_text(page)
         self._signals.clear()
         popups = []
@@ -356,29 +470,16 @@ class Checkup:
             result.summary = f"Kova pressed '{name}' but could not find a payment box."
         return result, page
 
-    async def _check_forms(self, links: list[dict]) -> None:
-        found: dict[str, str] = {}
-        candidates = [self.url] + [
-            link["url"] for link in links
-            if _safe_to_follow(link["url"])
-            and any(word in f"{link['text']} {_path(link['url'])}".lower().replace("-", " ") for word in _FORM_PAGE_WORDS)
-        ][:6]
-        page = await self._fresh_page()
-        for url in candidates:
-            try:
-                await self._open(page, url)
-                for form in await form_tools.find_forms(page):
-                    found.setdefault(form.kind, url)
-            except Exception as error:
-                logger.debug("Could not inspect %s: %s", url, error)
+    async def _check_forms(self) -> None:
+        found = [kind for kind in _FORM_ORDER if kind in self._routes]
+        for kind in found[:MAX_FORM_CHECKS]:
+            await self._confirmed(lambda kind=kind: self._try_form(kind, self._routes[kind]))
 
-        for kind in sorted(found, key=_FORM_ORDER.index)[:MAX_FORM_CHECKS]:
-            await self._confirmed(lambda kind=kind: self._try_form(kind, found[kind]))
-
-    async def _try_form(self, kind: str, url: str):
+    async def _try_form(self, kind: str, route: explore.Route):
         page = await self._fresh_page()
         title = _FORM_TITLES[kind]
-        await self._open(page, url)
+        await self._go(page, route)
+        url = page.url
         form = next((f for f in await form_tools.find_forms(page) if f.kind == kind), None)
         result = CheckResult(kind, title, NEEDS_HELP, "Kova could not find this form a second time.", page_url=url)
         if form is None:
@@ -409,9 +510,16 @@ class Checkup:
             return result, page
 
         button = form.button or "the submit button"
-        result.steps = [f"Open {url}", "Fill in the form with test details", f"Press '{button}'"]
+        result.steps = [*route.steps(), "Fill in the form with test details", f"Press '{button}'"]
         try:
             await form_tools.fill(page, form, self.login if kind == form_tools.LOGIN else None)
+            if kind == form_tools.LOGIN and not any(f["type"] == "password" for f in form.fields):
+                form = await self._next_step(page, form)
+                if form is None:
+                    result.summary = "Kova entered the email but never saw a password box, so it could not check signing in."
+                    return result, page
+                button = form.button or button
+                result.steps.append(f"Press '{button}'")
         except Exception as error:
             result.summary = "Kova could not fill in this form, so it could not check it."
             result.details = [str(error).splitlines()[0]]
