@@ -60,7 +60,7 @@ export function MyApps() {
         </div>
       )}
 
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul className={`grid gap-4 ${apps && apps.length > 1 ? "md:grid-cols-2" : ""}`}>
         {apps?.map((app) => {
           const running = app.checkup_status === "queued" || app.checkup_status === "running";
           const health = app.checkup_status === "failed"

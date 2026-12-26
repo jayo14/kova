@@ -25,7 +25,7 @@ export function Frame({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#FBF7F0] text-[#2A170D]">
+    <div className="light-only min-h-screen overflow-x-clip bg-[#FBF7F0] text-[#2A170D]">
       <header className="sticky top-3 z-20 px-3">
         <div className="mx-auto flex max-w-5xl items-center justify-between rounded-full bg-white/90 py-2 pl-6 pr-2 shadow-[0_12px_30px_-20px_rgba(42,23,13,0.5)] backdrop-blur">
           <Link href="/" className="font-heading text-2xl font-bold tracking-tight">

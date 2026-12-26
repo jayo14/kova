@@ -25,7 +25,7 @@ export function AuthShell({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="grid min-h-screen gap-4 bg-[#FBF7F0] p-4 text-[#2A170D] lg:grid-cols-2">
+    <div className="light-only grid min-h-screen gap-4 bg-[#FBF7F0] p-4 text-[#2A170D] lg:grid-cols-2">
       <div className="flex flex-col">
         <header className="flex items-center justify-between px-2 py-2 sm:px-6">
           <Link href="/" className="font-heading text-2xl font-bold tracking-tight">
@@ -36,7 +36,7 @@ export function AuthShell({
           </Link>
         </header>
         <main className="rise mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-2 py-12">
-          <h1 className="font-heading text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
+          <h1 className="text-balance font-heading text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
             {title} <em className="font-serif font-normal italic text-[#8A3513]">{accent}</em>
           </h1>
           <p className="mb-8 mt-3 leading-relaxed text-[#6B5646]">{text}</p>

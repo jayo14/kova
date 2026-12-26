@@ -121,7 +121,7 @@ function Results({ checkup, refresh }: { checkup: Checkup; refresh: () => void }
     <Frame>
       <section className="rise mb-4 rounded-[2rem] bg-[#2A170D] p-6 text-[#FBF7F0] sm:p-10">
         <p className="break-all text-sm font-semibold text-[#D58A56]">{host(checkup.url)}</p>
-        <h1 className="mt-3 max-w-2xl font-heading text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl" aria-live="polite">{headline}</h1>
+        <h1 className="mt-3 max-w-2xl text-balance font-heading text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl" aria-live="polite">{headline}</h1>
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
           <ul className="flex flex-wrap gap-2 text-sm font-semibold">
             {(Object.keys(BADGES) as Status[]).map((status) => {
