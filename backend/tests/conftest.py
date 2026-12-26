@@ -1,12 +1,54 @@
 import os
 
-# Browser tests and fixture apps navigate to loopback targets. The default
-# egress policy denies them, so the test environment opts in explicitly.
-# Must run before any app.* import instantiates Settings.
-os.environ.setdefault("ALLOW_LOCALHOST", "true")
-os.environ.setdefault("ALLOW_DEV_AUTH", "true")
-os.environ.setdefault("JWT_SECRET_KEY", "test-only-jwt-secret-not-used-anywhere-else")
-os.environ["REDIS_URL"] = "redis://localhost:6379/0"
+# The suite has to give the same answer on every machine, so nothing it depends on
+# is taken from the shell it was started in. This runs before any app.* import.
+import socket
+
+# One Redis database per parallel worker, so their rate limits and queues do not mix.
+_worker = int(os.environ.get("PYTEST_XDIST_WORKER", "gw0")[2:] or 0)
+
+os.environ.update(
+    ENVIRONMENT="test",
+    DEBUG="true",
+    DATABASE_URL="sqlite+aiosqlite:///:memory:",
+    REDIS_URL=f"redis://localhost:6379/{_worker % 8 + 2}",
+    CELERY_BROKER_URL=f"redis://localhost:6379/{_worker % 8 + 2}",
+    JWT_SECRET_KEY="test-only-jwt-secret-not-used-anywhere-else",
+    CREDENTIAL_ENCRYPTION_KEY="dGVzdC1rZXktdGhhdC1pcy0zMi1ieXRlcy1sb25nISE=",
+    # Fixture apps are served on loopback, which the egress policy denies by default.
+    ALLOW_LOCALHOST="true",
+    ALLOW_DEV_AUTH="true",
+)
+# No real service is ever called: no AI, mail, storage or payments.
+for name in list(os.environ):
+    if name.startswith(("AI_", "OPENAI", "GEMINI", "GROQ", "OPENROUTER", "NVIDIA", "AWS_", "STRIPE", "SENTRY", "RUMPTYCLOUD", "OIDC_")):
+        del os.environ[name]
+
+_connect = socket.socket.connect
+
+
+def _local_only(self, address):
+    """Fail loudly if a test reaches for the internet."""
+    host = address[0] if isinstance(address, tuple) else "localhost"
+    if host not in ("localhost", "::1", "0.0.0.0") and not host.startswith("127."):
+        raise OSError(f"tests may not connect to {host}")
+    return _connect(self, address)
+
+
+socket.socket.connect = _local_only
+
+_getaddrinfo = socket.getaddrinfo
+
+
+def _example_names_resolve(host, port, *args, **kwargs):
+    """example.com and friends get a public address without asking a DNS server."""
+    name = host.decode() if isinstance(host, bytes) else str(host or "")
+    if name.rstrip(".").endswith(("example.com", "example.org", "example.net")):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", port or 0))]
+    return _getaddrinfo(host, port, *args, **kwargs)
+
+
+socket.getaddrinfo = _example_names_resolve
 
 import pytest
 from sqlalchemy import event
