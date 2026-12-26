@@ -58,9 +58,9 @@ export function DangerZone({ user }: DangerZoneProps) {
   };
 
   return (
-    <div className="rounded-2xl border border-destructive/25 bg-destructive/5 p-6 transition-colors">
+    <div className="rounded-[2rem] border border-destructive/25 bg-destructive/5 p-6 sm:p-8">
       <div className="mb-4">
-        <h2 className="text-body font-semibold text-destructive">Danger zone</h2>
+        <h2 className="font-heading text-2xl font-bold tracking-tight text-destructive">Danger zone</h2>
         <p className="text-caption text-muted-foreground">
           Actions here permanently affect your Kova account.
         </p>
@@ -79,7 +79,7 @@ export function DangerZone({ user }: DangerZoneProps) {
           variant="destructive"
           size="sm"
           onClick={() => setStep("confirm")}
-          className="shrink-0 gap-1.5 rounded-xl shadow-sm"
+          className="shrink-0 gap-1.5 rounded-full px-4"
         >
           <MaterialIcon name="delete" size={14} />
           Delete account
@@ -115,7 +115,7 @@ export function DangerZone({ user }: DangerZoneProps) {
             <Button
               variant="destructive"
               onClick={() => setStep("email")}
-              className="gap-1.5 rounded-xl shadow-sm"
+              className="gap-1.5 rounded-full px-4"
             >
               Continue
             </Button>
@@ -179,7 +179,7 @@ export function DangerZone({ user }: DangerZoneProps) {
               variant="destructive"
               onClick={handleDelete}
               disabled={!canDelete || loading}
-              className="gap-1.5 rounded-xl shadow-sm"
+              className="gap-1.5 rounded-full px-4"
             >
               {loading ? (
                 <>

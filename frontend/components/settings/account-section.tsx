@@ -77,10 +77,10 @@ export function AccountSection({ user, onUserUpdate }: AccountSectionProps) {
   };
 
   return (
-    <div className="rounded-2xl border border-border/70 bg-card/50 p-6 transition-colors">
+    <div className="rounded-[2rem] bg-card p-6 shadow-[0_18px_40px_-32px_rgba(42,23,13,0.45)] sm:p-8">
       <div className="flex items-start justify-between gap-4 mb-4">
         <div>
-          <h2 className="text-body font-semibold text-foreground">Account</h2>
+          <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground">Account</h2>
           <p className="text-caption text-muted-foreground">
             Your personal Kova account details.
           </p>
@@ -94,7 +94,7 @@ export function AccountSection({ user, onUserUpdate }: AccountSectionProps) {
             setError(null);
             setEditOpen(true);
           }}
-          className="gap-1.5 rounded-xl shrink-0"
+          className="gap-1.5 rounded-full px-4 shrink-0"
         >
           <MaterialIcon name="edit" size={14} />
           Edit profile
@@ -199,7 +199,7 @@ export function AccountSection({ user, onUserUpdate }: AccountSectionProps) {
             <DialogClose render={<Button variant="ghost" disabled={loading} />}>
               Cancel
             </DialogClose>
-            <Button onClick={handleSave} disabled={loading} className="gap-1.5 rounded-xl shadow-sm">
+            <Button onClick={handleSave} disabled={loading} className="gap-1.5 rounded-full px-4">
               {loading ? (
                 <>
                   <MaterialIcon

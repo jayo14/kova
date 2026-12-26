@@ -55,9 +55,9 @@ export function AppearanceSection() {
   ];
 
   return (
-    <div className="rounded-2xl border border-border/70 bg-card/50 p-6 transition-colors">
+    <div className="rounded-[2rem] bg-card p-6 shadow-[0_18px_40px_-32px_rgba(42,23,13,0.45)] sm:p-8">
       <div className="mb-4">
-        <h2 className="text-body font-semibold text-foreground">Appearance</h2>
+        <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground">Appearance</h2>
         <p className="text-caption text-muted-foreground">
           Choose how Kova looks on your device.
         </p>

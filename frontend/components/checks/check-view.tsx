@@ -13,7 +13,7 @@ import {
   setDaily,
   Status,
 } from "@/lib/api/checks";
-import { card, field, Frame, primaryButton, quietButton } from "./frame";
+import { card, field, Frame, primaryButton, quietButton, sandCard } from "./frame";
 
 const POLL_MS = 1500;
 
@@ -65,7 +65,7 @@ export function CheckView() {
     return (
       <Frame>
         {error ? (
-          <div className={card}>
+          <div className={`${card} flex flex-col items-start`}>
             <p role="alert" className="font-medium">
               {error.status === 401 || error.status === 404
                 ? "These results belong to another browser or account."
@@ -119,15 +119,23 @@ function Results({ checkup, refresh }: { checkup: Checkup; refresh: () => void }
 
   return (
     <Frame>
-      <div className="flex flex-wrap items-end justify-between gap-3 py-6">
-        <div>
-          <h1 className="font-heading text-3xl font-bold sm:text-4xl" aria-live="polite">{headline}</h1>
-          <p className="mt-1 break-all text-[#6B5646]">{host(checkup.url)}</p>
+      <section className="rise mb-4 rounded-[2rem] bg-[#2A170D] p-6 text-[#FBF7F0] sm:p-10">
+        <p className="break-all text-sm font-semibold text-[#D58A56]">{host(checkup.url)}</p>
+        <h1 className="mt-3 max-w-2xl font-heading text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl" aria-live="polite">{headline}</h1>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+          <ul className="flex flex-wrap gap-2 text-sm font-semibold">
+            {(Object.keys(BADGES) as Status[]).map((status) => {
+              const count = checkup.results.filter((r) => r.status === status).length;
+              return count ? (
+                <li key={status} className={`rounded-full px-4 py-1.5 ${BADGES[status].className}`}>{count} · {BADGES[status].label}</li>
+              ) : null;
+            })}
+          </ul>
+          {!running && (
+            <button type="button" className={quietButton} disabled={busy} onClick={() => rerun()}>Check again</button>
+          )}
         </div>
-        {!running && (
-          <button type="button" className={quietButton} disabled={busy} onClick={() => rerun()}>Check again</button>
-        )}
-      </div>
+      </section>
 
       {error && <p role="alert" className="mb-4 text-sm font-medium text-red-700">{error}</p>}
       {checkup.error_message && <p role="alert" className={`${card} mb-4 font-medium`}>{checkup.error_message}</p>}
@@ -140,13 +148,13 @@ function Results({ checkup, refresh }: { checkup: Checkup; refresh: () => void }
           </p>
           {checkup.live_frame && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={image(checkup.live_frame)} alt="What Kova sees right now" className="mt-3 w-full rounded-xl border border-[#2A170D]/10" />
+            <img src={image(checkup.live_frame)} alt="What Kova sees right now" className="mt-4 w-full rounded-2xl border border-[#2A170D]/10" />
           )}
           <p className="mt-3 text-sm text-[#6B5646]">This usually takes under a minute. Results appear below as each one is proven.</p>
         </div>
       )}
 
-      <ul className="space-y-3">
+      <ul className="space-y-4">
         {checkup.results.map((result) => <ResultCard key={result.key} result={result} />)}
       </ul>
 
@@ -174,12 +182,12 @@ function ResultCard({ result }: { result: CheckResult }) {
   }
 
   return (
-    <li className={card}>
+    <li className={`${card} rise`}>
       <div className="flex flex-wrap items-center gap-3">
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${badge.className}`}>{badge.label}</span>
-        <h2 className="font-heading text-lg font-bold">{result.title}</h2>
+        <h2 className="font-heading text-2xl font-bold tracking-tight">{result.title}</h2>
       </div>
-      <p className="mt-2 text-[#6B5646]">{result.summary}</p>
+      <p className="mt-3 text-lg leading-relaxed text-[#6B5646]">{result.summary}</p>
 
       {result.fix_prompt && (
         <div className="mt-3">
@@ -197,7 +205,7 @@ function ResultCard({ result }: { result: CheckResult }) {
           <summary className="cursor-pointer font-medium text-[#8A3513]">See what Kova saw</summary>
           {result.screenshot && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={image(result.screenshot)} alt={`Screenshot: ${result.title}`} className="mt-2 w-full rounded-xl border border-[#2A170D]/10" />
+            <img src={image(result.screenshot)} alt={`Screenshot: ${result.title}`} className="mt-2 w-full rounded-2xl border border-[#2A170D]/10" />
           )}
           {result.details.length > 0 && (
             <ul className="mt-2 space-y-1 break-words font-mono text-xs text-[#6B5646]">
@@ -213,8 +221,8 @@ function ResultCard({ result }: { result: CheckResult }) {
 function PermissionPanel({ busy, onAllow }: { busy: boolean; onAllow: () => void }) {
   const [agreed, setAgreed] = useState(false);
   return (
-    <section className={`${card} mt-4`}>
-      <h2 className="font-heading text-lg font-bold">Let Kova try your forms and checkout</h2>
+    <section className={`${sandCard} mt-4`}>
+      <h2 className="font-heading text-2xl font-bold tracking-tight">Let Kova try your forms and checkout</h2>
       <p className="mt-1 text-sm text-[#6B5646]">
         Kova will sign up, send messages and open your checkout, without paying, using fake details ending in @example.com. These will
         appear in your app&apos;s data and in any notifications it sends.
@@ -234,12 +242,12 @@ function OwnershipPanel({ tag, busy, onAdded }: { tag: string; busy: boolean; on
   const prompt = `Add this tag inside the <head> of my app's home page, then publish. Change nothing else.\n\n${tag}`;
 
   return (
-    <section className={`${card} mt-4`}>
-      <h2 className="font-heading text-lg font-bold">Let Kova try your forms and checkout</h2>
+    <section className={`${sandCard} mt-4`}>
+      <h2 className="font-heading text-2xl font-bold tracking-tight">Let Kova try your forms and checkout</h2>
       <p className="mt-1 text-sm text-[#6B5646]">
         First show that this app is yours. Paste this into your AI builder and publish your app.
       </p>
-      <pre className="mt-3 whitespace-pre-wrap break-all rounded-xl bg-[#F1E7D8] p-3 font-mono text-xs">{prompt}</pre>
+      <pre className="mt-3 whitespace-pre-wrap break-all rounded-2xl bg-white p-4 font-mono text-xs">{prompt}</pre>
       <button
         type="button"
         className={`${quietButton} mt-2`}
@@ -270,7 +278,7 @@ function LoginPanel({ busy, onLogin }: { busy: boolean; onLogin: (login: { email
         onLogin({ email, password });
       }}
     >
-      <h2 className="font-heading text-lg font-bold">Check that people can log in</h2>
+      <h2 className="font-heading text-2xl font-bold tracking-tight">Check that people can log in</h2>
       <p className="mt-1 text-sm text-[#6B5646]">
         Give Kova a test account on your app, not your own. The password is stored encrypted.
       </p>
@@ -309,7 +317,7 @@ function DailyPanel({ checkup, refresh }: { checkup: Checkup; refresh: () => voi
   if (checkup.daily) {
     return (
       <section className={`${card} mt-4`}>
-        <h2 className="font-heading text-lg font-bold">Checking this app every day</h2>
+        <h2 className="font-heading text-2xl font-bold tracking-tight">Checking this app every day</h2>
         <p className="mt-1 text-sm text-[#6B5646]">{alerts}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href="/apps" className={primaryButton}>My apps</Link>
@@ -321,7 +329,7 @@ function DailyPanel({ checkup, refresh }: { checkup: Checkup; refresh: () => voi
 
   return (
     <section className={`${card} mt-4`}>
-      <h2 className="font-heading text-lg font-bold">Check this every day</h2>
+      <h2 className="font-heading text-2xl font-bold tracking-tight">Check this every day</h2>
       <p className="mt-1 text-sm text-[#6B5646]">{alerts}</p>
       {checkup.is_guest ? (
         <form

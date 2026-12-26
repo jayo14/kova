@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@/lib/auth/guards";
-import { AppShell } from "@/components/shell/app-shell";
+import { Frame } from "@/components/checks/frame";
 import { SettingsContent } from "@/components/settings/settings-content";
 
 export const metadata: Metadata = {
-  title: "Settings — Kova",
+  title: "Account — Kova",
   description: "Manage your Kova account and preferences.",
 };
 
 export default async function SettingsPage() {
-  const { user, organization } = await requireOrg("/settings");
+  const { user } = await requireOrg("/settings");
 
   return (
-    <AppShell user={user} organizationName={organization.name}>
+    <Frame>
       <SettingsContent user={user} />
-    </AppShell>
+    </Frame>
   );
 }
