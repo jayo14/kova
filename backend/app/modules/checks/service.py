@@ -3,6 +3,7 @@
 import base64
 import html
 import logging
+import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
@@ -58,6 +59,13 @@ def normalise_url(raw: str) -> str:
     return text
 
 
+def verify_token(app: WatchedApp) -> str:
+    """The app's ownership token, made the first time it is needed."""
+    if not app.verify_token:
+        app.verify_token = secrets.token_urlsafe(24)
+    return app.verify_token
+
+
 async def find_or_create_app(db: AsyncSession, user: User, url: str) -> WatchedApp:
     host = urlparse(url).netloc.lower()
     rows = await db.execute(
@@ -97,6 +105,7 @@ async def start_checkup(db: AsyncSession, app: WatchedApp, trigger: str = "manua
     if running:
         return running
 
+    verify_token(app)
     checkup = Checkup(project_id=app.project_id, trigger=trigger, results=[], screenshots={})
     db.add(checkup)
     await db.commit()
@@ -157,6 +166,7 @@ async def run(session_factory, checkup_id: uuid.UUID) -> None:
         try:
             await CheckupRun(
                 project.base_url,
+                owner_token=app.verify_token,
                 allow_test_data=app.allow_test_data,
                 login=await latest_login(db, project),
                 on_progress=on_progress,

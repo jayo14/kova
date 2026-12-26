@@ -91,6 +91,7 @@ function Results({ checkup, refresh }: { checkup: Checkup; refresh: () => void }
   const broken = checkup.results.filter((r) => r.status === "broken").length;
   const needsPermission = checkup.results.some((r) => r.needs === "permission");
   const needsLogin = checkup.results.some((r) => r.needs === "login");
+  const needsOwnership = checkup.results.some((r) => r.needs === "ownership");
 
   async function rerun(options: Parameters<typeof runAgain>[1] = {}) {
     setBusy(true);
@@ -112,7 +113,7 @@ function Results({ checkup, refresh }: { checkup: Checkup; refresh: () => void }
       ? "The check did not finish"
       : broken
         ? `${broken} thing${broken > 1 ? "s are" : " is"} broken`
-        : needsPermission || needsLogin
+        : needsPermission || needsLogin || needsOwnership
           ? "Nothing broken so far"
           : "Everything checked works";
 
@@ -149,6 +150,9 @@ function Results({ checkup, refresh }: { checkup: Checkup; refresh: () => void }
         {checkup.results.map((result) => <ResultCard key={result.key} result={result} />)}
       </ul>
 
+      {!running && needsOwnership && checkup.verify_tag && (
+        <OwnershipPanel tag={checkup.verify_tag} busy={busy} onAdded={() => rerun({ allow_test_data: true })} />
+      )}
       {!running && needsPermission && <PermissionPanel busy={busy} onAllow={() => rerun({ allow_test_data: true })} />}
       {!running && needsLogin && <LoginPanel busy={busy} onLogin={(login) => rerun({ login })} />}
       {!running && checkup.status === "done" && <DailyPanel checkup={checkup} refresh={refresh} />}
@@ -220,6 +224,37 @@ function PermissionPanel({ busy, onAllow }: { busy: boolean; onAllow: () => void
         This is my app and I am happy for Kova to submit test data to it.
       </label>
       <button type="button" disabled={!agreed || busy} onClick={onAllow} className={`${primaryButton} mt-3`}>Check my forms</button>
+    </section>
+  );
+}
+
+function OwnershipPanel({ tag, busy, onAdded }: { tag: string; busy: boolean; onAdded: () => void }) {
+  const [agreed, setAgreed] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const prompt = `Add this tag inside the <head> of my app's home page, then publish. Change nothing else.\n\n${tag}`;
+
+  return (
+    <section className={`${card} mt-4`}>
+      <h2 className="font-heading text-lg font-bold">Let Kova try your forms</h2>
+      <p className="mt-1 text-sm text-[#6B5646]">
+        First show that this app is yours. Paste this into your AI builder and publish your app.
+      </p>
+      <pre className="mt-3 whitespace-pre-wrap break-all rounded-xl bg-[#F1E7D8] p-3 font-mono text-xs">{prompt}</pre>
+      <button
+        type="button"
+        className={`${quietButton} mt-2`}
+        // Where copying is blocked, the text above can still be selected by hand.
+        onClick={() => navigator.clipboard.writeText(prompt).then(() => setCopied(true), () => {})}
+      >
+        {copied ? "Copied" : "Copy"}
+      </button>
+      <label className="mt-4 flex items-start gap-2 text-sm">
+        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1" />
+        Kova may sign up and send messages with fake @example.com details. They will appear in my app&apos;s data.
+      </label>
+      <button type="button" disabled={!agreed || busy} onClick={onAdded} className={`${primaryButton} mt-3`}>
+        I&apos;ve published it, check my forms
+      </button>
     </section>
   );
 }

@@ -1,7 +1,9 @@
 """A tiny shop with a dead link, a signup that errors and a dead contact button."""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-def page(b, t="Bloom Studio"): return f"<!doctype html><title>{t}</title><h1>{t}</h1>{b}"
+# Tests set this to the ownership tag the shop's owner would add.
+HEAD = {"tag": ""}
+def page(b, t="Bloom Studio"): return f"<!doctype html>{HEAD['tag']}<title>{t}</title><h1>{t}</h1>{b}"
 class H(BaseHTTPRequestHandler):
     def log_message(self,*a): pass
     def send(self,code,body):

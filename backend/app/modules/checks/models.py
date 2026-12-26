@@ -20,6 +20,8 @@ class WatchedApp(Base):
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     allow_test_data: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    # Proof of ownership: the owner puts this on their home page.
+    verify_token: Mapped[str | None] = mapped_column(String(64), nullable=True)
     daily: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     next_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

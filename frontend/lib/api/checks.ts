@@ -14,7 +14,7 @@ export interface CheckResult {
   summary: string;
   steps: string[];
   details: string[];
-  needs: "permission" | "login" | null;
+  needs: "permission" | "login" | "ownership" | null;
   page_url: string;
   fix_prompt: string | null;
   screenshot: string | null;
@@ -32,6 +32,7 @@ export interface Checkup {
   finished_at: string | null;
   daily: boolean;
   has_login: boolean;
+  verify_tag: string | null;
   is_guest: boolean;
   email_alerts: boolean;
 }

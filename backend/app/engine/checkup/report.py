@@ -8,6 +8,7 @@ NEEDS_HELP = "needs_help"
 
 NEEDS_PERMISSION = "permission"
 NEEDS_LOGIN = "login"
+NEEDS_OWNERSHIP = "ownership"
 
 
 @dataclass

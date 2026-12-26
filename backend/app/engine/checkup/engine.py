@@ -18,6 +18,7 @@ from app.engine.checkup.report import (
     BROKEN,
     NEEDS_HELP,
     NEEDS_LOGIN,
+    NEEDS_OWNERSHIP,
     NEEDS_PERMISSION,
     WORKS,
     CheckResult,
@@ -25,6 +26,9 @@ from app.engine.checkup.report import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Owners add <meta name="kova-verification" content="..."> to their home page.
+OWNERSHIP_META = "kova-verification"
 
 MAX_LINKS = 8
 MAX_FORM_CHECKS = 3
@@ -82,6 +86,7 @@ class Checkup:
         self,
         url: str,
         *,
+        owner_token: str | None = None,
         allow_test_data: bool = False,
         login: dict | None = None,
         on_progress: Progress | None = None,
@@ -89,6 +94,8 @@ class Checkup:
         browser: BrowserSession | None = None,
     ):
         self.url = url
+        self.owner_token = owner_token
+        self._owned = False
         self.allow_test_data = allow_test_data
         self.login = login
         self._on_progress = on_progress
@@ -103,6 +110,7 @@ class Checkup:
             links = await self._check_home()
             if links is not None:
                 await self._check_links(links)
+                self._owned = await self._proves_ownership()
                 await self._check_forms(links)
             return self.results
         finally:
@@ -201,6 +209,26 @@ class Checkup:
         # With no usable home page there is nothing further to try.
         return None if home.status == BROKEN and not links else links
 
+    async def _proves_ownership(self) -> bool:
+        """Whether the site's own home page carries this owner's tag.
+
+        Always the root of the site, so a page someone merely has on a shared
+        address cannot vouch for the whole of it.
+        """
+        if not self.owner_token:
+            return False
+        try:
+            page = await self._fresh_page()
+            await self._open(page, urljoin(self.url, "/"))
+            if not _same_host(page.url, self.url):
+                return False
+            tags = page.locator(f"head meta[name='{OWNERSHIP_META}']")
+            return any([await tags.nth(i).get_attribute("content") == self.owner_token
+                        for i in range(await tags.count())])
+        except Exception as error:
+            logger.debug("Could not look for the ownership tag: %s", error)
+            return False
+
     async def _check_links(self, links: list[dict]) -> None:
         targets = [link for link in links if _safe_to_follow(link["url"])][:MAX_LINKS]
         if not targets:
@@ -270,6 +298,20 @@ class Checkup:
             return result, page
         await self._progress(title, page)
 
+        # Searching only reads. Anything else is sent for the owner alone, and
+        # never on a page that turned out to be on someone else's site.
+        if kind != form_tools.SEARCH:
+            if not self._owned:
+                result.needs = NEEDS_OWNERSHIP
+                result.summary = (
+                    "Kova did not find your tag on the home page. Publish your app, then try again."
+                    if self.allow_test_data
+                    else "Show Kova this app is yours and it will try this form."
+                )
+                return result, page
+            if not _same_host(page.url, self.url):
+                result.summary = "This form is on another website, so Kova left it alone."
+                return result, page
         if kind == form_tools.LOGIN and not self.login:
             result.summary = "Give Kova a test login and it will check that signing in works."
             result.needs = NEEDS_LOGIN
@@ -382,6 +424,13 @@ async def _same_site_links(page) -> list[dict]:
         if parsed.scheme in ("http", "https") and parsed.netloc == home.netloc and parsed.path != home.path:
             links.setdefault(url, {"url": url, "text": link["text"]})
     return list(links.values())
+
+
+def _same_host(first: str, second: str) -> bool:
+    def host(url: str) -> str:
+        return urlparse(url).netloc.lower().removeprefix("www.")
+
+    return host(first) == host(second)
 
 
 def _safe_to_follow(url: str) -> bool:

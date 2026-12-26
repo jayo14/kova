@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.routes.auth import _find_user_by_email, _require_strong_password, create_access_token, hash_password
 from app.config.settings import settings
+from app.engine.checkup.engine import OWNERSHIP_META
 from app.infrastructure.database.session import get_session
 from app.modules.auth.dependencies import get_current_user, get_optional_current_user
 from app.modules.auth.rate_limiter import rate_limiter
@@ -106,6 +107,7 @@ def _checkup_view(checkup: Checkup, app: WatchedApp, project: Project, user: Use
         "finished_at": checkup.finished_at,
         "daily": app.daily,
         "allow_test_data": app.allow_test_data,
+        "verify_tag": f'<meta name="{OWNERSHIP_META}" content="{app.verify_token}">' if app.verify_token else None,
         "has_login": project.test_credentials_ref is not None,
         "is_guest": is_guest(user),
         "email_alerts": email_service.is_configured,

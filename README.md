@@ -11,6 +11,8 @@ No account to try it, no scripts to write, and no AI key needed for checks.
 - Opens the home page and follows its links.
 - Tries the forms it recognises: sign up, log in, contact, subscribe, search.
 - Runs a failure a second time before reporting it as broken.
+- Sends no form except search until you show the app is yours, by adding a tag
+  Kova gives you to your home page.
 - Asks before doing anything that creates data. It never submits delete or
   payment forms.
 - With an email, checks again every day and writes to you when something that
