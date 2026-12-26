@@ -1383,6 +1383,9 @@ async def get_validation_report(
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid validation report ID")
 
+    if not signature and not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
     from app.modules.validation.models import SignedUrlModel, ValidationReportModel
     from app.modules.validation.schemas import ValidationReport
     from app.modules.executions.reporting import (
@@ -1527,6 +1530,9 @@ async def get_evidence_dom(
         raise HTTPException(status_code=400, detail="Invalid evidence ID")
 
     from app.modules.executions.evidence_model import Evidence
+
+    if not user and not (signature and validation_id):
+        raise HTTPException(status_code=401, detail="Not authenticated")
 
     res = await db.execute(select(Evidence).where(Evidence.id == eid))
     evidence = res.scalar_one_or_none()
