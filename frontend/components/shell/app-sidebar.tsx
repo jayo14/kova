@@ -1,84 +1,111 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { MaterialIcon } from "@/components/shared/material-icon";
-import { cn } from "@/lib/utils";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { createClient } from "@/lib/auth/client";
+import { clearPendingIntent } from "@/lib/auth/pending-intent";
 
-interface NavItem {
-  label: string;
-  href: string;
-  icon: string;
+export interface SidebarUser {
+  name: string;
+  email: string;
 }
 
-const primaryNav: NavItem[] = [
+const SIGNED_IN = [
+  { label: "New check", href: "/", icon: "add_circle" },
   { label: "My apps", href: "/apps", icon: "verified" },
+  { label: "Account", href: "/settings", icon: "settings" },
 ];
 
-const secondaryNav: NavItem[] = [
-  { label: "Settings", href: "/settings", icon: "settings" },
+const GUEST = [
+  { label: "New check", href: "/", icon: "add_circle" },
+  { label: "Sign in", href: "/auth/login", icon: "login" },
 ];
 
-function NavButton({ item, active }: { item: NavItem; active: boolean }) {
-  return (
-    <Link
-      href={item.href}
-      className={cn(
-        "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] leading-5 transition-colors duration-150 select-none",
-        active
-          ? "bg-[var(--sand)] font-semibold text-foreground"
-          : "font-normal text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
-      )}
-      aria-current={active ? "page" : undefined}
-    >
-      <MaterialIcon
-        name={item.icon}
-        size={17}
-        className={cn(active ? "text-[var(--rust)]" : "text-muted-foreground/80")}
-      />
-      <span className="truncate">{item.label}</span>
-    </Link>
-  );
-}
-
-export function AppSidebar() {
+export function AppSidebar({ user }: { user: SidebarUser | null }) {
   const pathname = usePathname();
-  const isActive = (href: string) => {
-    return pathname.startsWith(href);
-  };
+  const router = useRouter();
+  const { setOpenMobile } = useSidebar();
+
+  async function signOut() {
+    try {
+      await createClient().auth.signOut();
+      clearPendingIntent();
+    } catch {
+      // Leave anyway; the session cookie is cleared by the next sign-in.
+    }
+    router.push("/");
+    router.refresh();
+  }
 
   return (
-    <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-60 lg:flex-col border-r border-border bg-card select-none">
-      <div className="flex h-14 items-center px-4">
-        <Link href="/apps" className="flex items-center gap-2.5" aria-label="Kova home">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--rust)] font-heading text-base font-bold leading-none text-[var(--background)]">
-            K
-          </span>
-          <span className="font-heading text-lg font-bold tracking-tight text-foreground">
-            Kova
-          </span>
-        </Link>
-      </div>
+    <Sidebar variant="inset" collapsible="icon">
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" render={<Link href="/" />} tooltip="Kova home">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand font-heading text-lg font-bold text-cream">K</span>
+              <span className="font-heading text-xl font-bold tracking-tight">Kova<span className="text-clay">.</span></span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
 
-      {/* Primary Application Navigation */}
-      <nav className="flex-1 overflow-y-auto px-3 py-2" aria-label="Main navigation">
-        <div className="flex flex-col gap-0.5">
-          {primaryNav.map((item) => (
-            <NavButton key={item.href} item={item} active={isActive(item.href)} />
-          ))}
-        </div>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {(user ? SIGNED_IN : GUEST).map((item) => {
+                const active = item.href !== "/" && pathname.startsWith(item.href);
+                return (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                      isActive={active}
+                      tooltip={item.label}
+                      render={<Link href={item.href} aria-current={active ? "page" : undefined} />}
+                      onClick={() => setOpenMobile(false)}
+                    >
+                      <MaterialIcon name={item.icon} size={18} />
+                      <span>{item.label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
 
-      </nav>
-
-      {/* Secondary System Navigation */}
-      <nav className="border-t border-border px-3 py-3" aria-label="Secondary navigation">
-        <div className="flex flex-col gap-1">
-          {secondaryNav.map((item) => (
-            <NavButton key={item.href} item={item} active={isActive(item.href)} />
-          ))}
-        </div>
-      </nav>
-    </aside>
+      {user && (
+        <SidebarFooter>
+          <SidebarMenu>
+            <SidebarMenuItem className="px-2 py-1 group-data-[collapsible=icon]:hidden">
+              <p className="truncate text-sm font-semibold">{user.name}</p>
+              <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Sign out" onClick={signOut}>
+                <MaterialIcon name="logout" size={18} />
+                <span>Sign out</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      )}
+      <SidebarRail />
+    </Sidebar>
   );
 }
-
