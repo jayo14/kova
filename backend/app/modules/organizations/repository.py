@@ -98,8 +98,7 @@ class OrganizationRepository:
         self.db.add(quota)
 
         await self.db.commit()
-        await self.db.refresh(org)
-        return org
+        return await self.get_by_id(org_id)
 
     async def get_by_id(self, org_id: uuid.UUID) -> Optional[Organization]:
         stmt = (
@@ -122,6 +121,8 @@ class OrganizationRepository:
             .join(OrganizationMember, OrganizationMember.org_id == Organization.id)
             .where(OrganizationMember.user_id == user_id)
             .order_by(Organization.created_at.asc())
+            # Async sessions cannot load relationships later, when the response reads them.
+            .options(selectinload(Organization.quota), selectinload(Organization.members))
         )
         res = await self.db.execute(stmt)
         org = res.scalars().first()
