@@ -39,7 +39,7 @@ export default async function DocPage({ params }: DocPageProps) {
   return (
     <div className="flex flex-col lg:flex-row items-start gap-10 xl:gap-16">
       {/* Main Reading Column */}
-      <article className="flex-1 min-w-0 max-w-3xl">
+      <article className="w-full min-w-0 max-w-3xl flex-1">
         {/* Breadcrumb Navigation */}
         <nav className="flex items-center gap-1.5 text-xs text-muted-foreground mb-4">
           <Link href="/docs" className="hover:text-foreground transition-colors">

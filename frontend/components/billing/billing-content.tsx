@@ -90,7 +90,7 @@ export function BillingContent({ user, organizationName }: BillingContentProps) 
     : 0;
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto py-4">
+    <div className="space-y-8 max-w-6xl mx-auto px-4 py-6 sm:px-6">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-6">
         <div>
