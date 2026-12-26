@@ -13,7 +13,7 @@ export const field =
   "w-full rounded-xl border border-[#2A170D]/15 bg-white px-4 py-2.5 text-base text-[#2A170D] outline-none focus:border-[#8A3513] focus:ring-2 focus:ring-[#8A3513]/20";
 
 /** Header and page width shared by every screen a new user sees. */
-export function Frame({ children, links = [] }: { children: React.ReactNode; links?: [string, string][] }) {
+export function Frame({ children }: { children: React.ReactNode }) {
   const [signedIn, setSignedIn] = useState(false);
   // Read the cookie after mount so server and browser render the same HTML.
   useEffect(() => {
@@ -29,9 +29,7 @@ export function Frame({ children, links = [] }: { children: React.ReactNode; lin
           Kova<span className="text-[#D58A56]">.</span>
         </Link>
         <nav className="flex items-center gap-4 text-sm font-medium text-[#6B5646] sm:gap-6">
-          {links.map(([label, href]) => (
-            <a key={href} href={href} className="hidden hover:text-[#8A3513] sm:inline">{label}</a>
-          ))}
+
           {signedIn ? (
             <>
               <Link href="/apps" className="hover:text-[#8A3513]">My apps</Link>

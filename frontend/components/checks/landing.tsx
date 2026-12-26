@@ -1,166 +1,184 @@
 "use client";
 
-import { useState } from "react";
-import { joinWaitlist } from "@/lib/api/checks";
-import { card, field, Frame, primaryButton, quietButton } from "./frame";
-import { LinkForm } from "./link-form";
-import { ProductPreview, Reveal } from "./motion";
-
-const STEPS = [
-  ["Paste your link", "No account, no setup and nothing to install."],
-  ["Watch Kova use it", "It opens your pages and tries your forms the way a visitor would."],
-  ["Fix what broke", "Plain English, a screenshot, and a prompt to paste into your AI builder."],
-];
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { joinWaitlist, sessionToken } from "@/lib/api/checks";
+import { Explorer } from "./explorer";
+import { field } from "./frame";
+import { Hero } from "./hero";
+import { HowItWorks } from "./how-it-works";
+import { Reveal, useScrollProgress } from "./motion";
 
 const BUILDERS = ["Lovable", "Bolt", "Replit", "v0", "Cursor"];
 
-const bento =
-  "group h-full rounded-3xl border border-[#2A170D]/10 bg-white/70 p-6 backdrop-blur transition duration-300 hover:-translate-y-1 hover:border-[#8A3513]/30 hover:shadow-xl hover:shadow-[#8A3513]/10";
+const STATEMENT =
+  "You built it in a weekend. Real people use it every day. If sign up breaks on a Tuesday, who tells you?";
 
 const PLANS = [
-  { id: null, name: "Free", price: "$0", note: "Early access", points: ["1 app", "Full check with screenshots", "Daily re-checks included for now"] },
-  { id: "builder", name: "Builder", price: "$19", note: "Coming soon", points: ["For a product with paying users", "Daily re-checks and email alerts"] },
-  { id: "studio", name: "Studio", price: "$59", note: "Coming soon", points: ["For agencies", "Up to 10 client apps"] },
+  { id: null, name: "Free", price: "$0", note: "Available now", points: ["1 app", "Full check with screenshots", "Daily checks included for now"] },
+  { id: "builder", name: "Builder", price: "$19", note: "Coming soon", points: ["For a product with paying users", "Daily checks", "Email alerts"] },
+  { id: "studio", name: "Studio", price: "$59", note: "Coming soon", points: ["For agencies", "Up to 10 client apps", "Daily checks and alerts"] },
 ] as const;
+
+const QUESTIONS = [
+  ["Do I need to know how to code?", "No. You paste a link, and anything broken comes with a prompt you paste into the tool that built your app."],
+  ["Could it mess up my app?", "To begin with Kova only reads your pages and uses search. It sends other forms after you show the app is yours and allow it, and it never submits delete or payment forms."],
+  ["How do I show an app is mine?", "Kova gives you a short line to add to your home page. Paste it into your AI builder, publish, and run the check again."],
+  ["Does it prove my whole app works?", "No. It covers what is listed on your results page, and says so when it cannot tell."],
+  ["Which apps can it check?", "Web apps with a public link, however they were built."],
+];
+
+const NAV = [["How it works", "#how"], ["What it checks", "#checks"], ["Pricing", "#pricing"]];
+
+const heading = "font-heading text-4xl font-bold leading-[1.05] tracking-[-0.03em] sm:text-6xl";
+const accent = "font-serif font-normal italic text-[#8A3513]";
+
+function startCheck() {
+  const input = document.getElementById("app-url");
+  input?.scrollIntoView({ block: "center" });
+  input?.focus({ preventScroll: true });
+}
 
 export function Landing() {
   return (
-    <Frame links={[["How it works", "#how"], ["What you get", "#get"], ["Pricing", "#pricing"]]}>
-      <section className="relative isolate pt-14 text-center sm:pt-24">
-        <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-[44rem] w-screen -translate-x-1/2 overflow-hidden">
-          <div className="hero-grid absolute inset-0" />
-          <div className="aurora absolute left-[12%] top-10 size-96 rounded-full bg-[#D58A56]/30 blur-3xl" />
-          <div className="aurora absolute right-[10%] top-40 size-80 rounded-full bg-[#8A3513]/20 blur-3xl [animation-delay:-7s]" />
-        </div>
+    <div className="overflow-x-clip bg-[#FBF7F0] text-[#2A170D]">
+      <Nav />
+      <main>
+        <Hero />
+        <Builders />
+        <Statement />
 
-        <p className="rise inline-flex items-center gap-2 rounded-full border border-[#2A170D]/10 bg-white/70 px-4 py-1.5 text-sm font-medium backdrop-blur">
-          <span className="relative flex size-2">
-            <span className="absolute inline-flex size-full rounded-full bg-green-500 opacity-75 motion-safe:animate-ping" />
-            <span className="relative inline-flex size-2 rounded-full bg-green-600" />
-          </span>
-          Free during early access
-        </p>
-        <h1 className="rise mx-auto mt-6 max-w-4xl font-heading text-5xl font-bold leading-[1.05] tracking-tight [animation-delay:90ms] sm:text-7xl">
-          Know your app <em className="shimmer font-serif font-normal">still works.</em>
-        </h1>
-        <p className="rise mx-auto mt-6 max-w-xl text-lg text-[#6B5646] [animation-delay:180ms]">
-          Built it with AI? Kova uses it like a customer would and tells you what is broken before
-          they do.
-        </p>
-        <div className="rise mt-9 [animation-delay:270ms]"><LinkForm /></div>
-        <p className="rise mt-4 text-sm text-[#6B5646] [animation-delay:340ms]">
-          No account needed. Kova only reads your pages until you prove the app is yours and allow more.
-        </p>
-        <div className="rise mt-14 [animation-delay:450ms]"><ProductPreview /></div>
-      </section>
-
-      <section aria-label="Built for AI-made apps" className="mt-16">
-        <p className="text-center text-sm font-medium text-[#6B5646]">For apps built with</p>
-        <div className="marquee mt-4 overflow-hidden">
-          <div className="marquee-track flex w-max">
-            {[0, 1].map((copy) => (
-              <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0 gap-16 pr-16">
-                {[...BUILDERS, ...BUILDERS].map((name, index) => (
-                  <li key={index} className="font-heading text-2xl font-bold text-[#2A170D]/35">{name}</li>
-                ))}
-              </ul>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="how" className="mt-28 scroll-mt-24">
-        <Reveal><h2 className="text-center font-heading text-3xl font-bold sm:text-4xl">How it works</h2></Reveal>
-        <div className="mt-10 grid gap-4 sm:grid-cols-3">
-          {STEPS.map(([title, text], index) => (
-            <Reveal key={title} delay={index * 120}>
-              <div className={bento}>
-                <span className="flex size-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#D58A56] to-[#8A3513] font-bold text-white transition group-hover:scale-110">
-                  {index + 1}
-                </span>
-                <h3 className="mt-5 font-heading text-xl font-bold">{title}</h3>
-                <p className="mt-2 text-sm text-[#6B5646]">{text}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      <section id="get" className="mt-28 scroll-mt-24">
-        <Reveal><h2 className="text-center font-heading text-3xl font-bold sm:text-4xl">What you get</h2></Reveal>
-        <div className="mt-10 grid gap-4 sm:grid-cols-5">
-          <Reveal className="sm:col-span-3">
-            <div className={bento}>
-              <h3 className="font-heading text-xl font-bold">The fix, written for you</h3>
-              <p className="mt-2 text-sm text-[#6B5646]">Copy it, paste it into your AI builder, then check again.</p>
-              <pre className="mt-5 overflow-hidden whitespace-pre-wrap rounded-2xl bg-[#2A170D] p-4 font-mono text-xs leading-6 text-[#F1E7D8]">
-                {"Something is broken in my live app.\n\nProblem: Pressing 'Create account' causes a server error.\n\nFind the cause and fix it."}
-                <span className="ml-1 inline-block h-3 w-1.5 bg-[#D58A56] motion-safe:animate-pulse" />
-              </pre>
-            </div>
+        <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-5">
+          <Reveal>
+            <h2 className={`${heading} text-center`}>From link to <span className={accent}>answer.</span></h2>
           </Reveal>
-          <Reveal delay={120} className="sm:col-span-2">
-            <div className={bento}>
-              <h3 className="font-heading text-xl font-bold">A heads-up when it breaks</h3>
-              <p className="mt-2 text-sm text-[#6B5646]">Turn on daily checks and Kova emails you when something stops working.</p>
-              <div className="mt-5 rounded-2xl border border-[#2A170D]/10 bg-white p-4 shadow-lg transition duration-500 group-hover:-rotate-2">
-                <p className="text-xs text-[#6B5646]">Kova · now</p>
-                <p className="mt-1 text-sm font-semibold">Something broke on your app</p>
-                <p className="mt-1 text-xs text-[#6B5646]">These worked before and do not now…</p>
-              </div>
-            </div>
-          </Reveal>
-          <Reveal className="sm:col-span-5">
-            <div className={`${bento} flex flex-wrap items-center justify-between gap-4`}>
-              <div>
-                <h3 className="font-heading text-xl font-bold">A straight answer</h3>
-                <p className="mt-2 text-sm text-[#6B5646]">For your pages, sign up, log in, contact, subscribe and search.</p>
-              </div>
-              <div className="flex flex-wrap gap-2 text-sm font-semibold">
-                <span className="rounded-full bg-green-100 px-4 py-1.5 text-green-800">Works</span>
-                <span className="rounded-full bg-red-100 px-4 py-1.5 text-red-800">Broken</span>
-                <span className="rounded-full bg-amber-100 px-4 py-1.5 text-amber-900">Needs your help</span>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      <section id="pricing" className="mt-28 scroll-mt-24">
-        <Reveal><h2 className="text-center font-heading text-3xl font-bold sm:text-4xl">Pricing</h2></Reveal>
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          {PLANS.map((plan, index) => (
-            <Reveal key={plan.name} delay={index * 120}>
-            <div className={`${card} flex h-full flex-col transition duration-300 hover:-translate-y-1 hover:shadow-xl ${plan.id ? "" : "ring-2 ring-[#8A3513]"}`}>
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#8A3513]">{plan.note}</p>
-              <h3 className="mt-1 font-heading text-xl font-bold">{plan.name}</h3>
-              <p className="mt-2 text-3xl font-bold">{plan.price}<span className="text-sm font-normal text-[#6B5646]"> / month</span></p>
-              <ul className="mt-3 flex-1 space-y-1 text-sm text-[#6B5646]">
-                {plan.points.map((point) => <li key={point}>• {point}</li>)}
-              </ul>
-              <div className="mt-4">
-                {plan.id ? (
-                  <Waitlist plan={plan.id} />
-                ) : (
-                  <a href="#app-url" className={`${primaryButton} w-full`}>Check my app</a>
-                )}
-              </div>
-            </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      <Reveal className="mt-28">
-        <section className="relative overflow-hidden rounded-[2rem] bg-[#2A170D] px-6 py-16 text-center text-[#FBF7F0]">
-          <div aria-hidden="true" className="aurora absolute -top-24 left-1/3 size-80 rounded-full bg-[#D58A56]/35 blur-3xl" />
-          <h2 className="relative font-heading text-3xl font-bold sm:text-5xl">Find out before your customers do.</h2>
-          <a href="#app-url" className="relative mt-8 inline-flex rounded-full bg-[#FBF7F0] px-7 py-3 font-semibold text-[#2A170D] transition hover:scale-105">
-            Check my app
-          </a>
+          <div className="mt-10"><HowItWorks /></div>
         </section>
+
+        <section id="checks" className="mx-auto mt-28 max-w-6xl scroll-mt-24 px-3 sm:px-5">
+          <Reveal>
+            <h2 className={`${heading} mb-12 px-2 sm:max-w-2xl`}>The parts that lose you <span className={accent}>customers.</span></h2>
+          </Reveal>
+          <Reveal><Explorer /></Reveal>
+        </section>
+
+        <Pricing />
+        <Questions />
+        <Closing />
+      </main>
+    </div>
+  );
+}
+
+function Nav() {
+  const [signedIn, setSignedIn] = useState(false);
+  // Read the cookie after mount so server and browser render the same HTML.
+  useEffect(() => {
+    const timer = setTimeout(() => setSignedIn(Boolean(sessionToken())), 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <header className="fixed inset-x-0 top-4 z-30 px-3">
+      <div className="rise mx-auto flex max-w-3xl items-center justify-between rounded-full border border-[#2A170D]/10 bg-white/90 py-2 pl-6 pr-2 shadow-[0_10px_30px_-18px_rgba(42,23,13,0.4)] backdrop-blur">
+        <Link href="/" className="font-heading text-2xl font-bold tracking-tight">
+          Kova<span className="text-[#D58A56]">.</span>
+        </Link>
+        <nav className="hidden gap-7 text-sm font-medium text-[#6B5646] md:flex">
+          {NAV.map(([label, href]) => <a key={href} href={href} className="transition hover:text-[#2A170D]">{label}</a>)}
+        </nav>
+        <div className="flex items-center gap-1">
+          <Link href={signedIn ? "/apps" : "/auth/login"} className="rounded-full px-4 py-2 text-sm font-medium hover:bg-[#F1E7D8]">
+            {signedIn ? "My apps" : "Sign in"}
+          </Link>
+          <button type="button" onClick={startCheck} className="rounded-full bg-[#2A170D] px-5 py-2.5 text-sm font-semibold text-[#FBF7F0] transition hover:bg-[#8A3513]">
+            Try it
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function Builders() {
+  return (
+    <section aria-label="Works with apps from AI builders" className="mx-auto mt-16 max-w-4xl px-5">
+      <p className="text-center text-sm font-medium text-[#6B5646]">For apps made with</p>
+      <div className="marquee mt-5 overflow-hidden">
+        <div className="marquee-track flex w-max">
+          {[0, 1].map((copy) => (
+            <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0 gap-20 pr-20">
+              {[...BUILDERS, ...BUILDERS].map((name, index) => (
+                <li key={index} className="font-heading text-2xl font-bold text-[#2A170D]/30">{name}</li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** A sentence that darkens word by word as it is scrolled through. */
+function Statement() {
+  const ref = useScrollProgress<HTMLParagraphElement>(0.85, 0.3);
+  const words = STATEMENT.split(" ");
+  return (
+    <section className="mx-auto max-w-4xl px-5 py-32 sm:py-48">
+      <p ref={ref} className="text-center font-heading text-3xl font-bold leading-snug tracking-tight [--p:0] sm:text-5xl sm:leading-[1.25]">
+        {words.map((word, index) => (
+          <span key={index} style={{ opacity: `clamp(0.14, calc(var(--p) * ${words.length} - ${index}), 1)` }}>
+            {word}{" "}
+          </span>
+        ))}
+      </p>
+    </section>
+  );
+}
+
+function Pricing() {
+  return (
+    <section id="pricing" className="mx-auto mt-32 max-w-6xl scroll-mt-24 px-3 sm:px-5">
+      <Reveal>
+        <h2 className={`${heading} text-center`}>Start free. <span className={accent}>Stay calm.</span></h2>
       </Reveal>
-    </Frame>
+      <div className="mt-12 grid gap-4 md:grid-cols-3">
+        {PLANS.map((plan, index) => {
+          const current = !plan.id;
+          return (
+            <Reveal key={plan.name} delay={index * 100}>
+              <div className={`flex h-full flex-col rounded-[2rem] p-8 transition duration-300 hover:-translate-y-1.5 ${current ? "bg-[#2A170D] text-[#FBF7F0]" : "bg-[#F1E7D8]"}`}>
+                <div className="flex items-center justify-between">
+                  <h3 className="font-heading text-xl font-bold">{plan.name}</h3>
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${current ? "bg-[#D58A56] text-[#2A170D]" : "bg-white"}`}>{plan.note}</span>
+                </div>
+                <p className="mt-8 font-heading text-6xl font-bold tracking-tight">
+                  {plan.price}<span className="text-base font-normal opacity-60"> /month</span>
+                </p>
+                <ul className="mt-8 flex-1 space-y-3 text-sm">
+                  {plan.points.map((point) => (
+                    <li key={point} className="flex items-center gap-3">
+                      <span aria-hidden="true" className={current ? "text-[#D58A56]" : "text-[#8A3513]"}>✓</span>
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-8">
+                  {plan.id ? (
+                    <Waitlist plan={plan.id} />
+                  ) : (
+                    <button type="button" onClick={startCheck} className="w-full rounded-full bg-[#FBF7F0] py-3 text-sm font-semibold text-[#2A170D] transition hover:bg-white">
+                      Check my app
+                    </button>
+                  )}
+                </div>
+              </div>
+            </Reveal>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -169,10 +187,11 @@ function Waitlist({ plan }: { plan: "builder" | "studio" }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "joined">("idle");
   const [error, setError] = useState<string | null>(null);
+  const button = "w-full rounded-full bg-white py-3 text-sm font-semibold transition hover:bg-[#2A170D] hover:text-[#FBF7F0]";
 
-  if (state === "joined") return <p role="status" className="text-sm font-medium text-green-700">You are on the list.</p>;
+  if (state === "joined") return <p role="status" className="py-3 text-center text-sm font-semibold text-green-800">You are on the list.</p>;
   if (!open) {
-    return <button type="button" className={`${quietButton} w-full`} onClick={() => setOpen(true)}>Join the waiting list</button>;
+    return <button type="button" className={button} onClick={() => setOpen(true)}>Join the waiting list</button>;
   }
   return (
     <form
@@ -191,8 +210,65 @@ function Waitlist({ plan }: { plan: "builder" | "studio" }) {
       }}
     >
       <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" aria-label="Email" className={field} />
-      <button type="submit" disabled={state === "sending"} className={`${primaryButton} w-full`}>Join</button>
+      <button type="submit" disabled={state === "sending"} className={button}>Join</button>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     </form>
+  );
+}
+
+function Questions() {
+  return (
+    <section className="mx-auto mt-32 grid max-w-6xl gap-10 px-5 lg:grid-cols-[1fr_1.5fr]">
+      <Reveal>
+        <h2 className={heading}>Fair <span className={accent}>questions.</span></h2>
+      </Reveal>
+      <div className="space-y-3">
+        {QUESTIONS.map(([question, answer], index) => (
+          <Reveal key={question} delay={index * 60}>
+            <details className="faq group rounded-3xl bg-white px-6 py-5" name="faq">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
+                {question}
+                <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#F1E7D8] text-xl transition duration-300 group-open:rotate-45">+</span>
+              </summary>
+              <p className="mt-3 max-w-xl leading-relaxed text-[#6B5646]">{answer}</p>
+            </details>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Closing() {
+  return (
+    <section className="mt-32 px-3 pb-3 sm:px-5 sm:pb-5">
+      <div className="mx-auto max-w-[88rem] overflow-hidden rounded-[2.5rem] bg-[#2A170D] text-[#FBF7F0]">
+        <div className="grid lg:grid-cols-2">
+          <div className="flex flex-col justify-center p-8 py-16 sm:p-16">
+            <Reveal>
+              <h2 className={heading}>Sleep well. <span className="font-serif font-normal italic text-[#D58A56]">Kova&apos;s looking.</span></h2>
+              <button type="button" onClick={startCheck} className="mt-10 rounded-full bg-[#FBF7F0] px-8 py-4 font-semibold text-[#2A170D] transition hover:scale-105">
+                Check my app
+              </button>
+            </Reveal>
+          </div>
+          <div className="relative min-h-72 lg:min-h-[30rem]">
+            <Image src="/landing/team.jpg" alt="Two people smiling over a laptop in a cafe" fill sizes="(max-width: 1024px) 100vw, 700px" className="object-cover object-[50%_65%]" />
+          </div>
+        </div>
+        <footer className="border-t border-white/10 px-8 pt-8 sm:px-16">
+          <div className="flex flex-wrap justify-between gap-4 text-sm text-[#FBF7F0]/70">
+            <nav className="flex flex-wrap gap-6">
+              {NAV.map(([label, href]) => <a key={href} href={href} className="hover:text-white">{label}</a>)}
+              <Link href="/auth/login" className="hover:text-white">Sign in</Link>
+            </nav>
+            <p>© {new Date().getFullYear()} Kova</p>
+          </div>
+          <p aria-hidden="true" className="mt-6 select-none text-center font-heading text-[28vw] font-bold leading-[0.8] tracking-tighter text-[#FBF7F0]/10 xl:text-[22rem]">
+            Kova.
+          </p>
+        </footer>
+      </div>
+    </section>
   );
 }

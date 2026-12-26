@@ -13,7 +13,8 @@ export function LinkForm() {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!url.trim() || busy) return;
+    if (busy) return;
+    if (!url.trim()) return document.getElementById("app-url")?.focus();
     setBusy(true);
     setError(null);
     try {
@@ -42,7 +43,7 @@ export function LinkForm() {
           autoCorrect="off"
           className="min-w-0 flex-1 bg-transparent px-4 py-2 text-base outline-none"
         />
-        <button type="submit" disabled={busy || !url.trim()} className={primaryButton}>
+        <button type="submit" disabled={busy} className={primaryButton}>
           {busy ? "Starting…" : "Check my app"}
         </button>
       </form>
