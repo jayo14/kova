@@ -390,7 +390,7 @@ class AuthStrategyEvaluator:
                         "password": existing["password"],
                     }
                 else:
-                    synthetic_email = f"test.kova.{uuid.uuid4().hex[:6]}@gmail.com"
+                    synthetic_email = f"test.kova.{uuid.uuid4().hex[:6]}@example.com"  # reserved: reaches nobody
                     synthetic_pwd = f"SecurePassword123!{uuid.uuid4().hex[:4]}"
                     creds = {
                         "name": "Kova Tester",

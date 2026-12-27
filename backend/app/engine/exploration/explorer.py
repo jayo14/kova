@@ -1631,6 +1631,8 @@ class ExplorationEngine:
                 # Stream real one-direction browser actions (sections scroll & navigation inspection)
                 await self._stream_page_exploration(page)
 
+                cred_req = None
+
                 # 3. Check for authentication requirement
                 from app.engine.browser.auth import classify_auth_page, observe_auth_signals
                 auth_bundle = await observe_auth_signals(page, page.url)
@@ -1684,7 +1686,7 @@ class ExplorationEngine:
                                 "status": "active",
                             })
                             import uuid
-                            synthetic_email = f"test.kova.{uuid.uuid4().hex[:6]}@gmail.com"
+                            synthetic_email = f"test.kova.{uuid.uuid4().hex[:6]}@example.com"  # reserved: reaches nobody
                             synthetic_pwd = f"KovaTestPass!{uuid.uuid4().hex[:8]}"
                             synthetic_cred = {
                                 "name": "Kova Tester",
@@ -2003,7 +2005,7 @@ class ExplorationEngine:
             await self._emit("ready", {})
 
             should_close_browser = False
-            return {
+            result = {
                 "status": ExplorationStatus.READY,
                 "goal": self.goal,
                 "selected_role": self._last_persona or selected_role or "Visitor",
@@ -2014,6 +2016,9 @@ class ExplorationEngine:
                 "sitemap": (agent_result or {}).get("sitemap"),
                 "dangerous_controls": (agent_result or {}).get("dangerous_controls") or [],
             }
+            if cred_req and not credential:
+                result["credential_request"] = cred_req
+            return result
 
         finally:
             if self._browser and should_close_browser:
@@ -4696,7 +4701,7 @@ class ExplorationEngine:
             ],
             steps=steps,
             successCondition=success_condition,
-            confidence=0.75 if is_matching else 0.3,
+            confidence=0.7 if is_matching else 0.3,  # the dry run adds 0.15
             recommended=is_matching,
             route_analysis={
                 "accessible": True,
