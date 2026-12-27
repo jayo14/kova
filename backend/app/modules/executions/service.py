@@ -108,6 +108,10 @@ class ExecutionService:
         prereq_failed = False
         prereq_failure_reason = None
 
+        # Carries the owner's safety settings and limits into every run.
+        from app.modules.projects.models import Project
+        project = (await self.repo.db.execute(select(Project).where(Project.id == project_id))).scalar_one_or_none()
+
         for step in steps:
             flow_id_str = getattr(step, "flow_id", str(step))
             flow_name = getattr(step, "flow_name", "") or flow_id_str
@@ -172,6 +176,7 @@ class ExecutionService:
                         preconditions=getattr(flow, "preconditions", None),
                         target_url=base_url or "",
                         timeout_seconds=min(300, timeout_seconds),
+                        project=project,
                     )
                     if res.get("success"):
                         step_status = "passed"

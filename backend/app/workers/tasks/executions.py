@@ -268,6 +268,8 @@ async def _run_execution_async(task, execution_id: str):
                     event_recorder=event_recorder,
                     timeout_seconds=EXECUTION_TIMEOUT_SECONDS,
                     objective=objective,
+                    # Carries the owner's safety settings and limits.
+                    project=project,
                 )
     
                 # Persist any remaining events from the runner
