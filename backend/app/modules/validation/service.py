@@ -138,8 +138,6 @@ class ValidationService:
         graph_dict = latest_graph.snapshot if (latest_graph and latest_graph.snapshot) else None
 
         model = await self.get_product_model(project_id)
-        if not latest_graph and not model:
-            model = await self.get_latest_product_model(project_id)
         flows_stmt = select(Flow).where(Flow.project_id == project_id)
         flows_res = await self.db.execute(flows_stmt)
         flows = list(flows_res.scalars().all())

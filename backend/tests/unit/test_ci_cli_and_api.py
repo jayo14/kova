@@ -89,7 +89,9 @@ async def test_ci_validate_api_flow(db_session):
             rep_data = rep_resp.json()
             assert rep_data["validation_run_id"] == vrun_id
             assert "impact_report" in rep_data
-            assert "authentication" in rep_data["impact_report"]["affected_capabilities"]
+            # Nothing has mapped this project yet, so the report says so rather than guessing.
+            assert rep_data["impact_report"]["product_graph_consulted"] is False
+            assert rep_data["impact_report"]["affected_capabilities"] == []
 
             # 4. Check project knowledge endpoints
             k_resp = await client.get(f"/api/v1/projects/{project.id}/knowledge", headers=headers)
