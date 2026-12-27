@@ -93,7 +93,7 @@ async def test_runner_records_state_transitions(test_server):
     runner = FlowRunner()
     result = await runner.execute(
         execution_id=uuid.uuid4(),
-        flow_steps=[],
+        flow_steps=[{"type": "navigate", "value": f"{test_server}/login"}],
         target_url=test_server,
         event_recorder=recorder,
     )
@@ -177,7 +177,7 @@ async def test_runner_fails_on_verification(test_server):
 async def test_runner_blocks_when_preconditions_are_not_satisfied(test_server):
     result = await FlowRunner().execute(
         execution_id=uuid.uuid4(),
-        flow_steps=[],
+        flow_steps=[{"type": "navigate", "value": f"{test_server}/login"}],
         preconditions={"text_visible": "Authenticated account home"},
         target_url=f"{test_server}/login",
     )
@@ -391,20 +391,16 @@ async def test_runner_records_step_events(test_server):
 
 @pytest.mark.asyncio
 async def test_runner_empty_flow(test_server):
-    """Runner handles empty flow steps (UNVERIFIED — no success condition)."""
-    runner = FlowRunner()
-
-    result = await runner.execute(
+    """A flow with no steps and no way to plan them is refused, not reported as run."""
+    result = await FlowRunner().execute(
         execution_id=uuid.uuid4(),
         flow_steps=[],
         target_url=test_server,
     )
 
-    assert result["error_code"] == "UNVERIFIED"
-    assert result["state"] == "COMPLETED"
-
-
-# --- Credential integration ---
+    assert result["success"] is False
+    assert result["error_code"] == "FLOW_NOT_RUNNABLE"
+    assert result["state"] == "FAILED"
 
 
 @pytest.mark.asyncio
@@ -502,7 +498,7 @@ async def test_runner_tracks_duration(test_server):
 
     result = await runner.execute(
         execution_id=uuid.uuid4(),
-        flow_steps=[],
+        flow_steps=[{"type": "navigate", "value": f"{test_server}/login"}],
         target_url=test_server,
     )
 

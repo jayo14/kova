@@ -471,7 +471,7 @@ async def test_runner_always_emits_browser_closed(test_server):
     runner = FlowRunner()
     result = await runner.execute(
         execution_id=uuid.uuid4(),
-        flow_steps=[],
+        flow_steps=[{"type": "navigate", "value": f"{test_server}/login"}],
         target_url=test_server,
     )
 

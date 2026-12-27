@@ -20,6 +20,7 @@ import asyncio
 import socket
 import uuid
 from contextlib import asynccontextmanager
+from types import SimpleNamespace
 
 import pytest
 import uvicorn
@@ -27,6 +28,7 @@ import uvicorn
 from app.engine.credentials.models import Credential
 from app.engine.credentials.store import CredentialStore
 from app.engine.execution.runner import FlowRunner
+from app.modules.projects.schemas import SafetyRestrictions
 from tests.test_app import app as test_app
 
 
@@ -191,6 +193,29 @@ async def test_scenario_e_form_submit_shows_success(test_server):
 # ── Scenario F — False success (MANDATORY) ──────────────────────────
 
 
+# Payment buttons are never pressed unless the project owner allows it by name.
+_MAY_PRESS_PAY = SimpleNamespace(
+    safety_restrictions=SafetyRestrictions(destructive_action_allowlist=["#pay-btn"]),
+)
+
+
+@pytest.mark.asyncio
+async def test_a_pay_button_is_not_pressed_without_permission(test_server):
+    result = await _make_runner().execute(
+        execution_id=uuid.uuid4(),
+        flow_steps=[
+            {"type": "navigate", "value": f"{test_server}/checkout"},
+            {"type": "click", "target": {"css": "#pay-btn"}},
+        ],
+        success_condition={"text_visible": "Payment confirmed"},
+        target_url=test_server,
+    )
+
+    assert result["success"] is False
+    assert result["state"] == "BLOCKED"
+    assert result["error_code"] == "DESTRUCTIVE_ACTION_BLOCKED"
+
+
 @pytest.mark.asyncio
 async def test_scenario_f_false_success_is_never_completed(test_server):
     """Button clicks but intended outcome never happens → NOT COMPLETED.
@@ -210,6 +235,7 @@ async def test_scenario_f_false_success_is_never_completed(test_server):
         ],
         success_condition={"text_visible": "Payment confirmed"},
         target_url=test_server,
+        project=_MAY_PRESS_PAY,
     )
     assert result["success"] is False
     assert result["state"] == "FAILED"
@@ -231,6 +257,7 @@ async def test_scenario_f2_structural_only_condition_is_rejected(test_server):
         # Vacuous: structural container as the sole success proof
         success_condition={"element_visible": {"css": "main"}},
         target_url=test_server,
+        project=_MAY_PRESS_PAY,
     )
     assert result["success"] is False
     assert result.get("error_code") == "UNVERIFIED", result.get("error_code")

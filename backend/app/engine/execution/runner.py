@@ -49,7 +49,7 @@ from app.engine.browser.session import BrowserSession
 from app.engine.credentials.store import CredentialStore
 from app.engine.execution.context import ExecutionContext
 from app.engine.execution.state import ExecutionState, InvalidTransitionError
-from app.engine.verification.verifier import Verifier
+from app.engine.verification.verifier import KNOWN_CONDITION_KEYS, Verifier
 from app.modules.executions.event_types import EventTypes
 from app.engine.browser.masking import capture_masked_live_frame
 from app.engine.execution.stream import publish_frame, publish_state
@@ -757,13 +757,22 @@ class FlowRunner:
         # Step 3: PLANNING
         ctx.transition(ExecutionState.PLANNING)
 
+        # Preconditions hold two kinds of thing: what must be on the page before the
+        # steps run, and states another flow has to establish first.
+        page_preconditions = {k: v for k, v in (preconditions or {}).items() if k in KNOWN_CONDITION_KEYS}
+
         if target_flow is None:
             target_contract = FlowStateContract(
                 reset_strategy=reset_strategy if reset_strategy in ("none", "re_establish", "create_new", "skip_if_exists") else "none",
             )
             if preconditions:
                 for k, v in preconditions.items():
+                    if k in KNOWN_CONDITION_KEYS:
+                        continue
                     target_contract.requires.append(StateAssertion(key=str(k), value=v))
+            # The plan arrives already resolved and ordered: the target needs all of it.
+            for dep in dependency_plan or []:
+                target_contract.requires.append(StateAssertion(key=f"flow:{dep.get('id')}", value=True))
             target_flow_obj = SimpleNamespace(
                 id=execution_id,
                 name="Target Flow",
@@ -783,6 +792,7 @@ class FlowRunner:
                 success_condition = target_flow_obj.success_condition
             if not preconditions and hasattr(target_flow_obj, "preconditions"):
                 preconditions = target_flow_obj.preconditions
+                page_preconditions = {k: v for k, v in (preconditions or {}).items() if k in KNOWN_CONDITION_KEYS}
 
         all_flows = list(flows) if flows else [target_flow_obj]
         if not any(str(getattr(f, "id", "")) == str(getattr(target_flow_obj, "id", "")) for f in all_flows):
@@ -1070,6 +1080,31 @@ class FlowRunner:
                                     await self._execute_step_with_retry(ctx, browser, action_executor, dep_step, ctx.current_step_index, event_recorder)
                                     ctx.current_step_index += 1
 
+                                goal = getattr(prereq_flow, "success_condition", None)
+                                if goal:
+                                    goal_result = await verifier.verify(goal)
+                                    ctx.record_event(
+                                        EventTypes.VERIFICATION_PASSED if goal_result.passed else EventTypes.VERIFICATION_FAILED,
+                                        {"kind": "dependency_postcondition", "flow_id": p_step.flow_id, **goal_result.to_dict()},
+                                    )
+                                    await self._emit_events(ctx, event_recorder)
+                                    if not goal_result.passed:
+                                        error = f"Prerequisite flow '{p_step.flow_name}' did not reach its goal"
+                                        ctx.transition(ExecutionState.BLOCKED)
+                                        ctx.record_event(EventTypes.EXECUTION_FAILED, {"error": error, "error_code": "PREREQUISITE_FAILED"})
+                                        await self._emit_events(ctx, event_recorder)
+                                        return {
+                                            "success": False,
+                                            "execution_id": str(execution_id),
+                                            "error": error,
+                                            "error_code": "PREREQUISITE_FAILED",
+                                            "verification": goal_result.to_dict(),
+                                            "current_state": ctx.current_state,
+                                            "events": ctx.events,
+                                            "observations": ctx.observations,
+                                            "state": ExecutionState.BLOCKED.value,
+                                        }
+
                                 prereq_contract = getattr(prereq_flow, "state_contract", None)
                                 if prereq_contract and hasattr(prereq_contract, "produces"):
                                     for prod in prereq_contract.produces:
@@ -1150,6 +1185,37 @@ class FlowRunner:
             await self._emit_events(ctx, event_recorder)
             await publish_state(exec_id, "executing", browser.page.url, browser.page.url and "")
 
+            async def unmet_preconditions() -> dict | None:
+                """The result to return if the page is not as this flow needs it."""
+                checked = await verifier.verify(page_preconditions)
+                ctx.record_event(
+                    EventTypes.VERIFICATION_PASSED if checked.passed else EventTypes.VERIFICATION_FAILED,
+                    {"kind": "preconditions", **checked.to_dict()},
+                )
+                await self._emit_events(ctx, event_recorder)
+                if checked.passed:
+                    return None
+                error = "The page was not in the state this flow needs before it starts"
+                ctx.transition(ExecutionState.BLOCKED)
+                ctx.record_event(EventTypes.EXECUTION_FAILED, {"error": error, "error_code": "PREREQUISITE_UNSATISFIED"})
+                await self._emit_events(ctx, event_recorder)
+                return {
+                    "success": False,
+                    "execution_id": str(execution_id),
+                    "error": error,
+                    "error_code": "PREREQUISITE_UNSATISFIED",
+                    "verification": checked.to_dict(),
+                    "current_state": ctx.current_state,
+                    "events": ctx.events,
+                    "observations": ctx.observations,
+                    "state": ExecutionState.BLOCKED.value,
+                }
+
+            # A prerequisite leaves the browser where the preconditions should hold,
+            # so look there. Without one, look at the page the flow starts on.
+            if page_preconditions and prereq_steps and (unmet := await unmet_preconditions()):
+                return unmet
+
             # Step 8: Navigate to initial URL
             if target_url:
                 await browser.navigate(target_url)
@@ -1159,6 +1225,9 @@ class FlowRunner:
                 ctx.record_event(EventTypes.PAGE_LOADED, page_payload)
                 ctx.record_event(EventTypes.BROWSER_SCREENSHOT, ss_data)
                 await self._emit_events(ctx, event_recorder)
+
+            if page_preconditions and not prereq_steps and (unmet := await unmet_preconditions()):
+                return unmet
 
             # If flow has no pre-baked steps but has an objective, dynamically plan actions or run autonomous agent loop
             effective_obj = objective or (getattr(target_flow, "objective", None) if target_flow else None)
@@ -1662,8 +1731,20 @@ class FlowRunner:
                 # Check if we're stuck on an auth page or encountered an auth barrier
                 from app.engine.browser.auth import is_auth_url, is_auth_page
                 current_p_url = getattr(browser.page, "url", "")
-                is_auth_blocked = (
-                    any("still on auth" in msg.lower() or "url_changed_from" in c.type for c, msg in zip(failed_checks, error_messages))
+                # A flow that typed a password itself was testing the sign-in, so still being
+                # on it means the sign-in failed. "Blocked" is for flows that never got to try.
+                signs_in = any(
+                    s.get("credential_id") or "password" in str(s.get("target") or s.get("selector") or "").lower()
+                    for s in (flow_steps or []) if isinstance(s, dict)
+                )
+                # Nor is it an obstacle if the sign-in page is where the flow asked to go.
+                destinations = [
+                    str(s.get("value") or s.get("url") or "") for s in (flow_steps or [])
+                    if isinstance(s, dict) and (s.get("action") or s.get("type")) == "navigate"
+                ]
+                asked_for_sign_in = bool(destinations) and is_auth_url(destinations[-1])
+                is_auth_blocked = not signs_in and not asked_for_sign_in and (
+                    any("still on auth" in msg.lower() for msg in error_messages)
                     or is_auth_url(current_p_url)
                     or any(c.actual and is_auth_url(str(c.actual)) for c in failed_checks)
                     or await is_auth_page(browser.page, current_p_url)
@@ -3020,6 +3101,9 @@ class FlowRunner:
                 last_error = e
                 classification = classify_execution_failure(e, step)
                 logger.info("Step %d execution error classified as %s: %s", step_index, classification, e.message)
+
+                if e.error_code == "DESTRUCTIVE_ACTION_BLOCKED":
+                    raise  # Refused before it was tried, so nothing is uncertain.
 
                 if non_idempotent:
                     # Idempotency safeguard: re-observe to check if action actually took effect

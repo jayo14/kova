@@ -86,6 +86,7 @@ DASHBOARD_PAGE = """<!DOCTYPE html>
 <head><title>Dashboard</title></head>
 <body>
     <h1>Welcome, Kova</h1>
+    <a href="/logout">Log out</a>
 </body>
 </html>"""
 
