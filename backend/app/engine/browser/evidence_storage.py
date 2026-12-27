@@ -56,6 +56,9 @@ class EvidenceStorage:
         if self._bucket_ready:
             return
 
+        safe_execution_id = _safe_segment(execution_id, "execution_id")
+        safe_evidence_id = _safe_segment(evidence_id, "evidence_id")
+
         if not settings.RUMPTYCLOUD_S3_ENDPOINT or not settings.RUMPTYCLOUD_ACCESS_KEY_ID:
             return
 
@@ -89,14 +92,15 @@ class EvidenceStorage:
         step_id: str | None = None,
     ) -> dict:
         """Upload evidence to S3. Returns {storage_key, url, purpose, step_id}."""
+        safe_execution_id = _safe_segment(execution_id, "execution_id")
+        safe_evidence_id = _safe_segment(evidence_id, "evidence_id")
+
         if not settings.RUMPTYCLOUD_S3_ENDPOINT or not settings.RUMPTYCLOUD_ACCESS_KEY_ID:
             raise RuntimeError(
                 "S3 storage not configured. "
                 "Set RUMPTYCLOUD_S3_ENDPOINT and RUMPTYCLOUD_ACCESS_KEY_ID."
             )
 
-        safe_execution_id = _safe_segment(execution_id, "execution_id")
-        safe_evidence_id = _safe_segment(evidence_id, "evidence_id")
         ext = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}.get(
             content_type, ".bin"
         )
