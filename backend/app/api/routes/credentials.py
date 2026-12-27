@@ -45,8 +45,8 @@ async def create_credential(
     """Create a credential for a project."""
     try:
         pid = uuid.UUID(project_id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid project ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid project ID") from cause
 
     await _verify_project_ownership(db, pid, user.id, min_role="admin")
 
@@ -68,8 +68,8 @@ async def list_credentials(
     """List credentials for a project."""
     try:
         pid = uuid.UUID(project_id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid project ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid project ID") from cause
 
     await _verify_project_ownership(db, pid, user.id)
 
@@ -91,8 +91,8 @@ async def get_credential(
     try:
         pid = uuid.UUID(project_id)
         cid = uuid.UUID(credential_id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid ID") from cause
 
     await _verify_project_ownership(db, pid, user.id)
 
@@ -121,8 +121,8 @@ async def update_credential_endpoint(
     try:
         pid = uuid.UUID(project_id)
         cid = uuid.UUID(credential_id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid ID") from cause
 
     await _verify_project_ownership(db, pid, user.id, min_role="admin")
 
@@ -146,8 +146,8 @@ async def delete_credential(
     try:
         pid = uuid.UUID(project_id)
         cid = uuid.UUID(credential_id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid ID") from cause
 
     await _verify_project_ownership(db, pid, user.id, min_role="admin")
 

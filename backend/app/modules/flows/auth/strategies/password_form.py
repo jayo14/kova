@@ -278,8 +278,8 @@ class PasswordFormStrategy:
                 # Wait for response / navigation
                 try:
                     await page.wait_for_load_state("domcontentloaded", timeout=4000)
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in execute", type(swallowed).__name__)
                 await asyncio.sleep(0.5)
 
                 # 6. Capture post-submit screenshot evidence
@@ -402,7 +402,8 @@ class PasswordFormStrategy:
                 el = await browser.page.query_selector(sel)
                 if el and await el.is_visible():
                     return sel
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _find_input", type(swallowed).__name__)
                 continue
         return None
 
@@ -412,7 +413,8 @@ class PasswordFormStrategy:
                 el = await frame.query_selector(sel)
                 if el and await el.is_visible():
                     return sel
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _find_input_in_frame", type(swallowed).__name__)
                 continue
         return None
 

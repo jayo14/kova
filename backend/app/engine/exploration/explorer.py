@@ -309,11 +309,7 @@ class ExplorationEngine:
             if not isinstance(e, (TypeError, AttributeError)):
                 browser_error = browser_error or str(e)
 
-        elements = []
         forms = []
-        links = []
-        nav_items = []
-        headings = []
         interactive_count = 0
         form_count = 0
         has_password = False
@@ -391,8 +387,8 @@ class ExplorationEngine:
                             forms = obs.get("forms", [])
                             if isinstance(forms, list):
                                 form_count = len(forms)
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _collect_page_signals", type(swallowed).__name__)
         except Exception:
             interactive_count = 0
             form_count = 0
@@ -437,13 +433,13 @@ class ExplorationEngine:
 
         try:
             title = await page.title()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _validate_page", type(swallowed).__name__)
 
         try:
             visible_text = (await page.inner_text("body"))[:2000]
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _validate_page", type(swallowed).__name__)
 
         lower_title = (title or "").lower()
         lower_text = (visible_text or "").lower()
@@ -865,7 +861,6 @@ class ExplorationEngine:
                         }
 
                 elapsed_final = int(time.time() - t0)
-                status_text = f"HTTP {last_status_code}" if last_status_code else "no response headers received"
                 err_msg = f"Navigation timed out after {elapsed_final}s. Last observed phase: {last_phase}" + (f" ({last_error})" if last_error else "")
                 return {
                     "success": False,
@@ -880,8 +875,8 @@ class ExplorationEngine:
             ticker_stop.set()
             try:
                 await ticker_task
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _warmup_preflight", type(swallowed).__name__)
 
     async def _capture_and_emit_screenshot(self, page, full_page: bool = False) -> dict | None:
         """Capture screenshot, emit immediate data URI for live viewport, and upload to S3."""
@@ -997,8 +992,8 @@ class ExplorationEngine:
                 doc_height = extracted_data.get("docHeight", 800)
                 view_height = extracted_data.get("viewHeight", 800)
                 sections = extracted_data.get("sections") or []
-                meta_desc = extracted_data.get("metaDesc", "")
-                h1 = extracted_data.get("h1", "")
+                extracted_data.get("metaDesc", "")
+                extracted_data.get("h1", "")
                 self._discovered_sections = sections
 
             # 1. Smoothly scroll through sections covering the entire document height
@@ -1190,8 +1185,8 @@ class ExplorationEngine:
         await self._emit("connection_phase", {"hop": "worker_started", "timestamp": time.time()})
         try:
             await publish_state(str(self.exploration_id), state="connecting", connection_hop="worker_started")
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in explore", type(swallowed).__name__)
 
         try:
             page = self._browser.page if (self._browser and self._browser.is_started) else None
@@ -1261,8 +1256,8 @@ class ExplorationEngine:
                 await self._emit("connection_phase", {"hop": "browser_launched", "timestamp": time.time(), "elapsed_s": round(t_launch_dur, 3)})
                 try:
                     await publish_state(str(self.exploration_id), state="connecting", connection_hop="browser_launched")
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in explore", type(swallowed).__name__)
 
                 page = self._browser.page
                 page.set_default_navigation_timeout(FIRST_NAVIGATION_TIMEOUT_MS)
@@ -1281,8 +1276,8 @@ class ExplorationEngine:
                     await self._emit("connection_phase", {"hop": "stream_connected", "timestamp": time.time()})
                     try:
                         await publish_state(str(self.exploration_id), state="connecting", connection_hop="stream_connected")
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in explore", type(swallowed).__name__)
                 except Exception as sc_err:
                     logger.debug("Screencast start notice: %s", sc_err)
 
@@ -1313,8 +1308,8 @@ class ExplorationEngine:
                             load_phase=phase,
                             pending_message=pending_desc,
                         )
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _on_nav_phase", type(swallowed).__name__)
 
                 self._browser.on_load_phase = _on_nav_phase
 
@@ -1368,8 +1363,8 @@ class ExplorationEngine:
                                 "}",
                                 timeout=2000,
                             ))
-                        except Exception:
-                            pass
+                        except Exception as swallowed:
+                            logger.debug("Ignored %s in explore", type(swallowed).__name__)
                         timing_breakdown["hydration_wait"] = round(time.perf_counter() - t_hyd, 3)
 
                         # Emit URL change so frontend can update address bar immediately
@@ -1399,21 +1394,21 @@ class ExplorationEngine:
                         title = await page.title()
                         if title:
                             diagnostics.append(f"title: {title}")
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in explore", type(swallowed).__name__)
 
                     try:
                         current_url = page.url
                         diagnostics.append(f"final_url: {current_url}")
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in explore", type(swallowed).__name__)
 
                     try:
                         visible_text = (await page.inner_text("body"))[:500]
                         if visible_text.strip():
                             diagnostics.append(f"content: {visible_text[:200]}")
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in explore", type(swallowed).__name__)
 
                     err_str = (str(navigation_error) or "").lower()
                     if any(s in err_str for s in ("err_name_not_resolved", "connection refused", "unreachable", "err_connection_failed", "err_address_unreachable")):
@@ -1479,7 +1474,7 @@ class ExplorationEngine:
                 try:
                     self._redirect_chain = []
                     if response is not None and hasattr(response, "request"):
-                        req = response.request
+                        pass
                         # Playwright may not expose full chain easily; store observed URL
                     self._redirect_chain = []
                 except Exception:
@@ -2061,8 +2056,8 @@ class ExplorationEngine:
                     max_wait_s=2.5,
                     pending_checker=lambda: self._browser.get_slowest_pending_host() if self._browser else None,
                 )
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in navigate_browser", type(swallowed).__name__)
 
             # Emit URL change
             current_url = page.url
@@ -2203,7 +2198,8 @@ class ExplorationEngine:
                         text_lower = text.lower()
                         if any(kw in text_lower for kw in auth_error_keywords):
                             return text[:200]
-                    except Exception:
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _extract_visible_auth_error", type(swallowed).__name__)
                         continue
         except Exception as e:
             logger.debug("Error checking auth alert elements: %s", e)
@@ -2273,8 +2269,8 @@ class ExplorationEngine:
                 }''')
                 if storage_data and storage_data.get("hasToken"):
                     evidence["has_auth_token"] = True
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _verify_authenticated_session", type(swallowed).__name__)
 
         # 4. Sign-out / Log-out controls
         try:
@@ -2295,8 +2291,8 @@ class ExplorationEngine:
                     if vis:
                         evidence["has_sign_out"] = True
                         break
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _verify_authenticated_session", type(swallowed).__name__)
 
         # 5. User identity signals (avatar, registered name/email)
         try:
@@ -2316,8 +2312,8 @@ class ExplorationEngine:
                     if vis:
                         evidence["has_user_identity"] = True
                         break
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _verify_authenticated_session", type(swallowed).__name__)
 
         if not evidence["has_user_identity"] and credential:
             try:
@@ -2331,8 +2327,8 @@ class ExplorationEngine:
                     evidence["has_user_identity"] = True
                 elif name and name.lower() in body_text.lower():
                     evidence["has_user_identity"] = True
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _verify_authenticated_session", type(swallowed).__name__)
 
         # 6. Workspace controls
         try:
@@ -2351,8 +2347,8 @@ class ExplorationEngine:
                     if vis:
                         evidence["has_workspace_nav"] = True
                         break
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _verify_authenticated_session", type(swallowed).__name__)
 
         is_authenticated = (
             evidence["no_password_input"]
@@ -2402,10 +2398,11 @@ class ExplorationEngine:
                             if any(prov in text for prov in oauth_exclude):
                                 continue
                             return btn
-                        except Exception:
+                        except Exception as swallowed:
+                            logger.debug("Ignored %s in _find_submit_button", type(swallowed).__name__)
                             continue
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _find_submit_button", type(swallowed).__name__)
 
         # 2. Page-level search with exact priority
         candidates = [
@@ -2440,9 +2437,11 @@ class ExplorationEngine:
                         if any(prov in text for prov in oauth_exclude):
                             continue
                         return btn
-                    except Exception:
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _find_submit_button", type(swallowed).__name__)
                         continue
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _find_submit_button", type(swallowed).__name__)
                 continue
         return None
 
@@ -2457,8 +2456,8 @@ class ExplorationEngine:
             for f in getattr(page, "frames", []):
                 if f not in frames:
                     frames.append(f)
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
 
         name_selector = (
             'input[name="name" i], '
@@ -2506,8 +2505,8 @@ class ExplorationEngine:
         # Ensure React/Next.js/Vite SPA has rendered into DOM
         try:
             await page.wait_for_selector('input[type="email"], input[type="password"], input:not([type="hidden"]), form', timeout=4000)
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
 
         async def _find_inputs():
             found_name, found_email, found_pwd, found_scope = None, None, None, page
@@ -2516,8 +2515,8 @@ class ExplorationEngine:
                 for f in getattr(page, "frames", []):
                     if f not in all_frames:
                         all_frames.append(f)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _find_inputs", type(swallowed).__name__)
 
             for scope in all_frames:
                 try:
@@ -2525,16 +2524,16 @@ class ExplorationEngine:
                     if await loc.is_visible(timeout=2000):
                         found_email = loc
                         found_scope = scope
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _find_inputs", type(swallowed).__name__)
 
                 try:
                     loc = scope.locator(password_selector).first
                     if await loc.is_visible(timeout=2000):
                         found_pwd = loc
                         found_scope = scope
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _find_inputs", type(swallowed).__name__)
 
                 if not found_email:
                     try:
@@ -2542,16 +2541,16 @@ class ExplorationEngine:
                         if await loc.is_visible(timeout=1000):
                             found_email = loc
                             found_scope = scope
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _find_inputs", type(swallowed).__name__)
 
                 if found_email and found_pwd:
                     try:
                         loc = scope.locator(name_selector).first
                         if await loc.is_visible(timeout=500):
                             found_name = loc
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _find_inputs", type(swallowed).__name__)
                     break
 
                 if (found_email or found_pwd) and len(all_frames) == 1:
@@ -2559,8 +2558,8 @@ class ExplorationEngine:
                         loc = scope.locator(name_selector).first
                         if await loc.is_visible(timeout=500):
                             found_name = loc
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _find_inputs", type(swallowed).__name__)
                     break
             return found_name, found_email, found_pwd, found_scope
 
@@ -2608,8 +2607,8 @@ class ExplorationEngine:
                             _, _, password_input, active_scope = await find_auth_inputs_semantically(
                                 page, provider=ai_prov, is_signup=is_signup
                             )
-                        except Exception:
-                            pass
+                        except Exception as swallowed:
+                            logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
             except Exception as ex:
                 logger.debug("Multi-step email submit attempt: %s", ex)
 
@@ -2621,8 +2620,8 @@ class ExplorationEngine:
                 await name_input.evaluate(
                     "el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }"
                 )
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
 
         if not email_input and not password_input:
             return False, "Could not find email or password input fields on the page."
@@ -2637,8 +2636,8 @@ class ExplorationEngine:
                 body_text = (await page.inner_text("body", timeout=1000) or "").lower()
                 if any(term in body_text for term in ["check your email", "magic link", "verification link", "verification email", "we sent a link"]):
                     return True, "Verification email or magic link dispatched."
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
             return False, "Could not find password input field on the page."
 
         try:
@@ -2649,8 +2648,8 @@ class ExplorationEngine:
                 await email_input.evaluate(
                     "el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }"
                 )
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
 
             # Fill all visible password inputs (handles password + confirm password fields)
             try:
@@ -2663,8 +2662,8 @@ class ExplorationEngine:
                             await p_loc.evaluate(
                                 "el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }"
                             )
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
             except Exception:
                 await password_input.focus()
                 await password_input.fill(password)
@@ -2672,8 +2671,8 @@ class ExplorationEngine:
                     await password_input.evaluate(
                         "el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }"
                     )
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
 
             # Automatically agree to terms/privacy checkboxes if required on registration forms
             terms_selector = (
@@ -2689,8 +2688,8 @@ class ExplorationEngine:
                 if await terms_cb.is_visible(timeout=500):
                     if not await terms_cb.is_checked():
                         await terms_cb.check()
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
 
             # Capture live screenshot showing credentials injected into form
             await self._capture_and_emit_screenshot(page)
@@ -2712,8 +2711,8 @@ class ExplorationEngine:
                     try:
                         await submit_btn.click(force=True, timeout=2000)
                         submitted = True
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
 
             # Fallback to Enter key and requestSubmit() only if submit button was not present or failed
             if not submitted:
@@ -2721,26 +2720,26 @@ class ExplorationEngine:
                     await password_input.focus()
                     await password_input.press("Enter")
                     submitted = True
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
 
                 if not submitted:
                     try:
                         await password_input.evaluate("el => el.form ? el.form.requestSubmit() : null")
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
 
             # Capture live screenshot immediately after submit trigger (in background so polling begins promptly)
             try:
                 self._spawn_bg(self._capture_and_emit_screenshot(page))
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
 
             # Wait briefly for page to begin responding to submit
             try:
                 await page.wait_for_load_state("domcontentloaded", timeout=2000)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
 
             # Poll for authentication resolution with evidence-based verification
             auth_url_indicators = [
@@ -2767,8 +2766,8 @@ class ExplorationEngine:
                     logger.info("Auth succeeded with concrete evidence: %s (elapsed: %.1fs)", evidence, elapsed)
                     try:
                         await page.wait_for_load_state("domcontentloaded", timeout=3000)
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _perform_login", type(swallowed).__name__)
                     return True, ""
 
                 # 3. Fallback: Check if URL changed away from auth and password field detached
@@ -2842,8 +2841,8 @@ class ExplorationEngine:
         frames = [page]
         try:
             frames.extend(getattr(page, "frames", []))
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _has_visible_auth_inputs", type(swallowed).__name__)
 
         email_selector = (
             'input[type="email"], '
@@ -2887,7 +2886,8 @@ class ExplorationEngine:
                 dialog_inputs = scope.locator('dialog input:not([type="hidden"]), [role="dialog"] input:not([type="hidden"]), form input:not([type="hidden"])').first
                 if await dialog_inputs.is_visible(timeout=400):
                     return True
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _has_visible_auth_inputs", type(swallowed).__name__)
                 continue
 
         current_url = getattr(page, "url", "").lower()
@@ -2897,7 +2897,8 @@ class ExplorationEngine:
                     any_input = scope.locator('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"])').first
                     if await any_input.is_visible(timeout=500):
                         return True
-                except Exception:
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _has_visible_auth_inputs", type(swallowed).__name__)
                     continue
         return False
 
@@ -2908,8 +2909,8 @@ class ExplorationEngine:
         if any(kw in current_url for kw in ["/signin", "/login", "/signup", "/register", "/auth/"]):
             try:
                 await page.wait_for_selector('input[type="email"], input[type="password"], input:not([type="hidden"]), form', timeout=4000)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _ensure_on_auth_form", type(swallowed).__name__)
 
         # 1. Check if auth inputs are already visible
         if await self._has_visible_auth_inputs(page):
@@ -2924,8 +2925,8 @@ class ExplorationEngine:
                 if await toggle_btn.is_visible(timeout=500):
                     await toggle_btn.click(timeout=1500)
                     await asyncio.sleep(1.0)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _ensure_on_auth_form", type(swallowed).__name__)
             return True
 
         # 2. Look for entrance link or button on current page
@@ -2980,7 +2981,8 @@ class ExplorationEngine:
                         await asyncio.sleep(1.0)
                         if await self._has_visible_auth_inputs(page):
                             return True
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _ensure_on_auth_form", type(swallowed).__name__)
                 continue
 
         # 3. Direct probe of standard paths on the host
@@ -2997,7 +2999,8 @@ class ExplorationEngine:
                         await asyncio.sleep(1.0)
                         if await self._has_visible_auth_inputs(page):
                             return True
-                except Exception:
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _ensure_on_auth_form", type(swallowed).__name__)
                     continue
 
         # 4. AI / semantic entrance element fallback
@@ -3050,7 +3053,8 @@ class ExplorationEngine:
                             vis = await vis
                         if not vis:
                             continue
-                    except Exception:
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _find_signup_link", type(swallowed).__name__)
                         continue
 
                     # Get href if it's a link
@@ -3065,8 +3069,8 @@ class ExplorationEngine:
                                 return f"{parsed.scheme}://{parsed.netloc}{href}"
                             elif href.startswith("http"):
                                 return href
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _find_signup_link", type(swallowed).__name__)
 
                     # Try clicking and getting the resulting URL
                     try:
@@ -3076,9 +3080,11 @@ class ExplorationEngine:
                         new_url = page.url
                         if new_url != current_url:
                             return new_url
-                    except Exception:
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _find_signup_link", type(swallowed).__name__)
                         continue
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _find_signup_link", type(swallowed).__name__)
                 continue
 
         return None
@@ -3730,8 +3736,8 @@ class ExplorationEngine:
                         )
                     )
                     route_info["has_form"] = "<form" in body.lower()
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _probe_route", type(swallowed).__name__)
 
             route_info["category"] = self._categorize_route(
                 route["path"], route_info.get("title")
@@ -4179,8 +4185,8 @@ class ExplorationEngine:
                     from app.modules.product_graph.repository import ProductGraphRepository
                     pg_repo = ProductGraphRepository(self._db_session)
                     all_caps = await pg_repo.list_capabilities_by_project(self.project_id)
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _discover_workflows", type(swallowed).__name__)
 
             for route in ordered_features[:4]:
                 if mission_count >= max_missions:

@@ -1,3 +1,4 @@
+import logging
 import uuid
 from datetime import datetime
 
@@ -5,6 +6,8 @@ from sqlalchemy import DateTime, ForeignKey, Index, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.database.base import Base, JSONCompat
+
+logger = logging.getLogger(__name__)
 
 
 class Project(Base):
@@ -65,6 +68,6 @@ class Project(Base):
                 if host:
                     clean_host = re.sub(r"^www\d*\.", "", host.lower())
                     return f"https://www.google.com/s2/favicons?domain={clean_host}&sz=128"
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in logo_url", type(swallowed).__name__)
         return None

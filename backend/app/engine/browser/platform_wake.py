@@ -16,10 +16,13 @@ Principles:
 
 from __future__ import annotations
 
+import logging
 import json
 import re
 from dataclasses import dataclass, field
 from typing import Any, Mapping
+
+logger = logging.getLogger(__name__)
 
 # Platforms known to sleep/spin down free instances after inactivity
 SLEEPING_FREE_INSTANCE_PLATFORMS: frozenset[str] = frozenset(
@@ -227,8 +230,8 @@ def classify_target_document(
             if isinstance(parsed, (dict, list)):
                 msg = f"This URL returned {status} at the root and looks like a backend or error page. Please check the URL and provide the web application address."
                 return TargetClassification(True, msg, error_code="INVALID_TARGET", can_continue=True)
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in classify_target_document", type(swallowed).__name__)
 
     # 6. Bare server error pages (gunicorn, nginx, werkzeug, express)
     bare_server_markers = (

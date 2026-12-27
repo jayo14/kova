@@ -29,7 +29,7 @@ async def create_project(
     try:
         project = await service.create_project(data, user_id=user.id)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
     if project.org_id:
         audit = AuditLogger(db)
         await audit.record(
@@ -73,8 +73,8 @@ async def get_project(
 ):
     try:
         proj_uuid = uuid.UUID(project_id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid project ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid project ID") from cause
     project = await verify_project_role(db, proj_uuid, user, min_role="viewer")
     return project
 
@@ -88,8 +88,8 @@ async def update_project(
 ):
     try:
         proj_uuid = uuid.UUID(project_id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid project ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid project ID") from cause
 
     await verify_project_role(db, proj_uuid, user, min_role="admin")
     service = ProjectService(db)
@@ -115,8 +115,8 @@ async def delete_project(
 ):
     try:
         proj_uuid = uuid.UUID(project_id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid project ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid project ID") from cause
 
     project = await verify_project_role(db, proj_uuid, user, min_role="admin")
     service = ProjectService(db)
@@ -149,8 +149,8 @@ async def update_project_flow(
     try:
         proj_uuid = uuid.UUID(project_id)
         fl_uuid = uuid.UUID(flow_id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid UUID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid UUID") from cause
 
     flow_repo = FlowRepository(db)
     flow = await flow_repo.get_by_id(fl_uuid)

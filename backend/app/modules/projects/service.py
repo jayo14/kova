@@ -1,9 +1,12 @@
+import logging
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.projects.repository import ProjectRepository
 from app.modules.projects.schemas import ProjectCreate, ProjectUpdate
+
+logger = logging.getLogger(__name__)
 
 
 class ProjectService:
@@ -47,8 +50,8 @@ class ProjectService:
                 clean_host = re.sub(r"^www\d*\.", "", (urlparse(data.base_url).hostname or "").lower())
                 if clean_host:
                     env_dict["logo_url"] = f"https://www.google.com/s2/favicons?domain={clean_host}&sz=128"
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in create_project", type(swallowed).__name__)
 
         return await self.repo.create(
             user_id=user_id,

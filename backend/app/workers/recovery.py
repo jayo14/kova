@@ -149,8 +149,8 @@ async def _log_queue_depths() -> dict[str, int]:
         if _broker_redis is not None:
             try:
                 await _broker_redis.aclose()
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _log_queue_depths", type(swallowed).__name__)
             _broker_redis = None
         return {}
     if any(depths.values()):
@@ -190,8 +190,8 @@ async def _claim_exploration_dispatch(session_id: str) -> bool:
         if _dispatch_redis is not None:
             try:
                 await _dispatch_redis.aclose()
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _claim_exploration_dispatch", type(swallowed).__name__)
             _dispatch_redis = None
         return False
     return bool(claimed)
@@ -209,8 +209,8 @@ async def _release_exploration_dispatch(session_id: str) -> None:
         if _dispatch_redis is not None:
             try:
                 await _dispatch_redis.aclose()
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _release_exploration_dispatch", type(swallowed).__name__)
             _dispatch_redis = None
 
 

@@ -1,6 +1,7 @@
 """Deterministic, evidence-based report helpers for persisted executions."""
 from __future__ import annotations
 
+import logging
 import datetime
 from dataclasses import asdict, is_dataclass
 from enum import Enum
@@ -88,8 +89,8 @@ def sanitize_payload(payload: object) -> object:
     if hasattr(payload, "dict") and callable(payload.dict):
         try:
             return sanitize_payload(payload.dict())
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in sanitize_payload", type(swallowed).__name__)
     if isinstance(payload, dict):
         return {
             str(key): "[REDACTED]" if _is_sensitive_key(str(key))
@@ -109,8 +110,8 @@ def sanitize_payload(payload: object) -> object:
     if hasattr(payload, "__dict__"):
         try:
             return sanitize_payload(vars(payload))
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in sanitize_payload", type(swallowed).__name__)
     return sanitize_text(str(payload), limit=5000)
 
 
@@ -380,11 +381,12 @@ def build_timeline(
 import hashlib
 import hmac
 import time
-import uuid
 from pathlib import Path
 from typing import Any, Optional, Union
 
 import jinja2
+
+logger = logging.getLogger(__name__)
 
 _TEMPLATES_DIR = Path(__file__).resolve().parents[3] / "templates"
 _jinja_env = jinja2.Environment(
@@ -480,8 +482,8 @@ class ReportGenerator:
                 from app.engine.ai.reasoner import AgentReasoner
                 reasoner = AgentReasoner(get_ai_provider())
                 v_report.summary = await reasoner.synthesize_report_summary(v_report.model_dump())
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in generate_validation_report", type(swallowed).__name__)
 
         gherkin_by_flow: dict[str, str] = {}
         evidence_by_flow: dict[str, list[dict]] = {}

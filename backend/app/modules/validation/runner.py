@@ -1,6 +1,7 @@
 """Validation runner orchestrating execution across validation modes."""
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +20,8 @@ from app.modules.validation.schemas import (
 from app.modules.validation.success_criteria import SUCCESS_CRITERIA, SuccessCriteria
 from app.modules.validation.visual_runner import VisualRunner
 from app.modules.validation.workflow_runner import WorkflowRunner
+
+logger = logging.getLogger(__name__)
 
 
 class ValidationRunner:
@@ -103,8 +106,8 @@ class ValidationRunner:
                     )
             if report.summary is None:
                 report.summary = await reasoner.synthesize_report_summary(report.model_dump())
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in run", type(swallowed).__name__)
 
         return report
 

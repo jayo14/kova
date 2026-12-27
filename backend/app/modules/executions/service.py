@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from typing import Any
 
@@ -11,6 +12,8 @@ from app.modules.executions.event_service import EventService
 from app.modules.executions.models import ExecutionStatus
 from app.modules.executions.repository import ExecutionEventRepository, ExecutionRepository
 from app.modules.executions.schemas import ExecutionCreate
+
+logger = logging.getLogger(__name__)
 
 
 class ExecutionService:
@@ -30,8 +33,8 @@ class ExecutionService:
                 mode_val = f_res.scalar_one_or_none()
                 if mode_val:
                     mode = mode_val
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in create_execution", type(swallowed).__name__)
         execution = await self.repo.create(
             flow_id=data.flow_id,
             flow_version=flow_version,
@@ -58,8 +61,8 @@ class ExecutionService:
                         execution_id=execution.id,
                         plan_at_time="free",
                     )
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in create_execution", type(swallowed).__name__)
 
         return execution
 

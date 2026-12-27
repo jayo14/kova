@@ -89,7 +89,6 @@ class AuthStrategyEvaluator:
         # 1. Detect password and email inputs
         has_password = False
         has_email = False
-        has_name_input = False
 
         for el in elements:
             el_type = str(el.get("input_type") or el.get("type") or "").lower()
@@ -106,10 +105,10 @@ class AuthStrategyEvaluator:
             elif el_type == "email" or any(k in name_str for k in ("email", "username", "login")):
                 has_email = True
             elif any(k in name_str for k in ("full name", "fullname", "name", "logbook")):
-                has_name_input = True
+                pass
 
         # Check forms
-        forms = observation.get("forms", []) or []
+        observation.get("forms", []) or []
         has_submit_btn = any(
             str(c.get("type") or "").lower() == "submit" or
             any(k in str(c.get("name") or c.get("text") or "").lower() for k in ("sign in", "login", "create account", "register"))

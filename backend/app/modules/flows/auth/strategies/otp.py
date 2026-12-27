@@ -213,8 +213,8 @@ class OTPStrategy:
                             "url": page.url,
                             "screenshot_size": len(ss_bytes),
                         })
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in execute", type(swallowed).__name__)
 
                 return AuthResult(
                     success=False,
@@ -261,8 +261,8 @@ class OTPStrategy:
             # 5. Wait for the result of the submit (navigation / DOM mutation)
             try:
                 await page.wait_for_load_state("domcontentloaded", timeout=4000)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in execute", type(swallowed).__name__)
             await asyncio.sleep(0.5)
 
             # 6. Verify authentication through unified verify_authenticated

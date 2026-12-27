@@ -127,5 +127,5 @@ async def capture_set_of_marks(
     finally:
         try:
             await browser.page.evaluate(SOM_CLEANUP_SCRIPT)
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in capture_set_of_marks", type(swallowed).__name__)

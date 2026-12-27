@@ -44,8 +44,8 @@ async def _json_object(request: Request) -> dict:
     """The webhook body, which anyone can send, as a JSON object or a 400."""
     try:
         payload = await request.json()
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+    except Exception as cause:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload") from cause
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Invalid JSON payload")
     return payload
@@ -200,8 +200,8 @@ async def create_project_integration(
     """Connect a GitHub repository or GitLab project to a Kova project."""
     try:
         p_uuid = uuid.UUID(project_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid project ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=400, detail="Invalid project ID") from cause
 
     proj_repo = ProjectRepository(db)
     project = await proj_repo.get_by_id(p_uuid)
@@ -233,8 +233,8 @@ async def list_project_integrations(
     """List all connected source control integrations for a project."""
     try:
         p_uuid = uuid.UUID(project_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid project ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=400, detail="Invalid project ID") from cause
 
     proj_repo = ProjectRepository(db)
     project = await proj_repo.get_by_id(p_uuid)
@@ -258,8 +258,8 @@ async def deactivate_project_integration(
     try:
         p_uuid = uuid.UUID(project_id)
         i_uuid = uuid.UUID(integration_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid ID format")
+    except ValueError as cause:
+        raise HTTPException(status_code=400, detail="Invalid ID format") from cause
 
     proj_repo = ProjectRepository(db)
     project = await proj_repo.get_by_id(p_uuid)

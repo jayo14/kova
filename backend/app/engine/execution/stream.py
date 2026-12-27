@@ -97,8 +97,8 @@ async def _text_client() -> aioredis.Redis:
     if _text_redis is not None and _text_loop is not None and _text_loop is not loop:
         try:
             await _text_redis.aclose()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _text_client", type(swallowed).__name__)
         _text_redis = None
         _text_loop = None
     if _text_redis is None:
@@ -119,8 +119,8 @@ async def _bin_client() -> aioredis.Redis:
     if _bin_redis is not None and _bin_loop is not None and _bin_loop is not loop:
         try:
             await _bin_redis.aclose()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _bin_client", type(swallowed).__name__)
         _bin_redis = None
         _bin_loop = None
     if _bin_redis is None:
@@ -289,13 +289,13 @@ async def subscribe_frames(execution_id: str) -> AsyncIterator[tuple[bytes, str,
                 try:
                     await pubsub.unsubscribe(channel)
                     await pubsub.aclose()
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in subscribe_frames", type(swallowed).__name__)
             if client:
                 try:
                     await client.aclose()
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in subscribe_frames", type(swallowed).__name__)
 
 
 async def subscribe_states(execution_id: str) -> AsyncIterator[dict]:
@@ -336,13 +336,13 @@ async def subscribe_states(execution_id: str) -> AsyncIterator[dict]:
                 try:
                     await pubsub.unsubscribe(channel)
                     await pubsub.aclose()
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in subscribe_states", type(swallowed).__name__)
             if client:
                 try:
                     await client.aclose()
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in subscribe_states", type(swallowed).__name__)
 
 
 async def cleanup_stream(execution_id: str) -> None:

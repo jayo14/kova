@@ -339,11 +339,12 @@ class ActionExecutor:
                 # Attempt first visible element for this candidate
                 try:
                     return await self.resolver.resolve_first_visible(target_val, **kwargs)
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _resolve_target", type(swallowed).__name__)
             except TargetNotFoundError:
                 continue
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _resolve_target", type(swallowed).__name__)
                 continue
 
         # 2. Resilient fallback pass: unconstrained resolution across any available identifiers
@@ -351,7 +352,8 @@ class ActionExecutor:
         for ft in fallback_targets:
             try:
                 return await self.resolver.resolve_first_visible(ft)
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _resolve_target", type(swallowed).__name__)
                 continue
 
         if last_ambiguous_err:
@@ -431,8 +433,8 @@ class ActionExecutor:
         elif action.type == ActionType.CLICK:
             try:
                 await locator.scroll_into_view_if_needed(timeout=2000)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _execute_action", type(swallowed).__name__)
 
             # Click immediately without stalling on 5s navigation timeout
             initial_url = self.page.url
@@ -449,50 +451,50 @@ class ActionExecutor:
                 navigation_occurred = True
                 try:
                     await self.page.wait_for_load_state("domcontentloaded", timeout=3000)
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _execute_action", type(swallowed).__name__)
             else:
                 # Brief check for asynchronous URL change triggered by click
                 try:
                     await self.page.wait_for_url(lambda u: u != initial_url, timeout=300)
                     navigation_occurred = True
                     await self.page.wait_for_load_state("domcontentloaded", timeout=3000)
-                except Exception:
+                except Exception as swallowed:
                     # Non-navigating click completes quickly without 5s stall
-                    pass
+                    logger.debug("Ignored %s in _execute_action", type(swallowed).__name__)
 
             return {"clicked": True, "navigation": navigation_occurred}
 
         elif action.type == ActionType.TYPE:
             try:
                 await locator.scroll_into_view_if_needed(timeout=2000)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _execute_action", type(swallowed).__name__)
             try:
                 await locator.focus()
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _execute_action", type(swallowed).__name__)
             await locator.fill(action.value or "")
             try:
                 await locator.evaluate(
                     "el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }"
                 )
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _execute_action", type(swallowed).__name__)
             return {"typed": True}
 
         elif action.type == ActionType.CLEAR:
             try:
                 await locator.scroll_into_view_if_needed(timeout=2000)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _execute_action", type(swallowed).__name__)
             await locator.fill("")
             try:
                 await locator.evaluate(
                     "el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }"
                 )
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _execute_action", type(swallowed).__name__)
             return {"cleared": True}
 
         elif action.type == ActionType.SELECT:
@@ -517,10 +519,11 @@ class ActionExecutor:
                                 if txt and action.value in txt:
                                     await nth.click()
                                     return {"selected": action.value, "via": "click_through"}
-                        except Exception:
+                        except Exception as swallowed:
+                            logger.debug("Ignored %s in _execute_action", type(swallowed).__name__)
                             continue
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _execute_action", type(swallowed).__name__)
                 raise
 
         elif action.type == ActionType.CHECK:

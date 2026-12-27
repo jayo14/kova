@@ -332,8 +332,8 @@ class FlowRunner:
         """Mark execution as UNVERIFIED, record event, and persist to database."""
         try:
             ctx.transition(ExecutionState.COMPLETED)
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _mark_unverified", type(swallowed).__name__)
         ctx.completed_at = datetime.now(timezone.utc)
         ctx.record_event(EventTypes.EXECUTION_COMPLETED, {
             "completed_at": ctx.completed_at.isoformat(),
@@ -439,13 +439,13 @@ class FlowRunner:
                         },
                         "visible_records": [],
                     }
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _execute_via_agent_loop", type(swallowed).__name__)
             pre_reg = derive_expectation_from_objective(objective, pre_state)
             ctx.record_event("expectation.preregistered", pre_reg.to_dict())
             await self._emit_events(ctx, event_recorder)
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _execute_via_agent_loop", type(swallowed).__name__)
 
         outcome = await agent_executor.run(
             browser=browser,
@@ -717,8 +717,8 @@ class FlowRunner:
             try:
                 from urllib.parse import urlparse
                 target_host = (urlparse(target_url).hostname or "").lower()
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _execute_inner", type(swallowed).__name__)
 
         available_creds = set()
         if credential_store and hasattr(credential_store, "_credentials"):
@@ -1015,7 +1015,7 @@ class FlowRunner:
                                     event_recorder=event_recorder,
                                     target_url=target_url,
                                 )
-                                session_state = session_res[0]
+                                session_res[0]
                                 was_reused = session_res[1]
                                 reuse_reason = session_res[2] if len(session_res) > 2 else ("session reused" if was_reused else "logged in fresh")
 
@@ -1439,8 +1439,8 @@ class FlowRunner:
                     await publish_state(exec_id, "executing", browser.page.url, "")
                     try:
                         await self._capture_live_snapshot(browser, exec_id, step_index=i, state="observing")
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _execute_inner", type(swallowed).__name__)
 
                     step_id = step.get("step_id") or f"step_{i}"
                     action_type = str(step.get("type", "")).lower()
@@ -1487,8 +1487,8 @@ class FlowRunner:
                                     action_type=action_type,
                                     error=str(step_exc),
                                 )
-                            except Exception:
-                                pass
+                            except Exception as swallowed:
+                                logger.debug("Ignored %s in _execute_inner", type(swallowed).__name__)
                         raise
 
                     # Capture AFTER state (§Prompt D)
@@ -1576,8 +1576,8 @@ class FlowRunner:
                     await self._check_and_handle_pause(ctx, browser, exec_id, event_recorder)
                     try:
                         await self._capture_live_snapshot(browser, exec_id, step_index=i, state="executing")
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _execute_inner", type(swallowed).__name__)
 
             # Update context.current_state with target flow produces contract
             if target_contract and hasattr(target_contract, "produces"):
@@ -1814,10 +1814,8 @@ class FlowRunner:
                     }
                 elif is_page_error:
                     error_code = ErrorCode.PAGE_LOAD_FAILED
-                    final_status = ExecutionState.FAILED
                 else:
                     error_code = ErrorCode.VERIFICATION_FAILED
-                    final_status = ExecutionState.FAILED
 
                 raise ExecutionError(
                     f"Verification failed: {error_str}",
@@ -1974,8 +1972,8 @@ class FlowRunner:
             if nav_unbind is not None:
                 try:
                     nav_unbind()
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _execute_inner", type(swallowed).__name__)
             try:
                 await cleanup_control(exec_id)
             except Exception as ce:
@@ -2082,8 +2080,8 @@ class FlowRunner:
                                     "until masking is restored."
                                 ),
                             )
-                        except Exception:
-                            pass
+                        except Exception as swallowed:
+                            logger.debug("Ignored %s in _frame_producer", type(swallowed).__name__)
             except asyncio.CancelledError:
                 raise
             except Exception as e:
@@ -2104,8 +2102,8 @@ class FlowRunner:
                 asyncio.get_running_loop().create_task(
                     self._publish_nav(execution_id, nav_page, url)
                 )
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _on_nav", type(swallowed).__name__)
 
         try:
             page.on("framenavigated", _on_nav)
@@ -2116,18 +2114,17 @@ class FlowRunner:
         def _unbind() -> None:
             try:
                 page.remove_listener("framenavigated", _on_nav)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _unbind", type(swallowed).__name__)
 
         return _unbind
 
     async def _publish_nav(self, execution_id: str, nav_page, url: str) -> None:
-        title = ""
         try:
             if nav_page is not None and not nav_page.is_closed():
-                title = (await nav_page.title()) or ""
-        except Exception:
-            pass
+                (await nav_page.title()) or ""
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _publish_nav", type(swallowed).__name__)
     async def _heal_auth_barrier(
         self,
         ctx: ExecutionContext,
@@ -2321,8 +2318,8 @@ class FlowRunner:
                         "until masking is restored."
                     ),
                 )
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _capture_live_snapshot", type(swallowed).__name__)
 
         return snapshot_payload
 
@@ -2741,8 +2738,8 @@ class FlowRunner:
             from app.engine.execution.state import ExecutionState as ES
             if hasattr(ES, "HUMAN_CONTROLLED") and rec.state == ControlState.HUMAN_CONTROL:
                 ctx.transition(ES.HUMAN_CONTROLLED)
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _check_and_handle_pause", type(swallowed).__name__)
 
         ctx.record_event(EventTypes.EXECUTION_PAUSED, {
             "reason": "user_takeover" if rec.state == ControlState.HUMAN_CONTROL else "pause_requested",
@@ -2770,8 +2767,8 @@ class FlowRunner:
 
         try:
             await self._capture_live_snapshot(browser, execution_id, state="paused")
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _check_and_handle_pause", type(swallowed).__name__)
 
         # Poll loop: drain human inputs, stream frames, check authoritative resume
         loop = asyncio.get_event_loop()
@@ -2808,8 +2805,8 @@ class FlowRunner:
             try:
                 state_tag = "user_control" if rec.state == ControlState.HUMAN_CONTROL else "paused"
                 await self._capture_live_snapshot(browser, execution_id, state=state_tag)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _check_and_handle_pause", type(swallowed).__name__)
             await asyncio.sleep(PAUSE_POLL_SECONDS)
 
         if not resumed:
@@ -3110,7 +3107,7 @@ class FlowRunner:
 
                 if non_idempotent:
                     # Idempotency safeguard: re-observe to check if action actually took effect
-                    post_obs = await browser.observe() if hasattr(browser, "observe") else {}
+                    await browser.observe() if hasattr(browser, "observe") else {}
                     post_url = getattr(browser.page, "url", "") if getattr(browser, "page", None) else ""
                     if post_url and post_url != pre_url:
                         logger.info("Non-idempotent step caused URL transition despite error, treating as completed")
@@ -3138,8 +3135,8 @@ class FlowRunner:
                     try:
                         observation = await browser.observe()
                         ctx.record_observation(observation)
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _execute_step_with_retry", type(swallowed).__name__)
 
                 logger.info(
                     "Step %d failed (attempt %d/%d), retrying: %s",
@@ -3259,7 +3256,7 @@ class FlowRunner:
                     ctx.transition(ExecutionState.BLOCKED)
                 except Exception:
                     ctx.state = ExecutionState.BLOCKED
-                raise ExecutionError(str(e), error_code="DESTRUCTIVE_ACTION_BLOCKED")
+                raise ExecutionError(str(e), error_code="DESTRUCTIVE_ACTION_BLOCKED") from e
 
         ctx.current_step_id = step.get("step_id") if isinstance(step, dict) else None
         action_started_at = datetime.now(timezone.utc)
@@ -3279,8 +3276,8 @@ class FlowRunner:
         try:
             if hasattr(browser, "get_dom_snapshot"):
                 dom_before = await browser.get_dom_snapshot()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _execute_step", type(swallowed).__name__)
         if hasattr(browser, "start_step_network_capture"):
             browser.start_step_network_capture()
 
@@ -3411,8 +3408,8 @@ class FlowRunner:
                     )
                     ctx.record_event(EventTypes.BROWSER_SCREENSHOT, {**fail_ss, "failed": True})
                     await self._emit_events(ctx, event_recorder)
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _execute_step", type(swallowed).__name__)
                 error_type = result.get("error", {}).get("type", "action_failed")
                 error_code = _map_error_code(error_type)
                 raise ExecutionError(
@@ -3439,15 +3436,15 @@ class FlowRunner:
         try:
             if hasattr(browser, "get_dom_snapshot"):
                 dom_after = await browser.get_dom_snapshot()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _execute_step", type(swallowed).__name__)
 
         a11y_tree = None
         try:
             if hasattr(browser, "get_a11y_tree"):
                 a11y_tree = await browser.get_a11y_tree()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _execute_step", type(swallowed).__name__)
 
         step_network = []
         if hasattr(browser, "stop_step_network_capture"):
@@ -4056,8 +4053,8 @@ class FlowRunner:
                             dom_snapshot=dom_snap or None,
                             note=f"Screenshot capture failed: {e}",
                         )
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _capture_failure_evidence_inner", type(swallowed).__name__)
 
                 try:
                     await db.commit()

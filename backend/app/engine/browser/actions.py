@@ -169,10 +169,10 @@ def validate_action(raw: dict) -> Action:
         errors.append("missing required field 'type'")
     try:
         action_type = ActionType(raw_type)
-    except ValueError:
+    except ValueError as cause:
         valid = [t.value for t in ActionType]
         errors.append(f"invalid type '{raw_type}'; must be one of: {', '.join(valid)}")
-        raise ActionValidationError(raw_type or "unknown", errors)
+        raise ActionValidationError(raw_type or "unknown", errors) from cause
 
     # Validate target
     raw_target = raw.get("target")

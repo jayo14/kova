@@ -51,7 +51,7 @@ class TargetedRegressionPlanner:
 
             flows_stmt = select(Flow).where(Flow.project_id == request.project_id)
             flows_res = await self.db.execute(flows_stmt)
-            flows = list(flows_res.scalars().all())
+            list(flows_res.scalars().all())
 
             val_service = ValidationService(self.db)
             impact = await val_service.analyze_impact(

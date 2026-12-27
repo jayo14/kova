@@ -144,8 +144,8 @@ async def _orchestrate_run(
                                 ExecutionStatus.BLOCKED.value,
                             ):
                                 failed_cnt += 1
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _orchestrate_run", type(swallowed).__name__)
 
                 all_passed = passed_cnt == len(execution_ids) and failed_cnt == 0
                 run.status = ValidationStatus.PASSED.value if all_passed else ValidationStatus.FAILED.value
@@ -177,8 +177,8 @@ async def create_run(
     for exec_id_str in data.execution_ids:
         try:
             exec_uuid = uuid.UUID(exec_id_str)
-        except ValueError:
-            raise HTTPException(status_code=422, detail=f"Invalid execution ID: {exec_id_str}")
+        except ValueError as cause:
+            raise HTTPException(status_code=422, detail=f"Invalid execution ID: {exec_id_str}") from cause
 
         execution = await exec_repo.get_by_id(exec_uuid)
         if not execution:
@@ -248,8 +248,8 @@ async def get_run(
     """Get authoritative run state, counters, step progress, and execution items."""
     try:
         run_uuid = uuid.UUID(run_id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid run ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid run ID") from cause
 
     run_stmt = select(ValidationRun).where(ValidationRun.id == run_uuid)
     run_res = await db.execute(run_stmt)
@@ -370,8 +370,8 @@ async def stream_run_events(
             if not run:
                 raise HTTPException(status_code=404, detail="Run not found")
             await _verify_project_access(auth_db, run.project_id, user.id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid run ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid run ID") from cause
 
     async def event_generator() -> AsyncGenerator[str, None]:
         try:
@@ -429,8 +429,8 @@ async def stream_run_events(
                                 "error_code": ex.error_code,
                                 "error_message": ex.error_message,
                             })
-                        except Exception:
-                            pass
+                        except Exception as swallowed:
+                            logger.debug("Ignored %s in event_generator", type(swallowed).__name__)
 
                     total = len(cur_run.execution_ids or [])
                     completed = passed_cnt + failed_cnt + blocked_cnt
@@ -485,8 +485,8 @@ async def cancel_run(
     """Cancel all active and queued executions in a run."""
     try:
         run_uuid = uuid.UUID(run_id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid run ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid run ID") from cause
 
     run_stmt = select(ValidationRun).where(ValidationRun.id == run_uuid)
     run_res = await db.execute(run_stmt)
@@ -526,8 +526,8 @@ async def get_run_control(
     """Retrieve aggregate control state for all executions in a run."""
     try:
         run_uuid = uuid.UUID(run_id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid run ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid run ID") from cause
 
     run_stmt = select(ValidationRun).where(ValidationRun.id == run_uuid)
     run_res = await db.execute(run_stmt)
@@ -577,8 +577,8 @@ async def pause_run(
     """Pause all active executions in the run at their next action boundary."""
     try:
         run_uuid = uuid.UUID(run_id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid run ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid run ID") from cause
 
     run_stmt = select(ValidationRun).where(ValidationRun.id == run_uuid)
     run_res = await db.execute(run_stmt)
@@ -625,8 +625,8 @@ async def resume_run(
     """Resume all paused executions in the run back to agent control."""
     try:
         run_uuid = uuid.UUID(run_id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid run ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid run ID") from cause
 
     run_stmt = select(ValidationRun).where(ValidationRun.id == run_uuid)
     run_res = await db.execute(run_stmt)

@@ -149,8 +149,8 @@ async def observe_auth_signals(page: Any, url: str | None = None) -> AuthSignalB
                     vis = await vis
                 if vis:
                     pwd_count += 1
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in observe_auth_signals", type(swallowed).__name__)
 
         # Email / username inputs
         try:
@@ -168,8 +168,8 @@ async def observe_auth_signals(page: Any, url: str | None = None) -> AuthSignalB
                     vis = await vis
                 if vis:
                     email_count += 1
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in observe_auth_signals", type(swallowed).__name__)
 
         # OTP inputs
         try:
@@ -187,8 +187,8 @@ async def observe_auth_signals(page: Any, url: str | None = None) -> AuthSignalB
                     vis = await vis
                 if vis:
                     otp_count += 1
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in observe_auth_signals", type(swallowed).__name__)
 
         # Remember me checkbox
         try:
@@ -204,8 +204,8 @@ async def observe_auth_signals(page: Any, url: str | None = None) -> AuthSignalB
                 if vis:
                     has_remember = True
                     break
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in observe_auth_signals", type(swallowed).__name__)
 
         # Forgot password links
         try:
@@ -221,8 +221,8 @@ async def observe_auth_signals(page: Any, url: str | None = None) -> AuthSignalB
                 if vis:
                     has_forgot = True
                     break
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in observe_auth_signals", type(swallowed).__name__)
 
         # CAPTCHA / bot-check widgets. Only visible interactive widgets count:
         # invisible auto-solving variants must not force a human pause.
@@ -243,8 +243,8 @@ async def observe_auth_signals(page: Any, url: str | None = None) -> AuthSignalB
                 if vis:
                     captcha_markers.append("captcha_widget")
                     break
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in observe_auth_signals", type(swallowed).__name__)
 
         # Payment / card entry prompts
         try:
@@ -264,8 +264,8 @@ async def observe_auth_signals(page: Any, url: str | None = None) -> AuthSignalB
                 if vis:
                     payment_markers.append("card_field")
                     break
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in observe_auth_signals", type(swallowed).__name__)
 
         # Interactive control markers (push approval, passkey). These are
         # phrased generically and never tied to a specific provider.
@@ -305,8 +305,8 @@ async def observe_auth_signals(page: Any, url: str | None = None) -> AuthSignalB
                     mfa_push_markers.append(lower)
                 if any(t in lower for t in passkey_terms):
                     passkey_markers.append(lower)
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in observe_auth_signals", type(swallowed).__name__)
 
         # Buttons and submit markers
         try:
@@ -336,8 +336,8 @@ async def observe_auth_signals(page: Any, url: str | None = None) -> AuthSignalB
                         submit_button_texts.append(txt)
                     if any(ml in lower for ml in ["magic", "email me a link", "send link", "send login link"]):
                         magic_link_form_markers.append(txt)
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in observe_auth_signals", type(swallowed).__name__)
 
     return AuthSignalBundle(
         url_path_is_auth=url_is_auth,
@@ -533,7 +533,8 @@ async def find_submit_button(page: Any, password_input: Any = None, event_record
                 if any(oa in txt.lower() for oa in OAUTH_KEYWORDS):
                     continue
                 return btn
-        except Exception:
+        except Exception as swallowed:
+            logger.debug("Ignored %s in find_submit_button", type(swallowed).__name__)
             continue
 
     # 2. Check within ancestor form of password_input if provided
@@ -561,8 +562,8 @@ async def find_submit_button(page: Any, password_input: Any = None, event_record
                         if any(oa in txt.lower() for oa in OAUTH_KEYWORDS):
                             continue
                         return b
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in find_submit_button", type(swallowed).__name__)
 
     # 3. Levenshtein text matching against observed visible buttons
     try:
@@ -585,8 +586,8 @@ async def find_submit_button(page: Any, password_input: Any = None, event_record
             # Exact or distance <= 2 match
             if any(_levenshtein_distance(lower, target) <= 2 or target in lower for target in COMMON_SUBMIT_TERMS):
                 return btn
-    except Exception:
-        pass
+    except Exception as swallowed:
+        logger.debug("Ignored %s in find_submit_button", type(swallowed).__name__)
 
     # 4. Fallback: query AI Reasoner if provider is available
     try:
@@ -598,7 +599,6 @@ async def find_submit_button(page: Any, password_input: Any = None, event_record
             provider = get_ai_provider()
             if provider:
                 reasoner = AgentReasoner(provider)
-                observer = None
                 if hasattr(page, "observe"):
                     obs = await page.observe()
                 else:
@@ -645,8 +645,8 @@ async def locate_auth_input_element(page_or_frame: Any, selector: str, timeout: 
         loc = page_or_frame.locator(selector).first
         if await loc.is_visible(timeout=timeout):
             return loc
-    except Exception:
-        pass
+    except Exception as swallowed:
+        logger.debug("Ignored %s in locate_auth_input_element", type(swallowed).__name__)
     return None
 
 
@@ -661,8 +661,8 @@ async def find_auth_inputs_across_frames(page: Any) -> tuple[Any | None, Any | N
         for f in page_frames:
             if f not in frames:
                 frames.append(f)
-    except Exception:
-        pass
+    except Exception as swallowed:
+        logger.debug("Ignored %s in find_auth_inputs_across_frames", type(swallowed).__name__)
 
     name_selector = (
         'input[name="name" i], '
@@ -875,7 +875,8 @@ async def open_auth_view_if_needed(page: Any, is_signup: bool = False, provider:
                 await loc.click(timeout=1500)
                 await asyncio.sleep(1.0)
                 return True
-        except Exception:
+        except Exception as swallowed:
+            logger.debug("Ignored %s in open_auth_view_if_needed", type(swallowed).__name__)
             continue
 
     # 2. Try direct navigation to standard paths if still on base page
@@ -891,7 +892,8 @@ async def open_auth_view_if_needed(page: Any, is_signup: bool = False, provider:
                     await page.goto(target_url, wait_until="domcontentloaded", timeout=4000)
                     await asyncio.sleep(1.0)
                     return True
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in open_auth_view_if_needed", type(swallowed).__name__)
                 continue
 
     # 3. AI / semantic entrance element fallback
@@ -912,8 +914,8 @@ async def find_auth_inputs_semantically(
         for f in page_frames:
             if f not in frames:
                 frames.append(f)
-    except Exception:
-        pass
+    except Exception as swallowed:
+        logger.debug("Ignored %s in find_auth_inputs_semantically", type(swallowed).__name__)
 
     extract_script = """
     () => {
@@ -1116,8 +1118,8 @@ async def perform_login(
         if submit_btn:
             try:
                 submit_txt = (await submit_btn.inner_text(timeout=300) or "").strip().lower()
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in perform_login", type(swallowed).__name__)
         if submit_txt and any(k in submit_txt for k in ["sign in", "log in", "login"]) and not any(k in submit_txt for k in ["sign up", "signup", "create", "register"]):
             logger.info("Submit button '%s' indicates signin view but is_signup=True. Attempting switch to signup view.", submit_txt)
             opened = await open_auth_view_if_needed(page, is_signup=True, provider=provider, event_recorder=event_recorder)
@@ -1164,8 +1166,8 @@ async def perform_login(
             await name_input.evaluate(
                 "el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }"
             )
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in perform_login", type(swallowed).__name__)
 
     if not email_input and not password_input:
         return False, "Could not find email or password input fields on the page."
@@ -1179,8 +1181,8 @@ async def perform_login(
             body_text = (await page.inner_text("body", timeout=1000) or "").lower()
             if any(term in body_text for term in ["check your email", "magic link", "verification link", "verification email", "we sent a link"]):
                 return True, "Verification email or magic link dispatched."
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in perform_login", type(swallowed).__name__)
         return False, "Could not find password input field on the page."
 
     try:
@@ -1191,8 +1193,8 @@ async def perform_login(
             await email_input.evaluate(
                 "el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }"
             )
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in perform_login", type(swallowed).__name__)
 
         # Focus and fill password (handles repeat password / confirm password if present)
         try:
@@ -1206,8 +1208,8 @@ async def perform_login(
                         await p_loc.evaluate(
                             "el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }"
                         )
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in perform_login", type(swallowed).__name__)
         except Exception:
             if password_input:
                 await password_input.focus()
@@ -1216,8 +1218,8 @@ async def perform_login(
                     await password_input.evaluate(
                         "el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }"
                     )
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in perform_login", type(swallowed).__name__)
 
         # Agree to terms if checkbox exists
         terms_selector = (
@@ -1233,8 +1235,8 @@ async def perform_login(
             if await terms_cb.is_visible(timeout=500):
                 if not await terms_cb.is_checked():
                     await terms_cb.check()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in perform_login", type(swallowed).__name__)
 
         await asyncio.sleep(0.3)
 
@@ -1251,16 +1253,16 @@ async def perform_login(
                 try:
                     await submit_btn.click(force=True, timeout=2000)
                     submitted = True
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in perform_login", type(swallowed).__name__)
 
         if not submitted:
             # Fallback: press Enter on password field
             try:
                 await password_input.press("Enter")
                 submitted = True
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in perform_login", type(swallowed).__name__)
 
         if not submitted:
             return False, "Could not submit login form (no active submit button found)."
@@ -1314,8 +1316,8 @@ async def perform_login(
                         err_txt = await err_el.inner_text(timeout=150)
                         if err_txt and len(err_txt.strip()) > 3:
                             return False, f"Login rejected by application: {err_txt.strip()}"
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in perform_login", type(swallowed).__name__)
 
             # Check page body for error phrases or cold-start notice
             try:
@@ -1325,15 +1327,15 @@ async def perform_login(
                         return False, f"Login rejected by application: {phrase.capitalize()}"
                 if any(csp in b_txt for csp in cold_start_phrases):
                     max_iterations = 90
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in perform_login", type(swallowed).__name__)
 
             # Check if password input has disappeared (SPA state change / modal dismiss)
             try:
                 if await page.locator('input[type="password"]').count() == 0:
                     return True, "Authentication succeeded (login form dismissed)."
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in perform_login", type(swallowed).__name__)
 
             if iteration >= max_iterations:
                 break
@@ -1568,8 +1570,8 @@ async def diagnose_auth_failure(
             b_txt = (await page.inner_text("body", timeout=500) or "").lower()
             if any(term in b_txt for term in ["check your email", "verification email", "we sent a link", "verify your account"]):
                 dom_data["emailVerificationDetected"] = True
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in diagnose_auth_failure", type(swallowed).__name__)
 
     # Check if URL or title changed to dashboard/app (Account actually created!)
     curr_url = getattr(page, "url", "").lower()
@@ -1682,7 +1684,7 @@ async def attempt_registration_recovery(
         return False, diagnosis.detail
 
     password = credential.get("password", "")
-    email = credential.get("email", "")
+    credential.get("email", "")
     recovered_any = False
 
     try:
@@ -1703,8 +1705,8 @@ async def attempt_registration_recovery(
                     if await cb.is_visible(timeout=300) and not await cb.is_checked():
                         await cb.check()
                         recovered_any = True
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in attempt_registration_recovery", type(swallowed).__name__)
 
         # 2. Recover missing required fields
         for field_info in diagnosis.unfilled_required_fields:
@@ -1717,8 +1719,8 @@ async def attempt_registration_recovery(
                     if await loc.is_visible(timeout=500):
                         await loc.fill(password)
                         recovered_any = True
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in attempt_registration_recovery", type(swallowed).__name__)
             # Split name (first name / last name)
             elif "first" in fname or "first" in flabel:
                 try:
@@ -1726,16 +1728,16 @@ async def attempt_registration_recovery(
                     if await loc.is_visible(timeout=500):
                         await loc.fill("Kova")
                         recovered_any = True
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in attempt_registration_recovery", type(swallowed).__name__)
             elif "last" in fname or "last" in flabel:
                 try:
                     loc = page.locator(f'input[name="{field_info.get("name")}"]').first
                     if await loc.is_visible(timeout=500):
                         await loc.fill("Tester")
                         recovered_any = True
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in attempt_registration_recovery", type(swallowed).__name__)
             # Phone number
             elif "phone" in fname or "phone" in flabel or "mobile" in fname:
                 try:
@@ -1743,8 +1745,8 @@ async def attempt_registration_recovery(
                     if await loc.is_visible(timeout=500):
                         await loc.fill("+2348012345678")
                         recovered_any = True
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in attempt_registration_recovery", type(swallowed).__name__)
 
         if not recovered_any:
             return False, diagnosis.detail

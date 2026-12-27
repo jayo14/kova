@@ -83,8 +83,8 @@ class RateLimiter:
                 if self._shared_client is not None and self._redis is None:
                     try:
                         await self._shared_client.aclose()
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in check_user_rate_limit", type(swallowed).__name__)
                     self._shared_client = None
                 logger.debug("Redis rate limit check failed: %s, falling back to memory", e)
 
@@ -130,8 +130,8 @@ class RateLimiter:
                 if self._shared_client is not None and self._redis is None:
                     try:
                         await self._shared_client.aclose()
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in check_org_execution_limit", type(swallowed).__name__)
                     self._shared_client = None
                 logger.debug("Redis org exec limit check failed: %s, using memory", e)
 

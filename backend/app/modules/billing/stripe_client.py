@@ -189,13 +189,13 @@ class StripeClient:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid Stripe webhook signature",
-            )
+            ) from e
         except Exception as e:
             logger.error("Failed to construct Stripe webhook event: %s", e)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid webhook payload",
-            )
+            ) from e
 
     async def cancel_subscription(self, stripe_subscription_id: str) -> None:
         """Cancel a subscription at period end."""

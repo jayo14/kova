@@ -197,8 +197,8 @@ async def ci_validate(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="project_id is required")
     try:
         project_uuid = uuid.UUID(str(project_id_raw))
-    except ValueError:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid project_id UUID")
+    except ValueError as cause:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid project_id UUID") from cause
 
     project = await verify_project_role(db, project_uuid, user, min_role="tester")
 

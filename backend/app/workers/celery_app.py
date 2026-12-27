@@ -123,8 +123,8 @@ def _run_worker_heartbeat(hostname: str) -> None:
             if client:
                 try:
                     client.close()
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _run_worker_heartbeat", type(swallowed).__name__)
                 client = None
         _heartbeat_stop.wait(5.0)
 
@@ -132,8 +132,8 @@ def _run_worker_heartbeat(hostname: str) -> None:
         try:
             client.delete(key)
             client.close()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _run_worker_heartbeat", type(swallowed).__name__)
 
 
 @worker_ready.connect

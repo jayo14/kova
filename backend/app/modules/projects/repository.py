@@ -220,8 +220,8 @@ class ProjectRepository:
                 exp.status = ExplorationStatus.STOPPING.value
                 try:
                     await request_cancel(str(exp.id), reason="Project deleted")
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in delete", type(swallowed).__name__)
         except Exception as e:
             logger.warning("Error stopping active explorations for project %s: %s", project_id, e)
 
@@ -243,8 +243,8 @@ class ProjectRepository:
                 ex.status = "cancelled"
                 try:
                     await request_cancel(str(ex.id), reason="Project deleted")
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in delete", type(swallowed).__name__)
         except Exception as e:
             logger.warning("Error stopping active executions for project %s: %s", project_id, e)
 
@@ -270,8 +270,8 @@ class ProjectRepository:
             await self.db.execute(
                 delete(ValidationRun).where(ValidationRun.project_id == project_id)
             )
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in delete", type(swallowed).__name__)
         await self.db.delete(project)
         await self.db.flush()
         return True

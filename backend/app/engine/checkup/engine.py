@@ -278,8 +278,8 @@ class Checkup:
                 result.details = [reason for _, reason in failed]
                 try:
                     await self._open(page, failed[0][0])
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in attempt", type(swallowed).__name__)
             return result, page
 
         await self._confirmed(attempt)
@@ -581,8 +581,8 @@ class Checkup:
 async def _settle(page, extra_ms: int = 500) -> None:
     try:
         await page.wait_for_load_state("networkidle", timeout=5000)
-    except Exception:
-        pass  # Apps that poll are never idle.
+    except Exception as swallowed:
+        logger.debug("Ignored %s in _settle", type(swallowed).__name__)  # Apps that poll are never idle.
     await asyncio.sleep(extra_ms / 1000)
 
 

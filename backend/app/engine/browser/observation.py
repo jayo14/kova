@@ -1,4 +1,7 @@
+import logging
 from playwright.async_api import Page
+
+logger = logging.getLogger(__name__)
 
 
 class BrowserObserver:
@@ -30,7 +33,8 @@ class BrowserObserver:
                         "selector": selector,
                     }
                 )
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in observe", type(swallowed).__name__)
                 continue
 
         return {

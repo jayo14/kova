@@ -1,6 +1,7 @@
 """Exploratory validation runner using agent loop to uncover unexpected behaviors."""
 from __future__ import annotations
 
+import logging
 import time
 import uuid
 from datetime import datetime, timezone
@@ -17,6 +18,8 @@ from app.modules.validation.schemas import (
     ValidationRequest,
 )
 from app.modules.validation.success_criteria import EXPLORATORY_CRITERIA, SuccessCriteria
+
+logger = logging.getLogger(__name__)
 
 
 class ExploratoryRunner:
@@ -102,8 +105,8 @@ class ExploratoryRunner:
                     res = event_emitter("defect_discovered", payload)
                     if hasattr(res, "__await__"):
                         await res
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in run", type(swallowed).__name__)
 
         # 3. For exploratory mode, discovering defects is a SUCCESS
         # Even if 0 defects found, exploratory run completed successfully without errors

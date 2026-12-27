@@ -206,8 +206,8 @@ async def _get_redis() -> aioredis.Redis | None:
     if _redis is not None and _redis_loop is not None and _redis_loop is not loop:
         try:
             await _redis.aclose()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _get_redis", type(swallowed).__name__)
         _redis = None
         _redis_loop = None
         _redis_checked = False
@@ -272,8 +272,8 @@ async def _get_pubsub_redis() -> aioredis.Redis | None:
     if _pubsub_redis is not None and _pubsub_redis_loop is not None and _pubsub_redis_loop is not loop:
         try:
             await _pubsub_redis.aclose()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _get_pubsub_redis", type(swallowed).__name__)
         _pubsub_redis = None
         _pubsub_redis_loop = None
 
@@ -311,8 +311,8 @@ async def close_control_redis() -> None:
     if _redis is not None:
         try:
             await _redis.aclose()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in close_control_redis", type(swallowed).__name__)
         _redis = None
         _redis_loop = None
         _redis_checked = False
@@ -320,8 +320,8 @@ async def close_control_redis() -> None:
     if _pubsub_redis is not None:
         try:
             await _pubsub_redis.aclose()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in close_control_redis", type(swallowed).__name__)
         _pubsub_redis = None
         _pubsub_redis_loop = None
 
@@ -1062,8 +1062,8 @@ async def publish_command(execution_id: str, command: str, **data: Any) -> None:
         for q in list(_memory_command_subscribers[execution_id]):
             try:
                 q.put_nowait(payload_dict)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in publish_command", type(swallowed).__name__)
 
     r = await _require_redis()
     if r is not None:
@@ -1131,24 +1131,24 @@ async def subscribe_commands(execution_id: str) -> AsyncIterator[dict[str, Any]]
             except asyncio.CancelledError:
                 try:
                     await pubsub.unsubscribe(f"{COMMAND_CHANNEL}:{execution_id}")
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _run_pubsub", type(swallowed).__name__)
                 try:
                     await pubsub.aclose()
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _run_pubsub", type(swallowed).__name__)
                 _memory_command_subscribers.get(execution_id, set()).discard(local_q)
                 return
             except Exception as exc:
                 logger.warning("Pub/sub listen error for %s, retrying in %.1fs: %s", execution_id, backoff, exc)
                 try:
                     await pubsub.unsubscribe(f"{COMMAND_CHANNEL}:{execution_id}")
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _run_pubsub", type(swallowed).__name__)
                 try:
                     await pubsub.aclose()
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _run_pubsub", type(swallowed).__name__)
                 await asyncio.sleep(backoff)
                 backoff = min(max_backoff, backoff * 2)
                 continue
@@ -1183,8 +1183,8 @@ async def set_execution_fail_on_healed(execution_id: str, fail_on_healed: bool) 
                 await r.set(key, "1", ex=3600)
             else:
                 await r.delete(key)
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in set_execution_fail_on_healed", type(swallowed).__name__)
 
 
 async def get_execution_fail_on_healed(execution_id: str) -> bool:
@@ -1195,8 +1195,8 @@ async def get_execution_fail_on_healed(execution_id: str) -> bool:
         try:
             val = await r.get(_fail_on_healed_key(execution_id))
             return val == "1"
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in get_execution_fail_on_healed", type(swallowed).__name__)
     return False
 
 
@@ -1216,5 +1216,5 @@ async def cleanup_control(execution_id: str) -> None:
             await r.delete(_input_key(execution_id))
             await r.delete(_cancelled_key(execution_id))
             await r.delete(_fail_on_healed_key(execution_id))
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in cleanup_control", type(swallowed).__name__)

@@ -81,8 +81,8 @@ async def execute_open_link(
         if hasattr(page, "wait_for_load_state"):
             try:
                 await page.wait_for_load_state("networkidle", timeout=2000)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in execute_open_link", type(swallowed).__name__)
         current = getattr(page, "url", url)
         return True, f"Navigated to {current}"
     except Exception as exc:
@@ -104,12 +104,12 @@ async def execute_click(page: Any, target: dict[str, Any]) -> tuple[bool, str]:
                 if hasattr(locator, "scroll_into_view_if_needed"):
                     try:
                         await locator.scroll_into_view_if_needed(timeout=1000)
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in execute_click", type(swallowed).__name__)
                 await locator.click(timeout=5000)
                 return True, f"Clicked control via selector '{selector}'"
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_click", type(swallowed).__name__)
 
     if name:
         try:
@@ -120,12 +120,12 @@ async def execute_click(page: Any, target: dict[str, Any]) -> tuple[bool, str]:
                 if hasattr(locator, "scroll_into_view_if_needed"):
                     try:
                         await locator.scroll_into_view_if_needed(timeout=1000)
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in execute_click", type(swallowed).__name__)
                 await locator.click(timeout=5000)
                 return True, f"Clicked control with text '{name}'"
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_click", type(swallowed).__name__)
 
         if hasattr(page, "get_by_role"):
             try:
@@ -135,8 +135,8 @@ async def execute_click(page: Any, target: dict[str, Any]) -> tuple[bool, str]:
                 if await locator.is_visible(timeout=1000):
                     await locator.click(timeout=5000)
                     return True, f"Clicked button role '{name}'"
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in execute_click", type(swallowed).__name__)
 
     return False, f"Could not find or click target control '{name or selector}'"
 
@@ -163,8 +163,8 @@ async def execute_fill_inputs(page: Any, target: dict[str, Any]) -> tuple[bool, 
                     l = l.first
                 if await l.is_visible(timeout=1000):
                     loc = l
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in execute_fill_inputs", type(swallowed).__name__)
 
         if loc is None and name:
             for s in [f'input[name="{name}"]', f'textarea[name="{name}"]', f'[placeholder*="{name}" i]']:
@@ -175,8 +175,8 @@ async def execute_fill_inputs(page: Any, target: dict[str, Any]) -> tuple[bool, 
                     if await l.is_visible(timeout=500):
                         loc = l
                         break
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in execute_fill_inputs", type(swallowed).__name__)
 
         if loc is not None:
             try:
@@ -204,8 +204,8 @@ async def execute_submit_form(page: Any, target: dict[str, Any]) -> tuple[bool, 
             if await btn.is_visible(timeout=1000):
                 await btn.click(timeout=5000)
                 return True, f"Submitted form via button selector '{submit_selector}'"
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_submit_form", type(swallowed).__name__)
 
     # Generic submit button search within active form or page
     for s in [
@@ -220,8 +220,8 @@ async def execute_submit_form(page: Any, target: dict[str, Any]) -> tuple[bool, 
             if await btn.is_visible(timeout=500):
                 await btn.click(timeout=5000)
                 return True, f"Submitted form via generic button '{s}'"
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_submit_form", type(swallowed).__name__)
 
     return False, "Could not find a submit button to submit the form"
 
@@ -260,8 +260,8 @@ async def execute_authenticate(
                 if hasattr(nl, "evaluate"):
                     await nl.evaluate("el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }")
                 break
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_authenticate", type(swallowed).__name__)
 
     # Identify email/user input
     email_selectors = [
@@ -283,8 +283,8 @@ async def execute_authenticate(
             if hasattr(l, "is_visible") and await l.is_visible(timeout=500):
                 email_loc = l
                 break
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_authenticate", type(swallowed).__name__)
 
     if not email_loc:
         return False, "Could not find email/username input field on the page"
@@ -318,8 +318,8 @@ async def execute_authenticate(
             if hasattr(l, "is_visible") and await l.is_visible(timeout=500):
                 pwd_loc = l
                 break
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_authenticate", type(swallowed).__name__)
 
     if not pwd_loc:
         return False, "Could not locate password field on authentication screen"
@@ -356,8 +356,8 @@ async def execute_authenticate(
                         "el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }"
                     )
                 break
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_authenticate", type(swallowed).__name__)
 
     # Agree to terms checkbox if required
     terms_selectors = [
@@ -376,8 +376,8 @@ async def execute_authenticate(
                 if hasattr(tc, "is_checked") and not await tc.is_checked():
                     await tc.check()
                 break
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_authenticate", type(swallowed).__name__)
 
     # Submit login or registration (explicitly avoiding OAuth buttons)
     submit_success = False
@@ -401,8 +401,8 @@ async def execute_authenticate(
                         await btn.click(timeout=5000)
                         submit_success = True
                         break
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_authenticate", type(swallowed).__name__)
 
     if not submit_success:
         submit_success, msg = await execute_submit_form(page, target)
@@ -411,8 +411,8 @@ async def execute_authenticate(
         try:
             await pwd_loc.press("Enter")
             submit_success = True
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_authenticate", type(swallowed).__name__)
 
     if not submit_success:
         return False, "Failed submitting authentication form"
@@ -422,8 +422,8 @@ async def execute_authenticate(
     try:
         if hasattr(page, "wait_for_load_state"):
             await page.wait_for_load_state("networkidle", timeout=3000)
-    except Exception:
-        pass
+    except Exception as swallowed:
+        logger.debug("Ignored %s in execute_authenticate", type(swallowed).__name__)
 
     # Poll up to 6 seconds for client-side SPA navigation / auth redirect
     if current_url:
@@ -478,8 +478,8 @@ async def execute_dismiss_interruption(
                 await loc.click(timeout=3000)
                 await asyncio.sleep(0.4)
                 return True, f"Dismissed interruption '{title}' via control {selector}"
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_dismiss_interruption", type(swallowed).__name__)
 
     if text:
         try:
@@ -491,8 +491,8 @@ async def execute_dismiss_interruption(
                 await loc.click(timeout=3000)
                 await asyncio.sleep(0.4)
                 return True, f"Dismissed interruption '{title}' via '{text}' button"
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_dismiss_interruption", type(swallowed).__name__)
 
     # 2. Try common close buttons. Only use generic selectors when a concrete
     # dismiss control was identified; otherwise fall through to Escape to avoid
@@ -510,8 +510,8 @@ async def execute_dismiss_interruption(
                 await loc.click(timeout=2000)
                 await asyncio.sleep(0.4)
                 return True, f"Dismissed interruption '{title}' via {cs}"
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_dismiss_interruption", type(swallowed).__name__)
 
     # 3. Try Escape key
     try:
@@ -519,8 +519,8 @@ async def execute_dismiss_interruption(
             await page.keyboard.press("Escape")
             await asyncio.sleep(0.4)
             return True, f"Dismissed interruption '{title}' via Escape key"
-    except Exception:
-        pass
+    except Exception as swallowed:
+        logger.debug("Ignored %s in execute_dismiss_interruption", type(swallowed).__name__)
 
     return False, f"Could not dismiss interruption '{title}'"
 
@@ -545,7 +545,8 @@ async def execute_complete_interruption(
                 else:
                     if hasattr(loc, "fill"):
                         await loc.fill(str(val))
-        except Exception:
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_complete_interruption", type(swallowed).__name__)
             continue
 
     # Click submit or action button
@@ -559,8 +560,8 @@ async def execute_complete_interruption(
                 await loc.click(timeout=3000)
                 await asyncio.sleep(0.5)
                 return True, f"Completed required interaction for '{title}'"
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_complete_interruption", type(swallowed).__name__)
 
     submit_candidates = [
         "button[type='submit']",
@@ -579,7 +580,7 @@ async def execute_complete_interruption(
                 await loc.click(timeout=2000)
                 await asyncio.sleep(0.5)
                 return True, f"Submitted required setup '{title}' via {cs}"
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in execute_complete_interruption", type(swallowed).__name__)
 
     return True, f"Completed input entry for '{title}'"

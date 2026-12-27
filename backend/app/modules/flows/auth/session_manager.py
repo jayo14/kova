@@ -75,8 +75,8 @@ class SessionEstablishResult(tuple):
                         elif instr.arg == 3:
                             return iter((self[0], self[1], self[2]))
                     break
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in __iter__", type(swallowed).__name__)
         return super().__iter__()
 
     @property

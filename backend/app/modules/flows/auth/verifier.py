@@ -165,8 +165,8 @@ async def verify_authenticated(
                     if f_pwd and await f_pwd.is_visible():
                         login_form_visible = True
                         break
-    except Exception:
-        pass
+    except Exception as swallowed:
+        logger.debug("Ignored %s in verify_authenticated", type(swallowed).__name__)
 
     # OTP prompt active
     has_otp_field = False
@@ -180,8 +180,8 @@ async def verify_authenticated(
             otp_el = await page.query_selector("input[name='code']")
         if otp_el and await otp_el.is_visible():
             has_otp_field = True
-    except Exception:
-        pass
+    except Exception as swallowed:
+        logger.debug("Ignored %s in verify_authenticated", type(swallowed).__name__)
 
     has_otp_prompt = has_otp_field or (
         any(re.search(p, body_lower) for p in NEEDS_OTP_PATTERNS)
@@ -254,8 +254,8 @@ async def verify_authenticated(
                         f_err_text = (await f_err.inner_text()).strip()
                         if f_err_text:
                             return False, AuthReasonCode.BAD_CREDENTIALS
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in verify_authenticated", type(swallowed).__name__)
         return False, AuthReasonCode.BAD_CREDENTIALS
 
     # If redirected back to login without explicit error text

@@ -149,8 +149,8 @@ async def get_flow(
     """Get flow by ID."""
     try:
         flow = await _verify_flow_ownership(db, uuid.UUID(flow_id), user.id, min_role="viewer")
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid flow ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid flow ID") from cause
     if flow is None:
         raise HTTPException(status_code=404, detail="Flow not found")
 
@@ -167,8 +167,8 @@ async def update_flow(
     """Update a flow."""
     try:
         flow = await _verify_flow_ownership(db, uuid.UUID(flow_id), user.id, min_role="tester")
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid flow ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid flow ID") from cause
     if flow is None:
         raise HTTPException(status_code=404, detail="Flow not found")
 
@@ -185,8 +185,8 @@ async def delete_flow(
     """Delete a flow."""
     try:
         flow = await _verify_flow_ownership(db, uuid.UUID(flow_id), user.id, min_role="admin")
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid flow ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid flow ID") from cause
     if flow is None:
         raise HTTPException(status_code=404, detail="Flow not found")
 
@@ -204,8 +204,8 @@ async def create_flow_execution(
     """Create and enqueue an execution for a flow."""
     try:
         flow = await _verify_flow_ownership(db, uuid.UUID(flow_id), user.id, min_role="tester")
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid flow ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid flow ID") from cause
     if flow is None:
         raise HTTPException(status_code=404, detail="Flow not found")
 

@@ -108,8 +108,8 @@ class OAuthStrategy:
                         "persona": getattr(capability, "persona", "default"),
                     },
                 )
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in execute", type(swallowed).__name__)
 
         return AuthResult(
             success=False,

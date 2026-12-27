@@ -81,8 +81,8 @@ class TestMaintainer:
         if self.pg_repo and hasattr(self.pg_repo, "get_current_version"):
             try:
                 current_version = await self.pg_repo.get_current_version(flow.project_id)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in evaluate_stale_flow", type(swallowed).__name__)
 
         stale_reason = "; ".join(assessment.changes_detected) if assessment.changes_detected else None
         # Strict rule: NEVER modify flow.success_condition or steps. Only update metadata.

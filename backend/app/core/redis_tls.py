@@ -15,8 +15,8 @@ try:
         found = find_dotenv(usecwd=True)
         if found:
             load_dotenv(found)
-except Exception:
-    pass
+except Exception as swallowed:
+    logger.debug("Ignored %s in module", type(swallowed).__name__)
 
 
 def _mode() -> str:

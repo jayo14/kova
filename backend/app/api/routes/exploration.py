@@ -49,11 +49,11 @@ async def _get_authorized_session(
 ):
     try:
         parsed_id = uuid.UUID(session_id)
-    except ValueError:
+    except ValueError as cause:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Invalid exploration session ID",
-        )
+        ) from cause
 
     repo = ExplorationRepository(db)
     session = await repo.get_by_id(parsed_id)
@@ -174,7 +174,7 @@ async def submit_exploration_credentials(
         updated = await service.submit_credentials(uuid.UUID(session_id), user.id, data)
         return updated
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.post("/{session_id}/create-account", response_model=ExplorationRead)
@@ -262,7 +262,7 @@ async def resume_exploration(
     try:
         return await service.resume_session(uuid.UUID(session_id), user.id)
     except ValueError as exc:
-        raise HTTPException(status_code=409, detail=str(exc))
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.post("/{session_id}/navigate/{action}")
@@ -387,8 +387,8 @@ async def get_screenshot(
     exploration_id = parts[0]
     try:
         session_uuid = uuid.UUID(exploration_id)
-    except ValueError:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Screenshot not found")
+    except ValueError as cause:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Screenshot not found") from cause
 
     # Ownership check via the exploration session
     repo = ExplorationRepository(db)

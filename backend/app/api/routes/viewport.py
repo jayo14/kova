@@ -109,8 +109,8 @@ async def broadcast_state(execution_id: str, state: str, url: str = "", title: s
     """Broadcast state update to connected clients (and Redis for other processes)."""
     try:
         await publish_state(execution_id, state, url, title)
-    except Exception:
-        pass
+    except Exception as swallowed:
+        logger.debug("Ignored %s in broadcast_state", type(swallowed).__name__)
     ws = _viewport_connections.get(execution_id)
     if ws and ws.client_state == WebSocketState.CONNECTED:
         try:
@@ -120,8 +120,8 @@ async def broadcast_state(execution_id: str, state: str, url: str = "", title: s
                 "url": url,
                 "title": title,
             })
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in broadcast_state", type(swallowed).__name__)
 
 
 async def broadcast_control_changed(execution_id: str, control: str):
@@ -133,8 +133,8 @@ async def broadcast_control_changed(execution_id: str, control: str):
                 "type": "control_changed",
                 "control": control,
             })
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in broadcast_control_changed", type(swallowed).__name__)
 
 
 async def _verify_execution_access(execution_id: str, user_id: str, db: AsyncSession | None = None) -> bool:
@@ -379,8 +379,8 @@ async def _pump_states(execution_id: str, websocket: WebSocket) -> None:
         finally:
             try:
                 await agen.aclose()
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _pump_states", type(swallowed).__name__)
 
 
 async def _pump_loop(execution_id: str, websocket: WebSocket, relay: FrameRelay) -> None:
@@ -501,8 +501,8 @@ async def viewport_stream(
             "lease_expires_at": lease_expires,
             "checkpoint": rec.checkpoint,
         })
-    except Exception:
-        pass
+    except Exception as swallowed:
+        logger.debug("Ignored %s in viewport_stream", type(swallowed).__name__)
     await websocket.send_json({"type": "masking_status", "masking": "unknown"})
 
     try:
@@ -643,6 +643,6 @@ async def viewport_stream(
             await pump_task
         except asyncio.CancelledError:
             pass
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in viewport_stream", type(swallowed).__name__)
         _viewport_connections.pop(execution_id, None)

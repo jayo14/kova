@@ -1,6 +1,9 @@
+import logging
 from sqlalchemy import JSON, MetaData, TypeDecorator
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase
+
+logger = logging.getLogger(__name__)
 
 
 class JSONCompat(TypeDecorator):
@@ -49,7 +52,7 @@ def load_all_models() -> None:
 # Automatically populate registry on module load
 try:
     load_all_models()
-except Exception:
+except Exception as swallowed:
     # Allow partial imports during initial bootstrapping if necessary
-    pass
+    logger.debug("Ignored %s in module", type(swallowed).__name__)
 

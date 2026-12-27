@@ -133,10 +133,10 @@ class Settings(BaseSettings):
                     raise ValueError
                 from cryptography.fernet import Fernet
                 Fernet(key.encode("utf-8"))
-            except Exception:
+            except Exception as cause:
                 raise ValueError(
                     "In production, CREDENTIAL_ENCRYPTION_KEY must be a valid 32-byte url-safe base64-encoded Fernet key."
-                )
+                ) from cause
             if self.ALLOW_DEV_AUTH:
                 raise ValueError("ALLOW_DEV_AUTH cannot be enabled in production.")
             if self.DEV_ALLOW_MOCKS:

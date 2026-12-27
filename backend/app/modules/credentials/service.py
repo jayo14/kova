@@ -1,11 +1,14 @@
 """Credential service for business logic."""
 
+import logging
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.credentials.repository import CredentialRepository
 from app.modules.credentials.schemas import CredentialCreate, CredentialUpdate
+
+logger = logging.getLogger(__name__)
 
 
 class CredentialService:
@@ -32,8 +35,8 @@ class CredentialService:
             try:
                 from app.modules.flows.auth.session_manager import SessionManager
                 await SessionManager().wipe(str(cred.project_id), persona=cred.persona)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in update_credential", type(swallowed).__name__)
         return await self.repo.update(
             credential_id=credential_id,
             name=data.name,
@@ -55,6 +58,6 @@ class CredentialService:
             try:
                 from app.modules.flows.auth.session_manager import SessionManager
                 await SessionManager().wipe(str(cred.project_id), persona=cred.persona)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in delete_credential", type(swallowed).__name__)
         return await self.repo.delete(credential_id)

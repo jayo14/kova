@@ -136,11 +136,11 @@ def require_project_role(min_role: Literal["viewer", "tester", "admin"]) -> Call
     ) -> Project:
         try:
             proj_uuid = uuid.UUID(str(project_id))
-        except ValueError:
+        except ValueError as cause:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Invalid project ID",
-            )
+            ) from cause
         return await verify_project_role(db, proj_uuid, user, min_role)
 
     return _dependency

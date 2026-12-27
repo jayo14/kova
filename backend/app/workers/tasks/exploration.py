@@ -68,7 +68,7 @@ async def _run_exploration_async(
     try:
         async with worker_session_factory() as db:
             repo = ExplorationRepository(db)
-            event_repo = ExplorationEventRepository(db)
+            ExplorationEventRepository(db)
     
             session_uuid = uuid.UUID(session_id)
             task_start_time = time.time()
@@ -252,8 +252,8 @@ async def _run_exploration_async(
                         logger.warning("Failed to record event %s: %s", event_type, ex)
                         try:
                             await write_db.rollback()
-                        except Exception:
-                            pass
+                        except Exception as swallowed:
+                            logger.debug("Ignored %s in _emit_write", type(swallowed).__name__)
     
             async def event_emitter(event_type: str, payload: dict):
                 nonlocal event_count
@@ -353,8 +353,8 @@ async def _run_exploration_async(
                             "elapsed_seconds": elapsed,
                             "timestamp": time.time(),
                         })
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in report_heartbeat", type(swallowed).__name__)
 
             control_task = asyncio.create_task(consume_control_commands())
             budget_task = asyncio.create_task(report_budget_progress())
@@ -394,8 +394,8 @@ async def _run_exploration_async(
     
                 try:
                     await asyncio.wait_for(engine.drain_background(), timeout=5.0)
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _run_exploration_async", type(swallowed).__name__)
     
                 await db.flush()
     
@@ -517,8 +517,8 @@ async def _run_exploration_async(
                 try:
                     if engine._browser:
                         await asyncio.shield(engine._browser.close())
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _run_exploration_async", type(swallowed).__name__)
                 try:
                     async with worker_session_factory() as fail_db:
                         fail_repo = ExplorationRepository(fail_db)
@@ -569,8 +569,8 @@ async def _run_exploration_async(
                 try:
                     if engine._browser:
                         await asyncio.shield(engine._browser.close())
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _run_exploration_async", type(swallowed).__name__)
                 try:
                     async with worker_session_factory() as fail_db:
                         fail_repo = ExplorationRepository(fail_db)
@@ -606,14 +606,14 @@ async def _run_exploration_async(
                 try:
                     if engine._browser and getattr(engine._browser, "is_started", False):
                         await engine._browser.close()
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _run_exploration_async", type(swallowed).__name__)
     finally:
         try:
             await close_control_redis()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _run_exploration_async", type(swallowed).__name__)
         try:
             await worker_engine.dispose()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _run_exploration_async", type(swallowed).__name__)

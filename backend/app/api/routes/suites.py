@@ -27,8 +27,8 @@ suite_runs_router = APIRouter(prefix="/suite-runs", tags=["suites"])
 def _uuid(value: str, label: str) -> uuid.UUID:
     try:
         return uuid.UUID(value)
-    except ValueError:
-        raise HTTPException(status_code=422, detail=f"Invalid {label}")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail=f"Invalid {label}") from cause
 
 
 async def _get_suite(
@@ -65,7 +65,7 @@ async def create_suite(
     try:
         return await service.create_suite(data, user_id=user.id)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @suites_router.get("/", response_model=list[SuiteRead])
@@ -103,7 +103,7 @@ async def update_suite(
     try:
         return await service.update_suite(suite, data, user_id=user.id)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @suites_router.delete("/{suite_id}", status_code=204)
@@ -130,7 +130,7 @@ async def run_suite(
     try:
         run = await service.run_suite(suite, data, user_id=user.id)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return await service.get_run_with_items(run)
 
 

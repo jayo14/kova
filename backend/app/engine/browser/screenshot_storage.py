@@ -134,7 +134,7 @@ class ScreenshotStorage:
                 "step_id": step_id,
             }
         except Exception as e:
-            raise RuntimeError(f"S3 upload failed: {e}")
+            raise RuntimeError(f"S3 upload failed: {e}") from e
 
     async def save_async(
         self,

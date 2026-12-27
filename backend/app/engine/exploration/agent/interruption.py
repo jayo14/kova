@@ -109,7 +109,7 @@ class InterruptionEvaluator:
         desc = str(dialog.get("description") or "").strip()
         combined_text = f"{title}\n{desc}\n{text}".lower()
 
-        role = str(dialog.get("role") or "").lower()
+        str(dialog.get("role") or "").lower()
         is_modal = bool(dialog.get("is_modal", True) or dialog.get("aria_modal", False))
         is_obstructing = bool(dialog.get("is_obstructing", True))
         buttons: list[dict[str, Any]] = dialog.get("buttons") or []
@@ -120,7 +120,7 @@ class InterruptionEvaluator:
         can_dismiss = bool(dismiss_btn or dialog.get("can_dismiss", False))
 
         # Check required fields
-        required_inputs = [inp for inp in inputs if inp.get("required") or inp.get("state", {}).get("required")]
+        [inp for inp in inputs if inp.get("required") or inp.get("state", {}).get("required")]
 
         # 1. Evaluate Install App / PWA Prompts (e.g. Log2Def PWA prompt)
         if any(re.search(pat, combined_text, re.I) for pat in INSTALL_PATTERNS):

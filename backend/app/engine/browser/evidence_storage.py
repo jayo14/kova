@@ -128,7 +128,7 @@ class EvidenceStorage:
                 "step_id": step_id,
             }
         except Exception as e:
-            raise RuntimeError(f"S3 evidence upload failed: {e}")
+            raise RuntimeError(f"S3 evidence upload failed: {e}") from e
 
     async def upload_async(
         self,

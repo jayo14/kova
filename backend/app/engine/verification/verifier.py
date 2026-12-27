@@ -942,8 +942,8 @@ class Verifier:
                         prop_val = await prop_val
                     if prop_val is not None:
                         actual_val = prop_val
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _check_element_attribute", type(swallowed).__name__)
             passed = (actual_val or "") == expected_value
             return VerificationCheck(
                 type="element_attribute",
@@ -1020,8 +1020,8 @@ class Verifier:
                                 actual=current_url,
                                 message="In-page state transition or modal rendered successfully",
                             )
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _check_url_changed_to", type(swallowed).__name__)
                 return VerificationCheck(
                     type="url_changed_to",
                     passed=False,
@@ -1846,13 +1846,15 @@ class Verifier:
         for target_val, kwargs in candidates:
             try:
                 return await self.resolver.resolve(target_val, **kwargs)
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _resolve_target", type(swallowed).__name__)
                 continue
 
         for target_val, kwargs in candidates:
             try:
                 return await self.resolver.resolve_first_visible(target_val, **kwargs)
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _resolve_target", type(swallowed).__name__)
                 continue
 
         if target.get("css"):

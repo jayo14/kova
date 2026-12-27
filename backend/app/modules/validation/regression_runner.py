@@ -1,6 +1,7 @@
 """Regression validation runner comparing executions against baselines."""
 from __future__ import annotations
 
+import logging
 import asyncio
 import time
 import uuid
@@ -21,6 +22,8 @@ from app.modules.validation.schemas import (
     ValidationRequest,
 )
 from app.modules.validation.success_criteria import REGRESSION_CRITERIA, SuccessCriteria
+
+logger = logging.getLogger(__name__)
 
 
 class RegressionRunner:
@@ -55,8 +58,8 @@ class RegressionRunner:
             )
             self.db.add(report_model)
             await self.db.commit()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _persist_report", type(swallowed).__name__)
 
     async def run(
         self,

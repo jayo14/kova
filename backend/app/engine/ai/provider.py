@@ -312,23 +312,23 @@ def _parse_structured(content: str, schema: type[T]) -> T:
         try:
             data = json.loads(cand)
             return schema.model_validate(data)
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _parse_structured", type(swallowed).__name__)
 
     # 3. Try direct parse
     try:
         data = json.loads(text)
         return schema.model_validate(data)
-    except Exception:
-        pass
+    except Exception as swallowed:
+        logger.debug("Ignored %s in _parse_structured", type(swallowed).__name__)
 
     # 4. Try balanced JSON object/array candidates
     for balanced in _iter_balanced_json(text):
         try:
             data = json.loads(balanced)
             return schema.model_validate(data)
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _parse_structured", type(swallowed).__name__)
 
     raise AIProviderError(
         "AI returned invalid JSON that could not be parsed or validated",
@@ -389,8 +389,8 @@ async def _repair_retry(
             if not content.strip():
                 content = message.get("reasoning") or message.get("thought") or ""
             return _parse_structured(content, schema)
-    except Exception:
-        pass
+    except Exception as swallowed:
+        logger.debug("Ignored %s in _repair_retry", type(swallowed).__name__)
     return None
 
 
@@ -1038,7 +1038,7 @@ def get_circuit_breaker_snapshot() -> dict[str, dict[str, Any]]:
     """Return current model health snapshot for observability."""
     # This is async; provide a sync wrapper for logging
     try:
-        loop = asyncio.get_running_loop()
+        asyncio.get_running_loop()
         # We're in an async context — return empty, callers should use async version
         return {}
     except RuntimeError:

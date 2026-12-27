@@ -128,8 +128,8 @@ class TargetResolver:
                         try:
                             if await nth_loc.is_visible():
                                 visible_matches.append(nth_loc)
-                        except Exception:
-                            pass
+                        except Exception as swallowed:
+                            logger.debug("Ignored %s in resolve", type(swallowed).__name__)
                     if len(visible_matches) == 1:
                         self.last_resolution_strategy = strat_name.value
                         logger.debug(
@@ -145,7 +145,8 @@ class TargetResolver:
                     raise AmbiguousTargetError(target, count, selectors)
             except (AmbiguousTargetError):
                 raise
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in resolve", type(swallowed).__name__)
                 continue
 
         # Multi-strategy resilient self-healing pass before failing
@@ -185,8 +186,8 @@ class TargetResolver:
                 try:
                     if await nth_loc.is_visible():
                         visible_matches.append(nth_loc)
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _resolve_with_strategy", type(swallowed).__name__)
             if len(visible_matches) == 1:
                 return visible_matches[0]
 
@@ -228,7 +229,8 @@ class TargetResolver:
                                 strat_name.value,
                             )
                             return nth_loc
-                except Exception:
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in resolve_first_visible", type(swallowed).__name__)
                     continue
             raise
 
@@ -348,11 +350,12 @@ class TargetResolver:
                             try:
                                 if await nth.is_visible() and await nth.is_enabled():
                                     visible_enabled.append(nth)
-                            except Exception:
-                                pass
+                            except Exception as swallowed:
+                                logger.debug("Ignored %s in _resolve_resilient_fallback", type(swallowed).__name__)
                         if len(visible_enabled) == 1:
                             return visible_enabled[0]
-                except Exception:
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _resolve_resilient_fallback", type(swallowed).__name__)
                     continue
 
         return None
@@ -495,8 +498,8 @@ class TargetResolver:
                 await self.page.evaluate(
                     "() => { const el = document.getElementById('kova-som-container'); if (el) el.remove(); }"
                 )
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in resolve_visual", type(swallowed).__name__)
 
         if not screenshot_bytes:
             return None

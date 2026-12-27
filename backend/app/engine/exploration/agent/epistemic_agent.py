@@ -489,7 +489,7 @@ class EpistemicExplorationAgent:
                 if eval_res.status == OperationOutcomeStatus.TRANSIENTLY_BLOCKED:
                     await self._emit_progress(eval_res.event_description, status="active")
                     # Adaptively wait for pending dependency to resolve
-                    settle_data = await TemporalEvaluator.adaptively_wait_for_settlement(
+                    await TemporalEvaluator.adaptively_wait_for_settlement(
                         self.page,
                         pending_checker=lambda: self.engine._browser.get_slowest_pending_host() if getattr(self.engine, "_browser", None) else None,
                         max_wait_s=eval_res.suggested_wait_s,
@@ -530,8 +530,8 @@ class EpistemicExplorationAgent:
                         }""")
                         if storage_auth:
                             is_now_auth = True
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in run", type(swallowed).__name__)
 
                 target_dict = proposal.target or {}
                 if target_dict.get("is_signup") and not self.understanding.registration_submitted:

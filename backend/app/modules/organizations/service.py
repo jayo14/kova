@@ -84,8 +84,8 @@ class OrganizationService:
                 val = await client.get(key)
                 await client.aclose()
                 return int(val) if val else 0
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in get_active_concurrent_count", type(swallowed).__name__)
         return _memory_concurrent_counts.get(str(org_id), 0)
 
     async def acquire_execution_slot(
@@ -118,8 +118,8 @@ class OrganizationService:
                     _redis_unavailable_until = time.time() + 60.0
                     try:
                         await client.aclose()
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in acquire_execution_slot", type(swallowed).__name__)
 
             # Without Redis, count in this process only.
             current = _memory_concurrent_counts.get(str(org_id), 0)
@@ -146,8 +146,8 @@ class OrganizationService:
                 _redis_unavailable_until = time.time() + 60.0
                 try:
                     await client.aclose()
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in release_execution_slot", type(swallowed).__name__)
 
         current = _memory_concurrent_counts.get(str(org_id), 0)
         _memory_concurrent_counts[str(org_id)] = max(0, current - 1)

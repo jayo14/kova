@@ -388,8 +388,8 @@ async def _run_execution_async(task, execution_id: str):
                     )
                     if "targetclosed" in type(e).__name__.lower() or "crash" in str(e).lower() or "browser" in type(e).__name__.lower():
                         record_browser_crash(str(org_id or "default"))
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _run_execution_async", type(swallowed).__name__)
     
                 # Persist unexpected worker failures distinctly from application assertions using a clean session.
                 try:
@@ -425,9 +425,9 @@ async def _run_execution_async(task, execution_id: str):
     finally:
         try:
             await close_control_redis()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _run_execution_async", type(swallowed).__name__)
         try:
             await worker_engine.dispose()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _run_execution_async", type(swallowed).__name__)

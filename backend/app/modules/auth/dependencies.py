@@ -108,17 +108,17 @@ async def get_current_user(
             issuer=issuer,
             options=decode_options,
         )
-    except jwt.ExpiredSignatureError:
+    except jwt.ExpiredSignatureError as cause:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token has expired",
-        )
+        ) from cause
     except (jwt.InvalidTokenError, jwt.PyJWTError) as e:
         logger.warning("JWT verification failed: %s", e)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token",
-        )
+        ) from e
 
     # Password-reset (and any other special-purpose) tokens are not sessions.
     if payload.get("type") is not None:
@@ -136,11 +136,11 @@ async def get_current_user(
 
     try:
         user_id = uuid.UUID(sub)
-    except ValueError:
+    except ValueError as cause:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid user ID in token",
-        )
+        ) from cause
 
     email = payload.get("email", "")
     user_meta = payload.get("user_metadata") or {}

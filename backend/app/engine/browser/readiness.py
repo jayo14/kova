@@ -18,6 +18,7 @@ discovery results are reproducible and testable.
 
 from __future__ import annotations
 
+import logging
 import asyncio
 import hashlib
 import re
@@ -32,6 +33,8 @@ from app.engine.browser.platform_wake import (
     classify_target_document,
     detect_platform_wake,
 )
+
+logger = logging.getLogger(__name__)
 
 __all__ = [
     "RETRYABLE_STATES",
@@ -1001,8 +1004,8 @@ class ReadinessWaiter:
         if remaining > 0:
             try:
                 await page.wait_for_load_state("domcontentloaded", timeout=int(remaining * 1000))
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in wait_for_settle", type(swallowed).__name__)
 
         # 2. First Contentful Paint
         remaining = deadline - _time.monotonic()
@@ -1025,8 +1028,8 @@ class ReadinessWaiter:
                 if fcp is not None:
                     settle_info["fcp_seen"] = True
                     settle_info["fcp_ms"] = fcp
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in wait_for_settle", type(swallowed).__name__)
 
         # 3. DOM mutation quiet period: wait until the DOM stops mutating
         # Primary mechanism: cadence-based periodic mutation filter (timers, carousels, tickers, spinners).
@@ -1099,8 +1102,8 @@ class ReadinessWaiter:
                     [int(quiet_ms), int(min(remaining, 3.0) * 1000)],
                 )
                 settle_info["dom_quiet"] = True
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in wait_for_settle", type(swallowed).__name__)
 
         # 4. Skeleton / spinner detection: wait for loading indicators to vanish, bounded
         remaining = deadline - _time.monotonic()
@@ -1127,8 +1130,8 @@ class ReadinessWaiter:
                     }""",
                     timeout=int(min(remaining, 5.0) * 1000),
                 )
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in wait_for_settle", type(swallowed).__name__)
 
         if pending_checker:
             try:
@@ -1138,7 +1141,7 @@ class ReadinessWaiter:
                 if isinstance(pending_res, (list, tuple)) and len(pending_res) >= 2:
                     settle_info["pending_host"] = pending_res[0]
                     settle_info["pending_age_s"] = pending_res[1]
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in wait_for_settle", type(swallowed).__name__)
 
         return settle_info

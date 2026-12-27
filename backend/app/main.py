@@ -49,8 +49,8 @@ def _sentry_before_send(event: dict, hint: dict) -> dict | None:
         )
         if frames and len(frames) == 1 and frames[0].get("filename") == "<string>":
             return None
-    except Exception:
-        pass
+    except Exception as swallowed:
+        logger.debug("Ignored %s in _sentry_before_send", type(swallowed).__name__)
     return event
 
 
@@ -393,7 +393,6 @@ async def readiness():
     worker_info = await get_queued_status_payload()
     worker_status_val = worker_info["status"]
     worker_count = worker_info["worker_count"] or 0
-    worker_alive = worker_info["worker_alive"] is True
 
     is_healthy = pg_ok and redis_ok and worker_status_val == WorkerStatus.WORKER_ALIVE.value
     overall_status = "ok" if is_healthy else "degraded"

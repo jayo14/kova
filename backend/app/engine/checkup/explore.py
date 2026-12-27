@@ -10,9 +10,12 @@ Looking around never writes anything. While Kova tries a button, every request
 that is not a read is blocked, so a stranger's app cannot be changed by it.
 """
 
+import logging
 import re
 from dataclasses import dataclass, field
 from urllib.parse import urldefrag, urljoin, urlparse
+
+logger = logging.getLogger(__name__)
 
 # What each goal smells like: words a person would click on hoping to get there.
 SCENT: dict[str, dict[str, int]] = {
@@ -137,8 +140,8 @@ async def clear_the_way(page) -> None:
             if not await page.evaluate(_DISMISS):
                 return
             await page.wait_for_timeout(200)
-    except Exception:
-        pass  # A page that navigated while being tidied has nothing left to close.
+    except Exception as swallowed:
+        logger.debug("Ignored %s in clear_the_way", type(swallowed).__name__)  # A page that navigated while being tidied has nothing left to close.
 
 
 async def press(page, label: str) -> bool:

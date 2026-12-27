@@ -56,7 +56,7 @@ class EventService:
 
     async def get_event_count(self, execution_id: uuid.UUID) -> int:
         """Get total number of events for an execution."""
-        events = await self.event_repo.list_by_execution(
+        await self.event_repo.list_by_execution(
             execution_id, skip=0, limit=1
         )
         # Use the repo's list which returns all, but we just need count

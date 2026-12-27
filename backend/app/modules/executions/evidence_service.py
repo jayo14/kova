@@ -107,7 +107,7 @@ class EvidenceService:
         Uploads to storage, persists evidence record, emits event.
         Returns evidence dict or None on failure.
         """
-        evidence_id = uuid.uuid4()
+        uuid.uuid4()
         eff_purpose = purpose or (extra_data or {}).get("purpose") or (extra_data or {}).get("checkpoint")
         eff_step_id = step_id or (extra_data or {}).get("step_id")
         if not eff_purpose and not eff_step_id:
@@ -489,8 +489,8 @@ class EvidenceService:
                 for eid in evs:
                     try:
                         evidence_ids.append(uuid.UUID(str(eid)))
-                    except Exception:
-                        pass
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in get_for_validation", type(swallowed).__name__)
 
         stmt_run = sa.select(ValidationRun).where(ValidationRun.id == validation_id)
         res_run = await self.db.execute(stmt_run)
@@ -499,8 +499,8 @@ class EvidenceService:
             for xid in vrun.execution_ids:
                 try:
                     execution_ids.append(uuid.UUID(str(xid)))
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in get_for_validation", type(swallowed).__name__)
 
         conditions = []
         if evidence_ids:

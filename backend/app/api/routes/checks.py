@@ -125,7 +125,7 @@ async def start(
     try:
         url = service.normalise_url(data.url)
     except service.CheckError as error:
-        raise _fail(error)
+        raise _fail(error) from error
 
     await _limit(
         f"checks_{_client(request)}", settings.CHECKS_PER_IP_PER_HOUR, HOUR,
@@ -141,7 +141,7 @@ async def start(
     try:
         app = await service.find_or_create_app(db, user, url)
     except service.CheckError as error:
-        raise _fail(error)
+        raise _fail(error) from error
     checkup = await service.start_checkup(db, app, trigger="first")
     await db.commit()
     return {"checkup_id": str(checkup.id), "app_id": str(app.project_id), "access_token": token}

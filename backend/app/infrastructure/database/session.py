@@ -129,20 +129,20 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
     except asyncio.CancelledError:
         try:
             await asyncio.shield(session.rollback())
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in get_db", type(swallowed).__name__)
         raise
     except Exception:
         try:
             await asyncio.shield(session.rollback())
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in get_db", type(swallowed).__name__)
         raise
     finally:
         try:
             await session.close()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in get_db", type(swallowed).__name__)
 
 
 async def get_session(db: AsyncSession = Depends(get_db)) -> AsyncSession:

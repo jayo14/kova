@@ -271,16 +271,16 @@ async def confirm_reset_password(
     try:
         secret = _get_jwt_secret()
         payload = jwt.decode(req.token, secret, algorithms=["HS256"])
-    except jwt.ExpiredSignatureError:
+    except jwt.ExpiredSignatureError as cause:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Reset token has expired",
-        )
-    except Exception:
+        ) from cause
+    except Exception as cause:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid reset token",
-        )
+        ) from cause
 
     if payload.get("type") != "reset":
         raise HTTPException(
@@ -323,13 +323,13 @@ async def confirm_reset_password(
 
     try:
         user_id = uuid.UUID(sub)
-    except ValueError:
+    except ValueError as cause:
         if redis_client:
             await redis_client.aclose()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid user ID in token",
-        )
+        ) from cause
 
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()

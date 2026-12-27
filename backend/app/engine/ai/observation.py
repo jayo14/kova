@@ -13,7 +13,7 @@ def rank_interactive_elements(
 ) -> list[dict[str, Any]]:
     """Rank interactive elements by importance, state, dialog context, and visibility."""
     scored: list[tuple[float, dict[str, Any]]] = []
-    has_active_dialog = bool(dialogs)
+    bool(dialogs)
 
     dialog_boxes = [
         d.get("bounding_box") for d in (dialogs or []) if isinstance(d, dict) and d.get("bounding_box")

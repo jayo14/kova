@@ -275,7 +275,6 @@ class AgentExecutor:
             "reasoning": plan.reasoning[:300],
         })
 
-        recovery_budget = MAX_RECOVERIES
         self.recent_failure_detail = ""
         recovery_used = 0
         start_time = time.monotonic()
@@ -340,8 +339,8 @@ class AgentExecutor:
                 try:
                     usage = self.reasoner.provider.get_usage()
                     self._tokens = int(usage.get("total_tokens", 0) or 0)
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in run", type(swallowed).__name__)
             if self._cost_capped or self._model_calls > MAX_MODEL_CALLS_PER_RUN or self._tokens > MAX_TOKENS_PER_RUN:
                 self._cost_capped = True
                 return AgentOutcome(
@@ -451,8 +450,8 @@ class AgentExecutor:
                     focus_selector = "form input:not([type='hidden'])"
                 try:
                     await browser.page.focus(focus_selector)
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in run", type(swallowed).__name__)
 
             # Destructive action allowlist check
             if proposal.action in {"click", "submit", "upload"}:
@@ -642,8 +641,8 @@ class AgentExecutor:
                     resolve();
                 }, maxWaitMs);
             })""", [200, 1500])
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _execute_proposal", type(swallowed).__name__)
         self._last_settle_time = time.perf_counter() - t_settle_start
         self._last_screenshot_time = 0.0
 
@@ -698,8 +697,8 @@ class AgentExecutor:
             )
             if isinstance(error_data, dict) and error_data.get("text"):
                 return True, error_data["text"], error_data.get("type")
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _inspect_post_action_evidence", type(swallowed).__name__)
         return False, "", None
 
     def _set_recent_failure(self, detail: str) -> None:

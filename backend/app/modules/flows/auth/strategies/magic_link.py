@@ -126,8 +126,8 @@ class MagicLinkStrategy:
             await browser.navigate(magic_link)
             try:
                 await page.wait_for_load_state("domcontentloaded", timeout=5000)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in execute", type(swallowed).__name__)
             await asyncio.sleep(0.5)
 
             # 6. Run verify_authenticated

@@ -42,8 +42,8 @@ class PageObserver:
             try:
                 try:
                     await self.page.wait_for_load_state("domcontentloaded", timeout=2000)
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in observe", type(swallowed).__name__)
 
                 url = self.page.url
                 title = await self.page.title()
@@ -628,8 +628,8 @@ class PageObserver:
             for f in getattr(self.page, "frames", []):
                 if f != self.page.main_frame:
                     frames.append(f)
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _get_frames", type(swallowed).__name__)
         return frames
 
     async def _observe_shadow_dom(self) -> list[dict]:
@@ -678,11 +678,14 @@ class PageObserver:
                                     "in_shadow_dom": True,
                                 }
                                 results.append(await self._enrich_element(entry, el))
-                            except Exception:
+                            except Exception as swallowed:
+                                logger.debug("Ignored %s in _observe_shadow_dom", type(swallowed).__name__)
                                 continue
-                    except Exception:
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _observe_shadow_dom", type(swallowed).__name__)
                         continue
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _observe_shadow_dom", type(swallowed).__name__)
                 continue
         return results
 
@@ -696,8 +699,8 @@ class PageObserver:
                     "width": round(box["width"], 1),
                     "height": round(box["height"], 1),
                 }
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _get_bbox", type(swallowed).__name__)
         return None
 
     async def _observe_buttons(self) -> list[dict]:
@@ -731,8 +734,8 @@ class PageObserver:
                         disabled = False
                         try:
                             disabled = await btn.is_disabled()
-                        except Exception:
-                            pass
+                        except Exception as swallowed:
+                            logger.debug("Ignored %s in _observe_buttons", type(swallowed).__name__)
                         results.append(await self._enrich_element({
                             "type": "button",
                             "name": name or label or selector,
@@ -745,9 +748,11 @@ class PageObserver:
                             "frame": frame_id,
                             "is_subframe": is_subframe,
                         }, btn))
-                    except Exception:
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _observe_buttons", type(swallowed).__name__)
                         continue
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _observe_buttons", type(swallowed).__name__)
                 continue
         return results
 
@@ -782,9 +787,11 @@ class PageObserver:
                             "is_subframe": is_subframe,
                         }
                         results.append(await self._enrich_element(entry, link))
-                    except Exception:
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _observe_links", type(swallowed).__name__)
                         continue
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _observe_links", type(swallowed).__name__)
                 continue
         return results
 
@@ -838,18 +845,18 @@ class PageObserver:
                         disabled = False
                         try:
                             disabled = await inp.is_disabled()
-                        except Exception:
-                            pass
+                        except Exception as swallowed:
+                            logger.debug("Ignored %s in _observe_inputs", type(swallowed).__name__)
                         required = False
                         try:
                             required = bool(await inp.get_attribute("required") is not None)
-                        except Exception:
-                            pass
+                        except Exception as swallowed:
+                            logger.debug("Ignored %s in _observe_inputs", type(swallowed).__name__)
                         val_msg = ""
                         try:
                             val_msg = await inp.evaluate("el => el.validationMessage || ''")
-                        except Exception:
-                            pass
+                        except Exception as swallowed:
+                            logger.debug("Ignored %s in _observe_inputs", type(swallowed).__name__)
                         entry["state"] = {
                             "visible": True,
                             "disabled": disabled,
@@ -858,9 +865,11 @@ class PageObserver:
                             "validation_message": val_msg,
                         }
                         results.append(await self._enrich_element(entry, inp))
-                    except Exception:
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _observe_inputs", type(swallowed).__name__)
                         continue
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _observe_inputs", type(swallowed).__name__)
                 continue
         return results
 
@@ -885,7 +894,8 @@ class PageObserver:
                     "selector": selector,
                 }
                 results.append(await self._enrich_element(entry, ta))
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _observe_textareas", type(swallowed).__name__)
                 continue
         return results
 
@@ -917,7 +927,8 @@ class PageObserver:
                     "selector": selector,
                 }
                 results.append(await self._enrich_element(entry, sel))
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _observe_selects", type(swallowed).__name__)
                 continue
         return results
 
@@ -946,7 +957,8 @@ class PageObserver:
                     "fields": field_names,
                     "selector": selector,
                 })
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _observe_forms", type(swallowed).__name__)
                 continue
         return results
 
@@ -957,8 +969,8 @@ class PageObserver:
             if body:
                 text = await body.inner_text()
                 return text[:5000]
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _observe_visible_text", type(swallowed).__name__)
         return ""
 
     async def _get_element_name(self, element) -> str:
@@ -977,24 +989,24 @@ class PageObserver:
             aria_label = await element.get_attribute("aria-label")
             if aria_label and aria_label.strip():
                 return aria_label.strip()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _infer_element_name", type(swallowed).__name__)
 
         # 2. title attribute
         try:
             title = await element.get_attribute("title")
             if title and title.strip():
                 return title.strip()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _infer_element_name", type(swallowed).__name__)
 
         # 3. placeholder (inputs/textareas)
         try:
             placeholder = await element.get_attribute("placeholder")
             if placeholder and placeholder.strip():
                 return placeholder.strip()
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _infer_element_name", type(swallowed).__name__)
 
         # 4. aria-labelledby → referenced element text
         try:
@@ -1006,8 +1018,8 @@ class PageObserver:
                         txt = (await ref.inner_text()).strip()
                         if txt:
                             return txt[:100]
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _infer_element_name", type(swallowed).__name__)
 
         # 5. icon alt text / inner img/svg within buttons
         try:
@@ -1022,32 +1034,32 @@ class PageObserver:
             )
             if icon_text:
                 return icon_text
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _infer_element_name", type(swallowed).__name__)
 
         # 6. inner text
         try:
             text = (await element.inner_text()).strip()
             if text:
                 return text[:100]
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _infer_element_name", type(swallowed).__name__)
 
         # 7. name attribute
         try:
             name = await element.get_attribute("name")
             if name:
                 return name
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _infer_element_name", type(swallowed).__name__)
 
         # 8. id
         try:
             element_id = await element.get_attribute("id")
             if element_id:
                 return element_id
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _infer_element_name", type(swallowed).__name__)
 
         return ""
 
@@ -1069,16 +1081,16 @@ class PageObserver:
             )
             if attrs:
                 entry["aria"] = attrs
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _enrich_element", type(swallowed).__name__)
 
         # onclick handler present
         try:
             onclick = await element.get_attribute("onclick")
             if onclick:
                 entry["onclick"] = onclick
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _enrich_element", type(swallowed).__name__)
 
         # cursor:pointer style (computed)
         try:
@@ -1087,16 +1099,16 @@ class PageObserver:
             )
             if cursor and "pointer" in cursor:
                 entry["cursor_pointer"] = True
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _enrich_element", type(swallowed).__name__)
 
         # contenteditable
         try:
             ce = await element.get_attribute("contenteditable")
             if ce is not None:
                 entry["contenteditable"] = ce
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _enrich_element", type(swallowed).__name__)
 
         return entry
 
@@ -1204,8 +1216,8 @@ class PageObserver:
             if text and 2 <= len(text) <= 40 and "\n" not in text:
                 clean_text = text.replace("'", "\\'")
                 return f"{tag}:has-text('{clean_text}')"
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in _build_selector", type(swallowed).__name__)
 
         classes = await element.get_attribute("class")
         if classes:
@@ -1238,7 +1250,8 @@ class PageObserver:
                         txt = (await h.inner_text()).strip()
                         if txt:
                             results.append(txt[:100])
-                except Exception:
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _observe_headings", type(swallowed).__name__)
                     continue
             return results[:6]
         except Exception:
@@ -1274,7 +1287,8 @@ class PageObserver:
                                             "role": await b.get_attribute("role") or "button",
                                             "selector": await self._build_selector(b) if hasattr(self, "_build_selector") else None,
                                         })
-                                except Exception:
+                                except Exception as swallowed:
+                                    logger.debug("Ignored %s in _observe_dialogs", type(swallowed).__name__)
                                     continue
                             dismiss_keywords = ["close", "dismiss", "cancel", "got it", "not now", "maybe later", "skip", "later", "no thanks", "✕", "×"]
                             can_dismiss = any(
@@ -1293,9 +1307,11 @@ class PageObserver:
                                 "buttons": buttons,
                                 "can_dismiss": can_dismiss,
                             })
-                    except Exception:
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _observe_dialogs", type(swallowed).__name__)
                         continue
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _observe_dialogs", type(swallowed).__name__)
                 continue
         return results[:5]
 
@@ -1314,9 +1330,11 @@ class PageObserver:
                             txt = (await a.inner_text()).strip()
                             if txt and txt[:150] not in results:
                                 results.append(txt[:150])
-                    except Exception:
+                    except Exception as swallowed:
+                        logger.debug("Ignored %s in _observe_alerts", type(swallowed).__name__)
                         continue
-            except Exception:
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _observe_alerts", type(swallowed).__name__)
                 continue
         return results[:8]
 

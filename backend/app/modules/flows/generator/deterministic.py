@@ -286,7 +286,6 @@ class DeterministicFlowGenerator:
 
         # Perform interactive actions
         # Every selector in generated internal representation MUST come from Action.selector
-        executed_any_action = False
         for act in target_actions:
             if not act.selector or not act.selector.strip():
                 # Anti-pattern check: if selector is missing, do NOT guess!
@@ -320,7 +319,6 @@ class DeterministicFlowGenerator:
                     description=f"Evidence after {act.name}",
                 )
             )
-            executed_any_action = True
 
         # State outcome assertions
         produces_assertions: list[StateAssertion] = []

@@ -320,8 +320,8 @@ class BrowserSession:
             await self._setup_page_cdp_blocking(page)
             try:
                 await page.wait_for_load_state("domcontentloaded", timeout=5000)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _on_new_page", type(swallowed).__name__)
             self._page = page
             logger.info("New page opened: %s", page.url)
         except Exception as e:
@@ -342,8 +342,8 @@ class BrowserSession:
                 self._page = newest
                 logger.info("Followed new page: %s", newest.url)
                 return True
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in follow_new_page", type(swallowed).__name__)
         return False
 
     def get_pending_requests(self) -> list[dict[str, Any]]:
@@ -569,8 +569,8 @@ class BrowserSession:
                     "method": getattr(req, "method", "GET"),
                     "start_time": time.perf_counter(),
                 }
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in _on_request", type(swallowed).__name__)
 
         def _on_request_finished(req):
             self.in_flight_requests.pop(req, None)
@@ -662,8 +662,8 @@ class BrowserSession:
                 try:
                     if self._cdp_session:
                         await self._cdp_session.send("Page.screencastFrameAck", {"sessionId": session_id})
-                except Exception:
-                    pass
+                except Exception as swallowed:
+                    logger.debug("Ignored %s in _on_screencast_frame", type(swallowed).__name__)
                 data_b64 = params.get("data")
                 if data_b64 and on_frame:
                     try:
@@ -698,8 +698,8 @@ class BrowserSession:
             try:
                 await self._cdp_session.send("Page.stopScreencast")
                 await self._cdp_session.detach()
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in close", type(swallowed).__name__)
             self._cdp_session = None
 
         if self._page and hasattr(self._page, "video") and self._page.video:
@@ -929,8 +929,8 @@ class BrowserSession:
         if final_url and not _is_safe_url(final_url):
             try:
                 await self.page.goto("about:blank", wait_until="commit", timeout=5000)
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in navigate", type(swallowed).__name__)
             raise ValueError("Blocked post-redirect navigation to unsafe URL")
         logger.debug("Navigated to %s (phases=%s)", final_url or url, list(phases.keys()))
         return phases
@@ -971,8 +971,8 @@ class BrowserSession:
             logger.debug("Clicked %s via %s", target, resolver.last_resolution_strategy)
             await self.follow_new_page()
             return
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in click", type(swallowed).__name__)
         # Visual fallback: propose coordinates by screenshot+VLM, hit-test validate.
         if objective:
             try:
@@ -983,8 +983,8 @@ class BrowserSession:
                     logger.debug("Clicked visual target at (%d, %d) for %s", x, y, objective[:60])
                     await self.follow_new_page()
                     return
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in click", type(swallowed).__name__)
         # Last resort: raw CSS click.
         try:
             await self.page.click(target)
@@ -1127,8 +1127,8 @@ class BrowserSession:
                 )
                 if state_signature == getattr(self, "_cached_state_signature", None):
                     return self._cached_observation
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in observe", type(swallowed).__name__)
 
         observer = PageObserver(self.page)
         observation = await observer.observe()
@@ -1138,8 +1138,8 @@ class BrowserSession:
             )
             self._cached_state_signature = state_signature
             self._cached_observation = observation
-        except Exception:
-            pass
+        except Exception as swallowed:
+            logger.debug("Ignored %s in observe", type(swallowed).__name__)
         return observation
 
     # --- Structured action execution ---

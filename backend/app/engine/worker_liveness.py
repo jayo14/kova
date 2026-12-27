@@ -69,8 +69,8 @@ async def get_live_workers() -> list[dict[str, Any]] | None:
         if _redis_client is not None:
             try:
                 await _redis_client.aclose()
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in get_live_workers", type(swallowed).__name__)
             _redis_client = None
         return None
 
@@ -105,8 +105,8 @@ async def get_queue_backlog(plan: str | None = None) -> tuple[int | None, int | 
         if _redis_client is not None:
             try:
                 await _redis_client.aclose()
-            except Exception:
-                pass
+            except Exception as swallowed:
+                logger.debug("Ignored %s in get_queue_backlog", type(swallowed).__name__)
             _redis_client = None
         return None, None
 

@@ -166,7 +166,7 @@ def flows_touching_capabilities(graph: Any, caps: collections.abc.Iterable[Any])
         return matched_flows
 
     cap_names = {_get_field(c, "name") for c in caps if _get_field(c, "name")}
-    cap_ids = {str(_get_field(c, "id")) for c in caps if _get_field(c, "id")}
+    {str(_get_field(c, "id")) for c in caps if _get_field(c, "id")}
 
     cap_routes: set[str] = set()
     explicit_provider_ids: set[str] = set()
@@ -267,7 +267,7 @@ def downstream_flows(graph: Any, root_flow: Any) -> EntitySet:
     all_deps = _get_list(graph, "dependencies")
 
     root_id = str(_get_field(root_flow, "id", ""))
-    root_name = _get_field(root_flow, "name", "")
+    _get_field(root_flow, "name", "")
     visited_ids: set[str] = {root_id} if root_id else set()
     downstream = EntitySet()
     queue = [root_flow]

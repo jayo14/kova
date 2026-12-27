@@ -139,8 +139,8 @@ async def run_batch_executions(
     for exec_id_str in data.execution_ids:
         try:
             execution = await _verify_execution_ownership(db, uuid.UUID(exec_id_str), user.id, min_role="tester")
-        except ValueError:
-            raise HTTPException(status_code=422, detail=f"Invalid execution ID: {exec_id_str}")
+        except ValueError as cause:
+            raise HTTPException(status_code=422, detail=f"Invalid execution ID: {exec_id_str}") from cause
         if execution is None:
             raise HTTPException(status_code=404, detail=f"Execution {exec_id_str} not found")
 
@@ -165,8 +165,8 @@ async def get_execution(
     """Get execution by ID."""
     try:
         execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid execution ID") from cause
     if execution is None:
         raise HTTPException(status_code=404, detail="Execution not found")
     return execution
@@ -239,8 +239,8 @@ async def cancel_execution(
     """
     try:
         execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id, min_role="tester")
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid execution ID") from cause
     if execution is None:
         raise HTTPException(status_code=404, detail="Execution not found")
 
@@ -257,12 +257,12 @@ async def cancel_execution(
     service = ExecutionService(db)
     try:
         await service.cancel_execution(uuid.UUID(execution_id))
-    except InvalidTransitionError:
+    except InvalidTransitionError as cause:
         # Completion may have won the race after the initial read.
         raise HTTPException(
             status_code=409,
             detail="Execution state changed before cancellation could be applied",
-        )
+        ) from cause
 
     # Notify the running worker through the Redis control channel so the runner
     # stops at the next step boundary and cleans the browser up. DB-only status
@@ -327,8 +327,8 @@ async def get_execution_control(
     """Retrieve authoritative control record and human takeover state."""
     try:
         execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid execution ID") from cause
     if execution is None:
         raise HTTPException(status_code=404, detail="Execution not found")
 
@@ -347,8 +347,8 @@ async def pause_execution_endpoint(
     """Request immediate pause of execution at the next action boundary."""
     try:
         execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id, min_role="tester")
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid execution ID") from cause
     if execution is None:
         raise HTTPException(status_code=404, detail="Execution not found")
 
@@ -370,8 +370,8 @@ async def resume_execution_endpoint(
     """Resume execution back to agent control."""
     try:
         execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id, min_role="tester")
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid execution ID") from cause
     if execution is None:
         raise HTTPException(status_code=404, detail="Execution not found")
 
@@ -393,8 +393,8 @@ async def takeover_execution_endpoint(
     """Acquire exclusive human control lease for the execution browser."""
     try:
         execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id, min_role="tester")
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid execution ID") from cause
     if execution is None:
         raise HTTPException(status_code=404, detail="Execution not found")
 
@@ -423,8 +423,8 @@ async def release_execution_control_endpoint(
     """Release human takeover lease and return browser control to agent."""
     try:
         execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id, min_role="tester")
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid execution ID") from cause
     if execution is None:
         raise HTTPException(status_code=404, detail="Execution not found")
 
@@ -450,8 +450,8 @@ async def interact_execution_endpoint(
     """Deliver human interaction command (click, type, scroll, key, nav) during takeover."""
     try:
         execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id, min_role="tester")
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid execution ID") from cause
     if execution is None:
         raise HTTPException(status_code=404, detail="Execution not found")
 
@@ -481,8 +481,8 @@ async def get_execution_events(
     """Get events for an execution."""
     try:
         execution = await _verify_execution_ownership(db, uuid.UUID(execution_id), user.id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid execution ID") from cause
     if execution is None:
         raise HTTPException(status_code=404, detail="Execution not found")
 
@@ -503,8 +503,8 @@ async def stream_execution_events(
         parsed_id = uuid.UUID(execution_id)
         async with async_session_factory() as auth_db:
             execution = await _verify_execution_ownership(auth_db, parsed_id, user.id)
-    except ValueError:
-        raise HTTPException(status_code=422, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=422, detail="Invalid execution ID") from cause
     if execution is None:
         raise HTTPException(status_code=404, detail="Execution not found")
 
@@ -611,8 +611,8 @@ async def list_execution_evidence(
     """
     try:
         exec_uuid = uuid.UUID(execution_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=400, detail="Invalid execution ID") from cause
 
     execution = await _verify_execution_ownership(db, exec_uuid, user.id)
     if execution is None:
@@ -636,8 +636,8 @@ async def get_execution_evidence(
     try:
         exec_uuid = uuid.UUID(execution_id)
         ev_uuid = uuid.UUID(evidence_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=400, detail="Invalid ID") from cause
 
     execution = await _verify_execution_ownership(db, exec_uuid, user.id)
     if execution is None:
@@ -664,8 +664,8 @@ async def get_evidence_file(
     try:
         exec_uuid = uuid.UUID(execution_id)
         ev_uuid = uuid.UUID(evidence_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=400, detail="Invalid ID") from cause
 
     execution = await _verify_execution_ownership(db, exec_uuid, user.id)
     if execution is None:
@@ -698,8 +698,8 @@ async def refresh_evidence_url(
     try:
         exec_uuid = uuid.UUID(execution_id)
         ev_uuid = uuid.UUID(evidence_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=400, detail="Invalid ID") from cause
 
     execution = await _verify_execution_ownership(db, exec_uuid, user.id)
     if execution is None:
@@ -737,8 +737,8 @@ async def get_execution_trace(
 
     try:
         exec_uuid = uuid.UUID(execution_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=400, detail="Invalid execution ID") from cause
 
     if not user:
         raise HTTPException(status_code=401, detail="Not authenticated")
@@ -1043,8 +1043,8 @@ async def get_execution_report(
     """Return JSON execution report plus a signed, shareable HTML page."""
     try:
         exec_uuid = uuid.UUID(execution_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=400, detail="Invalid execution ID") from cause
 
     if signature:
         if not _verify_report_signature(exec_uuid, signature):
@@ -1179,8 +1179,8 @@ async def get_execution_report(
     if compare_to:
         try:
             comp_uuid = uuid.UUID(compare_to)
-        except ValueError:
-            raise HTTPException(status_code=400, detail="Invalid comparison execution ID")
+        except ValueError as cause:
+            raise HTTPException(status_code=400, detail="Invalid comparison execution ID") from cause
         if signature or not user:
             raise HTTPException(status_code=403, detail="Sign in to compare runs")
         comp_exec = await _verify_execution_ownership(db, comp_uuid, user.id)
@@ -1299,8 +1299,8 @@ async def share_execution_report(
 ):
     try:
         exec_uuid = uuid.UUID(execution_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=400, detail="Invalid execution ID") from cause
 
     execution = await _verify_execution_ownership(db, exec_uuid, user.id, min_role="tester")
     if not execution:
@@ -1343,8 +1343,8 @@ async def revoke_execution_report(
 ):
     try:
         exec_uuid = uuid.UUID(execution_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid execution ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=400, detail="Invalid execution ID") from cause
 
     execution = await _verify_execution_ownership(db, exec_uuid, user.id, min_role="tester")
     if not execution:
@@ -1380,8 +1380,8 @@ async def get_validation_report(
     """Retrieve full signed, diff-able ValidationReport in HTML or JSON format."""
     try:
         val_uuid = uuid.UUID(validation_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid validation report ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=400, detail="Invalid validation report ID") from cause
 
     if not signature and not user:
         raise HTTPException(status_code=401, detail="Not authenticated")
@@ -1407,8 +1407,8 @@ async def get_validation_report(
         try:
             expiry_text, _ = signature.split(".", 1)
             expires_at = int(expiry_text)
-        except (ValueError, TypeError):
-            raise HTTPException(status_code=401, detail="Invalid signature")
+        except (ValueError, TypeError) as cause:
+            raise HTTPException(status_code=401, detail="Invalid signature") from cause
 
         if expires_at < int(time.time()):
             raise HTTPException(status_code=403, detail="Signed URL has expired")
@@ -1444,8 +1444,8 @@ async def get_validation_report(
             raise HTTPException(status_code=403, detail="Sign in to compare reports")
         try:
             comp_uuid = uuid.UUID(compare_to)
-        except ValueError:
-            raise HTTPException(status_code=400, detail="Invalid comparison validation ID")
+        except ValueError as cause:
+            raise HTTPException(status_code=400, detail="Invalid comparison validation ID") from cause
 
         comp_stmt = select(ValidationReportModel).where(ValidationReportModel.id == comp_uuid)
         comp_res = await db.execute(comp_stmt)
@@ -1526,8 +1526,8 @@ async def get_evidence_dom(
     """
     try:
         eid = uuid.UUID(evidence_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid evidence ID")
+    except ValueError as cause:
+        raise HTTPException(status_code=400, detail="Invalid evidence ID") from cause
 
     from app.modules.executions.evidence_model import Evidence
 
