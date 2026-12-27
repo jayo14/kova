@@ -149,7 +149,10 @@ async def test_exploration_engine_feature_missions():
 
     assert len(discoveries) > 0, "Should discover features"
     mission_names = [m.name for m in missions]
-    assert any("quiz" in n.lower() for n in mission_names), f"Should find quiz mission in: {mission_names}"
+    # Uploading has a result that can be checked. "Quiz Generator" is only a button whose
+    # outcome nobody has seen, so it is listed as a discovery and not offered as a journey.
+    assert any("upload" in n.lower() for n in mission_names), mission_names
+    assert not any("quiz" in n.lower() for n in mission_names), mission_names
 
 
 @pytest.mark.asyncio

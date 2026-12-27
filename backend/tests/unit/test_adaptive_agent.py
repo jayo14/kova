@@ -210,7 +210,8 @@ async def test_exploration_preserves_discoveries_and_public_missions_on_auth_bar
          patch.object(engine, "_capture_and_emit_screenshot", AsyncMock()), \
          patch.object(engine, "_extract_brand_metadata", AsyncMock(return_value={"brand_name": "Presently"})), \
          patch.object(engine, "_analyze_routes", AsyncMock(return_value=sample_routes)), \
-         patch.object(engine, "_stream_page_exploration", AsyncMock()):
+         patch.object(engine, "_stream_page_exploration", AsyncMock()), \
+         patch.object(engine, "_warmup_preflight", AsyncMock(return_value={"success": True})):
         result = await engine.explore(credential=None, selected_role=None)
 
         # Must not wipe discoveries or missions!

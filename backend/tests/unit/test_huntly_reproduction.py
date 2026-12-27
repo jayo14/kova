@@ -198,6 +198,8 @@ async def test_huntly_scenario_b_engine_run_end_to_end(monkeypatch):
     explorer._browser = mock_browser
 
     from app.config.settings import settings
+    # The site is served by the fake browser; nothing here may go to the real network.
+    monkeypatch.setattr(explorer, "_warmup_preflight", lambda url: asyncio.sleep(0, result={"success": True}))
     monkeypatch.setattr(settings, "PAGE_READINESS_TIMEOUT_SECONDS", 0.05)
     monkeypatch.setattr(settings, "PAGE_READINESS_RETRY_INTERVALS", "0.01,0.01")
 
@@ -262,6 +264,8 @@ async def test_huntly_scenario_a_engine_run_end_to_end(monkeypatch):
     explorer._browser = mock_browser
 
     from app.config.settings import settings
+    # The site is served by the fake browser; nothing here may go to the real network.
+    monkeypatch.setattr(explorer, "_warmup_preflight", lambda url: asyncio.sleep(0, result={"success": True}))
     monkeypatch.setattr(settings, "PAGE_READINESS_TIMEOUT_SECONDS", 0.5)
     monkeypatch.setattr(settings, "PAGE_READINESS_RETRY_INTERVALS", "0.01,0.01")
     monkeypatch.setattr(explorer, "_analyze_routes", lambda p, u, **kw: asyncio.sleep(0, result=[]))
