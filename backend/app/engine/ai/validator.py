@@ -16,7 +16,7 @@ import logging
 import re
 from urllib.parse import urlparse
 
-from app.engine.ai.schemas import ActionProposal, JourneyPlan, ProposedStep
+from app.engine.ai.schemas import ActionProposal, JourneyPlan
 from app.engine.verification.verifier import KNOWN_CONDITION_KEYS
 
 logger = logging.getLogger(__name__)

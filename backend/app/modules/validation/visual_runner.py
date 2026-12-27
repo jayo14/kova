@@ -11,7 +11,7 @@ from typing import Any
 from sqlalchemy import desc, select
 
 from app.config.settings import settings
-from app.engine.visual.schemas import VisualReference, VisualValidationResult
+from app.engine.visual.schemas import VisualReference
 from app.engine.visual.validator import VisualValidator
 from app.engine.visual.vlm_client import VLMClient
 from app.modules.validation.models import ValidationMode, VisualReferenceModel
@@ -102,8 +102,8 @@ class VisualRunner:
 
         # 1. Fetch visual reference
         reference: VisualReference | None = None
-        if hasattr(request, "visual_reference") and getattr(request, "visual_reference"):
-            ref_data = getattr(request, "visual_reference")
+        if hasattr(request, "visual_reference") and request.visual_reference:
+            ref_data = request.visual_reference
             reference = ref_data if isinstance(ref_data, VisualReference) else VisualReference(**ref_data)
         elif flow_id:
             reference = await self._get_visual_reference(flow_id)

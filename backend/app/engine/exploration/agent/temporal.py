@@ -12,13 +12,13 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable
 from urllib.parse import urlparse
 
 from app.engine.exploration.agent.schemas import AgentActionProposal, ExplorationAction
-from app.engine.exploration.agent.understanding import ApplicationUnderstanding, SessionAuthState
+from app.engine.exploration.agent.understanding import ApplicationUnderstanding
 
 logger = logging.getLogger(__name__)
 

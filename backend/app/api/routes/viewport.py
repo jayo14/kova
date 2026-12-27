@@ -25,21 +25,17 @@ from app.api import get_current_user, get_session
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.websockets import WebSocketState
 
-from app.api import get_current_user
 from app.modules.users.models import User
 from app.engine.execution.control import (
     ControlState,
     TERMINAL_CONTROL_STATES,
     acquire_human_takeover,
     get_control_record,
-    get_control_state,
-    publish_command,
     queue_user_input,
     release_human_control,
     renew_human_control_lease,
     request_pause,
     request_resume,
-    set_control_state,
     validate_human_interaction,
 )
 

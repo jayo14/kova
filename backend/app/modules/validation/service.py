@@ -15,11 +15,10 @@ from app.modules.flows.models import Flow
 from app.modules.product_graph.repository import ProductGraphRepository
 from app.modules.projects.models import Project
 from app.modules.validation.impact_analysis import ChangeImpactAnalyzer
-from app.modules.validation.models import ProductModel, ValidationRun, ValidationScope, ValidationStatus
+from app.modules.validation.models import ProductModel, ValidationRun, ValidationStatus
 from app.modules.validation.schemas import (
     BaselineDiff,
     ImpactReport,
-    ProductModelCreate,
     ProductModelUpdate,
     ValidationCreate,
 )

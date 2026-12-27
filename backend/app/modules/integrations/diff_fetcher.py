@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import logging
-import re
 from typing import Optional
 
 from app.modules.integrations.github.client import GitHubClient

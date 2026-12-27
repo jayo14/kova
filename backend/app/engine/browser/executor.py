@@ -17,7 +17,6 @@ from app.engine.browser.actions import (
     ActionExecutionError,
     ActionType,
     ActionValidationError,
-    mask_sensitive,
     sanitize_for_log,
     validate_action,
 )

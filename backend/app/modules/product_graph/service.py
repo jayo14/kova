@@ -9,14 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.flows.models import Flow
 from app.modules.product_graph.models import (
-    ProductAction,
-    ProductCapability,
-    ProductDependency,
-    ProductGoal,
-    ProductInvariant,
     ProductPage,
-    ProductPersona,
-    ProductState,
 )
 from app.modules.product_graph.repository import ProductGraphRepository
 from app.modules.product_graph.schemas import (
@@ -24,13 +17,11 @@ from app.modules.product_graph.schemas import (
     Capability,
     Dependency,
     DiscoveryResult,
-    FlowGraphNode,
     Goal,
     GraphDiff,
     Invariant,
     Page,
     Persona,
-    ProductGraphExport,
     State,
 )
 from app.modules.projects.models import Project

@@ -7,11 +7,6 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, field_serial
 from typing import Any
 
 
-from app.modules.exploration.capabilities import (
-    CapabilityInput,
-    CapabilityVerification,
-    DiscoveredCapability,
-)
 
 
 class DiscoveredMission(BaseModel):

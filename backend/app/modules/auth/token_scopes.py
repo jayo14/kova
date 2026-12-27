@@ -4,7 +4,7 @@ import logging
 import re
 from typing import Callable, Iterable
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, status
 
 logger = logging.getLogger(__name__)
 

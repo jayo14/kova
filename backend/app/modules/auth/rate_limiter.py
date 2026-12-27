@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import ssl
 import time
 from typing import Optional
 
-from fastapi import Depends, HTTPException, Request, Response, status
+from fastapi import HTTPException, Request, Response, status
 import redis.asyncio as aioredis
 
 from app.config.settings import settings
@@ -163,7 +162,6 @@ async def check_rate_limit(
     response: Response,
 ) -> None:
     """FastAPI dependency to rate limit interactive requests by user or IP."""
-    from app.modules.auth.dependencies import get_optional_current_user
 
     # Determine identifier (user ID or client IP)
     auth_header = request.headers.get("authorization", "")

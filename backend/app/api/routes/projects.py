@@ -290,7 +290,6 @@ async def get_product_graph_diff(
 
 
 from app.modules.flows.generator.schemas import GenerationRequest, GenerationResult
-from app.modules.flows.service import FlowService
 
 
 @router.post("/{project_id}/flows:generate", response_model=GenerationResult)

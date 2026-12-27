@@ -1,7 +1,6 @@
 """Risk-aware regression flow selector with explainable selection reasons."""
 from __future__ import annotations
 
-import uuid
 from typing import Any
 
 from app.modules.validation.schemas import ImpactReport

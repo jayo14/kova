@@ -17,7 +17,6 @@ import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Callable
-from urllib.parse import urlparse
 
 from app.engine.browser.evidence_storage import evidence_storage
 from app.engine.browser.screenshot_storage import screenshot_storage
@@ -1621,7 +1620,7 @@ class FlowRunner:
             # --- AI / Self-Healing Auth Barrier Gate ---
             detected_expected_dest = None
             if not verification.passed:
-                from app.engine.browser.auth import is_auth_url, is_auth_page, perform_login
+                from app.engine.browser.auth import is_auth_url, is_auth_page
 
                 current_page_url = getattr(browser.page, "url", "")
                 failed_checks = [c for c in verification.checks if not c.passed]
@@ -2138,7 +2137,7 @@ class FlowRunner:
         event_recorder: Callable | None,
     ) -> bool:
         """Authenticate against an auth barrier using available test credentials or on-the-fly registration."""
-        from app.engine.browser.auth import perform_login, is_auth_url, is_auth_page
+        from app.engine.browser.auth import perform_login
         import secrets
 
         # Collect distinct credentials

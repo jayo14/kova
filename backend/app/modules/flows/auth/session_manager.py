@@ -10,12 +10,11 @@ Guarantees:
 """
 
 import asyncio
-import ssl
 from contextlib import asynccontextmanager
 import json
 import logging
 import time
-from typing import Any, NamedTuple
+from typing import Any
 from urllib.parse import urlparse
 
 import redis.asyncio as aioredis
@@ -26,7 +25,7 @@ from app.core.redis_tls import redispy_ssl_kwargs
 from app.engine.browser.session import BrowserSession, SessionState
 from app.modules.credentials.crypto import decrypt_credential, encrypt_credential
 from app.modules.flows.auth.authenticator import Authenticator
-from app.modules.flows.auth.verifier import AuthReasonCode, verify_authenticated
+from app.modules.flows.auth.verifier import verify_authenticated
 from app.modules.product_graph.schemas import AuthCapability
 
 logger = logging.getLogger(__name__)

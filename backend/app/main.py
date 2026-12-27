@@ -1,12 +1,10 @@
 from contextlib import asynccontextmanager
 import asyncio
-import ssl
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import HTTPException
 from sqlalchemy import text
-from redis.asyncio import Redis
 
 import sentry_sdk
 

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -16,7 +15,6 @@ from app.modules.integrations.orchestrator import IntegrationOrchestrator
 from app.modules.integrations.repository import IntegrationRepository
 from app.modules.integrations.schemas import (
     IntegrationCreate,
-    IntegrationEventRead,
     IntegrationRead,
 )
 from app.modules.projects.repository import ProjectRepository

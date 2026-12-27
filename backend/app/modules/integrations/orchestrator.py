@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Optional
 
 import yaml
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,14 +17,13 @@ from app.modules.executions.reporting import (
 from app.modules.integrations.diff_fetcher import DiffFetcher, extract_changed_files_from_diff
 from app.modules.integrations.github.client import GitHubClient
 from app.modules.integrations.gitlab.client import GitLabClient
-from app.modules.integrations.models import Integration, IntegrationEvent
+from app.modules.integrations.models import IntegrationEvent
 from app.modules.integrations.repository import IntegrationRepository
 from app.modules.integrations.schemas import KovaConfig
 from app.modules.validation.models import SignedUrlModel, ValidationReportModel
 from app.modules.validation.planner import TargetedRegressionPlanner
 from app.modules.validation.runner import ValidationRunner
 from app.modules.validation.schemas import (
-    ImpactReport,
     ValidationReport,
     ValidationRequest,
 )

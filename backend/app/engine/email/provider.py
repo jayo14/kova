@@ -17,7 +17,6 @@ URL through the existing SSRF policy before navigating.
 import asyncio
 import logging
 import re
-import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from urllib.parse import urlparse

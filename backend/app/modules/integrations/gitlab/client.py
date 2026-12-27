@@ -1,9 +1,8 @@
 """GitLab API client for MR diff fetching and comment automation."""
 from __future__ import annotations
 
-import base64
 import logging
-from typing import Any, Optional
+from typing import Optional
 from urllib.parse import quote_plus
 
 import httpx

@@ -352,7 +352,7 @@ def invariants_for_capabilities(graph: Any, caps: collections.abc.Iterable[Any])
             if isinstance(sm, dict):
                 k = sm.get("key")
             elif hasattr(sm, "key"):
-                k = getattr(sm, "key")
+                k = sm.key
             else:
                 k = str(sm)
             if k:
@@ -372,7 +372,7 @@ def invariants_for_capabilities(graph: Any, caps: collections.abc.Iterable[Any])
         if isinstance(assertion, dict):
             inv_key = assertion.get("key")
         elif hasattr(assertion, "key"):
-            inv_key = getattr(assertion, "key")
+            inv_key = assertion.key
 
         matches_state = False
         if inv_key:

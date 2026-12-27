@@ -2,12 +2,11 @@ import asyncio
 import ipaddress
 import logging
 import re
-import socket
 import time
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
-from app.engine.browser.auth import classify_auth_page, find_submit_button
+from app.engine.browser.auth import find_submit_button
 from app.engine.browser.session import BrowserSession
 from app.modules.credentials.crypto import decrypt_credential
 from app.modules.flows.auth.strategies.base import AuthAttempt, AuthResult

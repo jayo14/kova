@@ -10,17 +10,15 @@ from fastapi import Request, Response
 from opentelemetry import trace
 from opentelemetry.sdk.resources import SERVICE_NAME, Resource
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.trace import Status, StatusCode
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.config.settings import settings
 from app.observability.logging import (
     get_current_request_id,
-    request_id_ctx,
     org_id_ctx,
     project_id_ctx,
-    execution_id_ctx,
 )
 
 logger = logging.getLogger(__name__)

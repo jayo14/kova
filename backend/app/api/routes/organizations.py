@@ -11,15 +11,12 @@ from app.api import get_session
 from app.modules.auth.audit_log import AuditLogger
 from app.modules.auth.dependencies import get_current_user
 from app.modules.auth.rbac import verify_project_role
-from app.modules.auth.token_scopes import SCOPE_ORG_MANAGE, require_scope
-from app.modules.organizations.models import AuditEvent, Organization
+from app.modules.organizations.models import Organization
 from app.modules.organizations.repository import OrganizationRepository
 from app.modules.organizations.schemas import (
     AuditEventRead,
-    OrganizationCreate,
     OrganizationMemberInvite,
     OrganizationMemberRead,
-    OrganizationQuotaRead,
     OrganizationRead,
     ProjectMemberAdd,
     ProjectMemberRead,

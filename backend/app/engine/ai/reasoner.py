@@ -17,7 +17,6 @@ import asyncio
 import logging
 import re
 from typing import Any
-from urllib.parse import urlparse
 
 from app.engine.ai.memory import AgentMemory
 from app.engine.ai.observation import build_semantic_observation
@@ -25,7 +24,6 @@ from app.engine.ai.prompt_sanitizer import build_system_prompt_clause, taint_pag
 from app.engine.ai.provider import AIProvider, AIProviderError, TaskType
 from app.engine.ai.schemas import (
     ActionProposal,
-    AIGeneratedJourney,
     AIGeneratedJourneyList,
     AuthEntranceSemanticResult,
     AuthFormSemanticResult,

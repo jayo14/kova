@@ -7,7 +7,6 @@ from typing import Any
 from app.modules.flows.dependency_resolver import (
     ExecutionPlan,
     _extract_contract,
-    _keys_collide,
 )
 from app.modules.validation.graph_traverser import (
     EntitySet,
@@ -17,8 +16,6 @@ from app.modules.validation.graph_traverser import (
     capabilities_for_files,
     downstream_flows,
     file_matches_pattern,
-    flows_consuming_states,
-    flows_producing_states,
     flows_touching_capabilities,
     invariants_for_capabilities,
     minimum_execution_plan,

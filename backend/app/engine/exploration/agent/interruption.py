@@ -13,7 +13,6 @@ import re
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
-from urllib.parse import urlparse
 
 from app.engine.exploration.agent.schemas import AgentActionProposal, ExplorationAction
 from app.engine.exploration.agent.understanding import ApplicationUnderstanding
@@ -279,7 +278,7 @@ class InterruptionEvaluator:
                 interruption_type=InterruptionType.OPTIONAL_PROMPT,
                 decision=InterruptionDecision.PRESERVE_AND_DEFER,
                 confidence=0.7,
-                reason=f"Non-modal notification banner does not obstruct interaction; preserving and deferring.",
+                reason="Non-modal notification banner does not obstruct interaction; preserving and deferring.",
                 title=title or "Banner",
                 description=desc,
                 is_modal=False,
@@ -292,7 +291,7 @@ class InterruptionEvaluator:
             interruption_type=InterruptionType.BLOCKING_OBSTRUCTION,
             decision=InterruptionDecision.DISMISS,
             confidence=0.6,
-            reason=f"Encountered interface obstruction without explicit controls; attempting dismissal via Escape key.",
+            reason="Encountered interface obstruction without explicit controls; attempting dismissal via Escape key.",
             title=title or "Obstruction",
             description=desc,
             is_modal=is_modal,

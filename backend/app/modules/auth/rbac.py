@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import Callable, Literal, Optional
+from typing import Callable, Literal
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 

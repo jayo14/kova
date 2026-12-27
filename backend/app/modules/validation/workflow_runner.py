@@ -1,7 +1,6 @@
 """Workflow validation runner checking end-to-end user journeys and state persistence."""
 from __future__ import annotations
 
-import asyncio
 import time
 import uuid
 from datetime import datetime, timezone

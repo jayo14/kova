@@ -3,8 +3,7 @@
 import asyncio
 import logging
 import random
-import ssl
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import redis.asyncio as aioredis
 from sqlalchemy import select

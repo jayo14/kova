@@ -27,7 +27,6 @@ from app.modules.exploration.schemas import (
     ExplorationAnswerSubmit,
 )
 from app.modules.projects.repository import ProjectRepository
-from app.modules.projects.schemas import ProjectCreate
 from app.engine.execution.control import request_cancel, publish_command
 from app.engine.execution.control import queue_worker_input
 from app.engine.execution.control import publish_worker_command

@@ -5,7 +5,6 @@ never persists to disk, never logs passwords.
 """
 
 import logging
-from typing import Any
 
 from app.engine.credentials.models import Credential, CredentialNotFoundError
 

@@ -17,7 +17,6 @@ from app.modules.billing.schemas import (
     InvoiceRead,
     PlanType,
     PortalSessionResponse,
-    SubscriptionRead,
     UsageSummary,
 )
 from app.modules.billing.stripe_client import StripeClient

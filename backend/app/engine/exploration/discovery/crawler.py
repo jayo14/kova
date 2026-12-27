@@ -4,7 +4,7 @@ import logging
 import re
 import uuid
 from typing import Any
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urlparse
 
 from app.config.settings import settings
 from app.engine.browser.session import _is_safe_url

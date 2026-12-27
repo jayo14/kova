@@ -1,7 +1,6 @@
 """Functional validation runner validating single features against expected operations."""
 from __future__ import annotations
 
-import asyncio
 import time
 import uuid
 from datetime import datetime, timezone
@@ -9,10 +8,8 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config.settings import settings
 from app.modules.executions.service import ExecutionService
 from app.modules.flows.dependency_resolver import ExecutionPlan
-from app.modules.validation.models import ValidationMode
 from app.modules.validation.schemas import (
     FlowValidationResult,
     ImpactReport,

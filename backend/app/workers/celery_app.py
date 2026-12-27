@@ -1,7 +1,6 @@
 import json
 import logging
 import socket
-import ssl
 import threading
 import time
 

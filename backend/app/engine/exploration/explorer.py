@@ -40,13 +40,11 @@ from app.engine.ai.provider import get_ai_provider
 from app.engine.ai.reasoner import AgentReasoner
 from app.engine.ai.settings import ai_settings
 from app.config.settings import get_settings
-from app.engine.execution import control as exec_control
 from app.engine.browser.readiness import (
     PageReadiness,
     PageSignals,
     ReadinessAssessment,
     ReadinessWaiter,
-    assess_url_integrity,
     classify_page,
     is_infrastructure_control,
 )
@@ -55,7 +53,6 @@ from app.engine.browser.platform_wake import (
     detect_platform_wake,
     format_slow_first_byte_message,
     identify_platform,
-    is_sleeping_free_instance_platform,
 )
 from app.engine.execution.stream import publish_state
 
@@ -601,7 +598,7 @@ class ExplorationEngine:
     async def _handle_live_frame(self, frame_bytes: bytes, page: Any) -> None:
         """Handle raw JPEG frame from CDP screencast right from first paint."""
         try:
-            from app.engine.execution.stream import publish_frame, publish_state
+            from app.engine.execution.stream import publish_frame
             await publish_frame(str(self.exploration_id), frame_bytes, state="observing")
 
             # Push the first paint immediately to frontend if no screenshot emitted yet
@@ -1752,7 +1749,7 @@ class ExplorationEngine:
                             await self._emit("auth.required", {"request": cred_req})
                             await self._emit("progress", {
                                 "id": "exp-auth-barrier",
-                                "message": f"Authentication barrier — mapping accessible areas",
+                                "message": "Authentication barrier — mapping accessible areas",
                                 "status": "active",
                             })
 
@@ -3409,8 +3406,12 @@ class ExplorationEngine:
 
             content = await response.text()
             import xml.etree.ElementTree as ET
+            # A sitemap needs no document type, and one can define entities that
+            # expand without limit. This file comes from a stranger's server.
+            if "<!DOCTYPE" in content.upper():
+                return sitemap_routes
             try:
-                root = ET.fromstring(content)
+                root = ET.fromstring(content)  # noqa: S314
                 # Handle standard sitemap format
                 ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
                 urls = root.findall(".//sm:url/sm:loc", ns) or root.findall(".//url/loc")
@@ -5573,7 +5574,7 @@ class ExplorationEngine:
                 "journey": [
                     f"Open {app_name}",
                     f"Click '{el_name}'",
-                    f"Verify password recovery destination is loaded",
+                    "Verify password recovery destination is loaded",
                 ],
                 "steps": [
                     {"type": "navigate", "url": base_url},
@@ -5774,7 +5775,7 @@ class ExplorationEngine:
                     "journey": [
                         f"Open {app_name}",
                         f"Click '{el_name}'",
-                        f"Verify account creation page is loaded",
+                        "Verify account creation page is loaded",
                     ],
                     "steps": [
                         {"type": "navigate", "url": base_url},
@@ -5802,7 +5803,7 @@ class ExplorationEngine:
                 }
             if not credential_id:
                 return {
-                    "name": f"Get Started: Create an account (needs credentials)" if "get started" in el_name.lower() else "Create an account (needs credentials)",
+                    "name": "Get Started: Create an account (needs credentials)" if "get started" in el_name.lower() else "Create an account (needs credentials)",
                     "description": (
                         f"A registration entry point was detected at '{el_name}'. Add a project "
                         "credential so Kova can attempt account creation."
@@ -5884,8 +5885,8 @@ class ExplorationEngine:
             return {
                 "name": "Search for resources",
                 "description": (
-                    f"Use the site search to look for resources: open the search "
-                    f"interface, run a query, and verify a results state appears."
+                    "Use the site search to look for resources: open the search "
+                    "interface, run a query, and verify a results state appears."
                 ),
                 "objective": f"Verify that {persona} can search and the application returns a results state",
                 "category": "feature",
@@ -5946,7 +5947,7 @@ class ExplorationEngine:
                 "confidence": 0.65,
                 "estimated_time": 15,
                 "user_goal": f"Browse {el_name} collection",
-                "expected_outcome": f"Collection catalog renders with clickable entries and details",
+                "expected_outcome": "Collection catalog renders with clickable entries and details",
                 "classification": "navigation",
                 "is_core": False,
             }
@@ -6105,7 +6106,7 @@ class ExplorationEngine:
 
         if intent == "purchase":
             return {
-                "name": f"Open purchase flow",
+                "name": "Open purchase flow",
                 "description": (
                     f"Open the '{el_name}' flow and verify a purchasing-related page "
                     f"renders. Kova will NOT complete payments without explicit "
@@ -6170,7 +6171,7 @@ class ExplorationEngine:
                 "confidence": 0.6,
                 "estimated_time": 12,
                 "user_goal": f"Access {el_name} documentation",
-                "expected_outcome": f"Help center or documentation pages load with reference guides",
+                "expected_outcome": "Help center or documentation pages load with reference guides",
                 "classification": "navigation",
                 "is_core": False,
                 "runnable": True,

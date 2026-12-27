@@ -26,7 +26,6 @@ from app.engine.exploration.agent.auth_evaluator import AuthStrategyEvaluator
 from app.engine.exploration.agent.interruption import (
     InterruptionDecision,
     InterruptionEvaluator,
-    InterruptionType,
 )
 from app.engine.exploration.agent.policy import is_dangerous_control, is_safe_to_click
 from app.engine.exploration.agent.schemas import (
@@ -42,11 +41,8 @@ from app.engine.exploration.agent.temporal import (
     TemporalEvaluator,
 )
 from app.engine.exploration.agent.understanding import (
-    ApplicationArea,
     ApplicationUnderstanding,
     EpistemicState,
-    InvestigatedCapability,
-    InvestigationQuestion,
     SessionAuthState,
 )
 

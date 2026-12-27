@@ -11,7 +11,7 @@ import logging
 from typing import Any
 from urllib.parse import urljoin
 
-from app.engine.exploration.agent.policy import is_dangerous_control, is_safe_to_click
+from app.engine.exploration.agent.policy import is_safe_to_click
 from app.engine.exploration.agent.schemas import AgentActionProposal, ExplorationAction
 
 logger = logging.getLogger(__name__)

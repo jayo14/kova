@@ -199,7 +199,7 @@ def validate_action(raw: dict) -> Action:
     # Validate direction
     raw_direction = raw.get("direction", "")
     if raw_direction and raw_direction not in ("up", "down", "left", "right"):
-        errors.append(f"'direction' must be one of: up, down, left, right")
+        errors.append("'direction' must be one of: up, down, left, right")
 
     # Validate key
     raw_key = raw.get("key", "")

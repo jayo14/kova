@@ -17,8 +17,6 @@ Frame wire format on the Redis channel:
 import asyncio
 import json
 import logging
-import ssl
-import time
 from typing import Any, AsyncIterator
 
 import redis.asyncio as aioredis

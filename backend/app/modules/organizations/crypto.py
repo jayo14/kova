@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import logging
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet
 
-from app.config.settings import settings
 from app.modules.credentials.crypto import encrypt_credential, decrypt_credential
 from app.modules.organizations.models import Organization
 

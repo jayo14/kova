@@ -11,7 +11,6 @@ from app.api import get_current_user, get_session
 from app.modules.executions.service import ExecutionService
 from app.modules.executions.schemas import ExecutionCreate
 from app.modules.flows.models import Flow
-from app.modules.projects.models import Project
 from app.modules.users.models import User
 
 router = APIRouter(prefix="/ci", tags=["ci"])
@@ -57,7 +56,6 @@ class CIRunResponse(BaseModel):
 from app.modules.validation.runner import ValidationRunner
 from app.modules.validation.schemas import (
     ValidationCreate,
-    ValidationReport,
     ValidationRequest,
     ValidationRunRead,
 )

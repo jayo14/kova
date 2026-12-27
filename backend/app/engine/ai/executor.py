@@ -23,8 +23,8 @@ import uuid
 from typing import Any, Callable
 
 from app.engine.ai.memory import AgentMemory
-from app.engine.ai.reasoner import AgentReasoner, RESET_SENT_TEXTS, VERIFICATION_EMAIL_TEXTS
-from app.engine.ai.schemas import ActionProposal, GoalInterpretation
+from app.engine.ai.reasoner import AgentReasoner, RESET_SENT_TEXTS
+from app.engine.ai.schemas import ActionProposal
 from app.engine.ai.validator import (
     ProposalRejected,
     proposal_to_raw_action,

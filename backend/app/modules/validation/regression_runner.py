@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.executions.service import ExecutionService
 from app.modules.flows.dependency_resolver import ExecutionPlan
 from app.modules.validation.aggregator import ResultAggregator
-from app.modules.validation.models import ValidationMode, ValidationReportModel
+from app.modules.validation.models import ValidationReportModel
 from app.modules.validation.planner import TargetedRegressionPlanner
 from app.modules.validation.schemas import (
     FlowValidationResult,
