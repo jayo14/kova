@@ -3,6 +3,7 @@
 import base64
 import html
 import logging
+import re
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -44,7 +45,9 @@ def normalise_url(raw: str) -> str:
     if not text:
         raise CheckError("Paste the link to your app.")
     if "://" not in text:
-        text = f"https://{text}"
+        # A dev server on your own machine rarely has a certificate.
+        local = re.match(r"(localhost|127\.0\.0\.1)(:\d+)?(/|$)", text, re.IGNORECASE)
+        text = f"{'http' if local else 'https'}://{text}"
     parsed = urlparse(text)
     host = parsed.hostname or ""
     if parsed.scheme not in ("http", "https") or not host or " " in host or ("." not in host and host != "localhost"):
