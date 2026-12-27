@@ -1,3 +1,4 @@
+import { safeRedirect } from "@/lib/safe-redirect";
 import { createServerClient as createCustomServerClient, type CookieToSet } from "./lib/auth/custom-server";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -51,10 +52,8 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/settings");
 
   if (isAuthRoute && user) {
-    const nextPath = request.nextUrl.searchParams.get("redirect") || "/apps";
-    const url = request.nextUrl.clone();
-    url.pathname = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/apps";
-    url.search = "";
+    const nextPath = safeRedirect(request.nextUrl.searchParams.get("redirect"));
+    const url = new URL(nextPath, request.nextUrl);
     return NextResponse.redirect(url);
   }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { safeRedirect } from "@/lib/safe-redirect";
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -90,8 +91,8 @@ export function LoginContent() {
 
       // Check for custom redirect or default to dashboard
       const redirectParam = searchParams.get("redirect");
-      if (redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")) {
-        router.push(redirectParam);
+      if (redirectParam) {
+        router.push(safeRedirect(redirectParam));
       } else {
         router.push("/apps");
       }
