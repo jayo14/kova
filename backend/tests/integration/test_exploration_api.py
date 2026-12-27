@@ -91,7 +91,8 @@ async def test_create_and_get_exploration_session(client, monkeypatch):
     # Test Cancel
     cancel_res = await client.post(f"/api/v1/exploration/{session_id}/cancel")
     assert cancel_res.status_code == 200
-    assert cancel_res.json()["status"] == "CANCELLED"
+    # Cancelling is two-phase: the worker confirms, or a backstop forces it.
+    assert cancel_res.json()["status"] == "STOPPING"
 
 
 @pytest.mark.asyncio

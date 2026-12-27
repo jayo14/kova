@@ -72,6 +72,10 @@ def extract_project_name(hostname: str) -> str:
     return brand_part.capitalize()
 
 
+# The event loop only holds weak references to tasks.
+_backstops: set[asyncio.Task] = set()
+
+
 class ExplorationService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -418,7 +422,9 @@ class ExplorationService:
 
         # Launch backstop in background
         task_id = session.celery_task_id
-        asyncio.create_task(self._run_stop_backstop(session_id, task_id))
+        backstop = asyncio.create_task(self._run_stop_backstop(session_id, task_id))
+        _backstops.add(backstop)
+        backstop.add_done_callback(_backstops.discard)
 
         return updated_session or session
 
