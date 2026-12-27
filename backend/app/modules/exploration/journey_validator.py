@@ -445,6 +445,12 @@ def validate_journey(
     has_valid_creds = bool(
         getattr(mission, "credential_id", None)
         or any(isinstance(s, dict) and s.get("credential_id") not in (None, "", "null") for s in (mission.steps or []))
+        # A journey that signs up with its own temporary mailbox brings its password with it.
+        or any(
+            isinstance(s, dict) and s.get("type") == "type" and s.get("value")
+            and "password" in str(s.get("target") or "").lower()
+            for s in (mission.steps or [])
+        )
     )
     if needs_credentials and not has_valid_creds:
         mission.runnable = False
