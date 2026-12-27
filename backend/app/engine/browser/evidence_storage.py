@@ -56,9 +56,6 @@ class EvidenceStorage:
         if self._bucket_ready:
             return
 
-        safe_execution_id = _safe_segment(execution_id, "execution_id")
-        safe_evidence_id = _safe_segment(evidence_id, "evidence_id")
-
         if not settings.RUMPTYCLOUD_S3_ENDPOINT or not settings.RUMPTYCLOUD_ACCESS_KEY_ID:
             return
 
