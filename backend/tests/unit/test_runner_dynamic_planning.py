@@ -8,6 +8,14 @@ from app.engine.ai.schemas import JourneyPlan, ProposedStep
 from app.engine.ai.settings import AISettings
 
 
+@pytest.fixture(autouse=True)
+def planner_path(monkeypatch):
+    """These cover planning steps up front, used when the live agent loop is switched off."""
+    from app.config.settings import settings
+
+    monkeypatch.setattr(settings, "AGENT_EXECUTION_ENABLED", False)
+
+
 @pytest.mark.asyncio
 async def test_runner_dynamic_journey_planning_when_steps_empty():
     """Verify runner dynamically plans actions when flow_steps is empty but objective is set."""
