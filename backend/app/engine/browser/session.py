@@ -17,6 +17,7 @@ from urllib.parse import urlparse
 from playwright.async_api import (
     Browser,
     BrowserContext,
+    Locator,
     Page,
     Playwright,
     async_playwright,
@@ -951,13 +952,18 @@ class BrowserSession:
 
     # --- Interaction actions ---
 
-    async def click(self, target: str, *, role: str = "", strategy: ResolutionStrategy | None = None, objective: str | None = None):
+    async def click(self, target: str | Locator, *, role: str = "", strategy: ResolutionStrategy | None = None, objective: str | None = None):
         """Click an element resolved by the target resolver.
 
         Resolution ladder: DOM strategies (test id → role+name → label → text → CSS),
         then a visual fallback (screenshot + VLM + hit test) when the DOM yields no
         reliable match. Falls back to raw CSS only as a last resort.
         """
+        if not isinstance(target, str):
+            # Already found: there is nothing to resolve, and a failure must be heard.
+            await target.click()
+            await self.follow_new_page()
+            return
         resolver = TargetResolver(self.page)
         try:
             locator = await resolver.resolve(target, role=role, strategy=strategy)
