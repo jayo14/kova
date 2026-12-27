@@ -251,8 +251,13 @@ export function LiveViewport({
   }, []);
 
 
+  // Bumped when the view is torn down, so an old connection cannot come back.
+  const connectionEpochRef = useRef(0);
+
   const connect = useCallback(async () => {
     if (!executionId) return;
+    const epoch = connectionEpochRef.current;
+    const closed = () => epoch !== connectionEpochRef.current;
 
     const token = (await getBrowserSessionToken()) ?? "";
     let wsUrl: string;
@@ -272,6 +277,8 @@ export function LiveViewport({
       setState("disconnected");
       return;
     }
+
+    if (closed()) return;
 
     let ws: WebSocket;
     try {
@@ -441,6 +448,7 @@ export function LiveViewport({
 
 
     ws.onclose = () => {
+      if (closed()) return;
       if (reconnectAttemptsRef.current < MAX_RECONNECT_ATTEMPTS) {
         setState("connecting");
         reconnectTimerRef.current = setTimeout(() => {
@@ -458,6 +466,8 @@ export function LiveViewport({
   useEffect(() => {
     connect();
     return () => {
+      connectionEpochRef.current += 1;
+      reconnectAttemptsRef.current = 0;
       if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
       wsRef.current?.close();
     };
