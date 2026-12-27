@@ -258,6 +258,7 @@ class AuthStrategyEvaluator:
         analysis: AuthSurfaceAnalysis,
         credentials: dict[str, Any] | None,
         understanding: ApplicationUnderstanding,
+        may_register: bool = False,
     ) -> tuple[AuthOption | None, str]:
         """Selects the justified authentication strategy based on available options and sandbox constraints.
 
@@ -270,6 +271,8 @@ class AuthStrategyEvaluator:
         if not analysis.options:
             return None, "No viable authentication options discovered."
 
+        options = [o for o in analysis.options if may_register or o.method_type != "self_registration"]
+
         attempted_keys = {
             f"{att.get('type')}:{att.get('provider') or 'native'}"
             for att in understanding.attempted_auth_strategies
@@ -280,7 +283,7 @@ class AuthStrategyEvaluator:
         # or cycle to OAuth. Instead, attempt login with the existing exploration identity.
         if understanding.should_attempt_login_instead():
             # Find a login option (form on current page or link to login)
-            native_login_opt = next((o for o in analysis.options if o.method_type == "native_login"), None)
+            native_login_opt = next((o for o in options if o.method_type == "native_login"), None)
             if native_login_opt and "native_login:native:retry" not in attempted_keys:
                 return (
                     native_login_opt,
@@ -288,7 +291,7 @@ class AuthStrategyEvaluator:
                 )
             # If we're on the register page but have a login link, navigate to login
             if analysis.is_on_register_path:
-                login_link = next((o for o in analysis.options if o.method_type == "native_login" and o.target_url), None)
+                login_link = next((o for o in options if o.method_type == "native_login" and o.target_url), None)
                 if login_link:
                     return (
                         login_link,
@@ -298,7 +301,7 @@ class AuthStrategyEvaluator:
 
         # 1. Configured Project Credentials -> Native Sign-in
         if credentials and credentials.get("email") and credentials.get("password"):
-            native_login_opt = next((o for o in analysis.options if o.method_type == "native_login"), None)
+            native_login_opt = next((o for o in options if o.method_type == "native_login"), None)
             if native_login_opt and "native_login:native" not in attempted_keys:
                 return (
                     native_login_opt,
@@ -308,7 +311,7 @@ class AuthStrategyEvaluator:
         # 2. If on Registration form -> Complete native registration (first time only)
         if analysis.is_on_register_path or analysis.has_registration_form:
             if not understanding.registration_submitted:
-                reg_form_opt = next((o for o in analysis.options if o.method_type == "self_registration"), None)
+                reg_form_opt = next((o for o in options if o.method_type == "self_registration"), None)
                 if reg_form_opt and "self_registration:native" not in attempted_keys:
                     return (
                         reg_form_opt,
@@ -318,7 +321,7 @@ class AuthStrategyEvaluator:
         # 3. If on Login view with Registration link -> Navigate to self-registration (first time only)
         if analysis.has_registration_link:
             if not understanding.registration_submitted:
-                reg_link_opt = next((o for o in analysis.options if o.method_type == "self_registration"), None)
+                reg_link_opt = next((o for o in options if o.method_type == "self_registration"), None)
                 if reg_link_opt and "self_registration:native" not in attempted_keys:
                     return (
                         reg_link_opt,
@@ -327,7 +330,7 @@ class AuthStrategyEvaluator:
 
         # 4. If credentials exist but we are on registration page -> Navigate to sign in
         if credentials and analysis.is_on_register_path:
-            login_link_opt = next((o for o in analysis.options if o.method_type == "native_login"), None)
+            login_link_opt = next((o for o in options if o.method_type == "native_login"), None)
             if login_link_opt:
                 return (
                     login_link_opt,
@@ -340,7 +343,7 @@ class AuthStrategyEvaluator:
         # redirects to external providers that cannot be completed autonomously.
         # This is NOT a viable fallback when native registration did not immediately redirect.
         oauth_opts = [
-            o for o in analysis.options
+            o for o in options
             if o.method_type == "oauth" and f"oauth:{o.provider}" not in attempted_keys
         ]
         if oauth_opts:

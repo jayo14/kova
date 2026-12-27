@@ -71,6 +71,8 @@ from app.engine.execution.control import (
 )
 
 
+from app.engine.safety.destructive_guard import may_create_test_accounts
+
 logger = logging.getLogger(__name__)
 
 # Maximum execution duration in seconds (PRD §22) - patient 600s buffer for sleeping/slow hosts
@@ -2186,71 +2188,79 @@ class FlowRunner:
         if getattr(ctx, "registration_tried", False):
             return False
         ctx.registration_tried = True
-        try:
-            logger.info("Attempting automatic test account registration fallback on %s", current_page_url)
-            random_suffix = secrets.token_hex(4)
-            auto_email = f"kova-tester-{random_suffix}@example.com"
-            auto_pass = f"KovaPass!{random_suffix}"
-
+        if not may_create_test_accounts(ctx.safety_restrictions):
             ctx.record_event(EventTypes.RECOVERY_STARTED, {
-                "strategy": "auth_auto_registration",
-                "message": f"Attempting on-the-fly test account registration on {current_page_url}.",
-                "email": auto_email,
+                "strategy": "auth_needs_login",
+                "message": "This page needs a login. Add one to the project, or allow Kova to create test accounts in its settings.",
                 "expected_destination": expected_destination or ctx.target_url,
             })
             await self._emit_events(ctx, event_recorder)
+        else:
+            try:
+                logger.info("Attempting automatic test account registration fallback on %s", current_page_url)
+                random_suffix = secrets.token_hex(4)
+                auto_email = f"kova-tester-{random_suffix}@example.com"
+                auto_pass = f"KovaPass!{random_suffix}"
 
-            signup_ok, signup_msg = await perform_login(
-                browser.page,
-                email=auto_email,
-                password=auto_pass,
-                name="Kova Tester",
-                is_signup=True,
-            )
-            if signup_ok:
-                logger.info("On-the-fly test account registration succeeded as %s", auto_email)
-                from app.engine.credentials.models import Credential as EngineCredential
-                ctx.credentials.add(EngineCredential(id=f"auto-{random_suffix}", email=auto_email, password=auto_pass))
-                ctx.credentials.add(EngineCredential(id="default", email=auto_email, password=auto_pass))
-                ctx.credentials.add(EngineCredential(id="login", email=auto_email, password=auto_pass))
-
-                # Persist to project credentials table if DB is accessible
-                try:
-                    from app.infrastructure.database.session import async_session_factory
-                    from app.modules.executions.repository import ExecutionRepository
-                    from app.modules.flows.repository import FlowRepository
-                    from app.modules.credentials.repository import CredentialRepository
-                    import uuid
-                    async with async_session_factory() as cred_db:
-                        exec_repo = ExecutionRepository(cred_db)
-                        exec_row = await exec_repo.get_by_id(uuid.UUID(ctx.execution_id))
-                        if exec_row and exec_row.flow_id:
-                            flow_repo = FlowRepository(cred_db)
-                            flow_row = await flow_repo.get_by_id(exec_row.flow_id)
-                            if flow_row and flow_row.project_id:
-                                cred_repo = CredentialRepository(cred_db)
-                                await cred_repo.create(
-                                    project_id=flow_row.project_id,
-                                    name=f"auto-healed-{random_suffix}",
-                                    email=auto_email,
-                                    password=auto_pass,
-                                )
-                                await cred_db.commit()
-                except Exception as db_save_err:
-                    logger.debug("Could not persist auto-healed credential to project: %s", db_save_err)
-
-                ctx.record_event(EventTypes.AI_ASSISTED, {
-                    "healing_type": "auth_account_created",
-                    "original_auth_url": current_page_url,
-                    "destination": browser.page.url,
-                    "authenticated_as": auto_email,
-                    "message": "Created new test account on the fly to bypass auth wall.",
+                ctx.record_event(EventTypes.RECOVERY_STARTED, {
+                    "strategy": "auth_auto_registration",
+                    "message": f"Attempting on-the-fly test account registration on {current_page_url}.",
+                    "email": auto_email,
+                    "expected_destination": expected_destination or ctx.target_url,
                 })
-
                 await self._emit_events(ctx, event_recorder)
-                return True
-        except Exception as reg_err:
-            logger.debug("On-the-fly registration attempt failed: %s", reg_err)
+
+                signup_ok, signup_msg = await perform_login(
+                    browser.page,
+                    email=auto_email,
+                    password=auto_pass,
+                    name="Kova Tester",
+                    is_signup=True,
+                )
+                if signup_ok:
+                    logger.info("On-the-fly test account registration succeeded as %s", auto_email)
+                    from app.engine.credentials.models import Credential as EngineCredential
+                    ctx.credentials.add(EngineCredential(id=f"auto-{random_suffix}", email=auto_email, password=auto_pass))
+                    ctx.credentials.add(EngineCredential(id="default", email=auto_email, password=auto_pass))
+                    ctx.credentials.add(EngineCredential(id="login", email=auto_email, password=auto_pass))
+
+                    # Persist to project credentials table if DB is accessible
+                    try:
+                        from app.infrastructure.database.session import async_session_factory
+                        from app.modules.executions.repository import ExecutionRepository
+                        from app.modules.flows.repository import FlowRepository
+                        from app.modules.credentials.repository import CredentialRepository
+                        import uuid
+                        async with async_session_factory() as cred_db:
+                            exec_repo = ExecutionRepository(cred_db)
+                            exec_row = await exec_repo.get_by_id(uuid.UUID(ctx.execution_id))
+                            if exec_row and exec_row.flow_id:
+                                flow_repo = FlowRepository(cred_db)
+                                flow_row = await flow_repo.get_by_id(exec_row.flow_id)
+                                if flow_row and flow_row.project_id:
+                                    cred_repo = CredentialRepository(cred_db)
+                                    await cred_repo.create(
+                                        project_id=flow_row.project_id,
+                                        name=f"auto-healed-{random_suffix}",
+                                        email=auto_email,
+                                        password=auto_pass,
+                                    )
+                                    await cred_db.commit()
+                    except Exception as db_save_err:
+                        logger.debug("Could not persist auto-healed credential to project: %s", db_save_err)
+
+                    ctx.record_event(EventTypes.AI_ASSISTED, {
+                        "healing_type": "auth_account_created",
+                        "original_auth_url": current_page_url,
+                        "destination": browser.page.url,
+                        "authenticated_as": auto_email,
+                        "message": "Created new test account on the fly to bypass auth wall.",
+                    })
+
+                    await self._emit_events(ctx, event_recorder)
+                    return True
+            except Exception as reg_err:
+                logger.debug("On-the-fly registration attempt failed: %s", reg_err)
 
         # Check if page has bot protection/CAPTCHA challenge requiring human checkpoint
         try:
@@ -3222,7 +3232,7 @@ class FlowRunner:
         safety = getattr(ctx, "safety_restrictions", None)
         if safety:
             prod_allowed = safety.get("production_access_allowed") if isinstance(safety, dict) else getattr(safety, "production_access_allowed", False)
-            forbidden_routes = safety.get("forbidden_routes") if isinstance(safety, dict) else (getattr(safety, "forbidden_routes", []) or [])
+            forbidden_routes = (safety.get("forbidden_routes") if isinstance(safety, dict) else getattr(safety, "forbidden_routes", None)) or []
             if action_type == "navigate":
                 dest_url = raw_action.get("value") or raw_action.get("url") or ctx.target_url or ""
                 dest_lower = dest_url.lower()

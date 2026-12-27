@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 
 from celery.exceptions import SoftTimeLimitExceeded
 from app.workers.celery_app import celery_app
+from app.engine.safety.destructive_guard import may_create_test_accounts
 import app.modules.exploration.models  # noqa: F401
 import app.modules.projects.models  # noqa: F401
 import app.modules.users.models  # noqa: F401
@@ -273,6 +274,7 @@ async def _run_exploration_async(
                 project_id=session.project_id,
                 db_session=db,
                 allow_invalid_target=allow_invalid_target,
+                may_create_accounts=bool(session.project_id) and may_create_test_accounts(project.safety_restrictions),
             )
     
             exploration_task: asyncio.Task | None = None

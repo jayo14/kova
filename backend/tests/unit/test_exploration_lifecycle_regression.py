@@ -164,6 +164,8 @@ class FakePage:
 
 
 class FakeEngine:
+    may_create_accounts = True  # the owner has allowed test accounts
+
     def __init__(self, site: FakeSite):
         self.site = site
 

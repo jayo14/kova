@@ -4,6 +4,13 @@ from app.engine.safety.patterns import is_destructive
 from app.modules.projects.schemas import SafetyRestrictions
 
 
+def may_create_test_accounts(safety: Any | None) -> bool:
+    """Whether the owner has said Kova may sign itself up to their app."""
+    if isinstance(safety, dict):
+        return safety.get("test_accounts_allowed") is True
+    return getattr(safety, "test_accounts_allowed", None) is True
+
+
 class DestructiveActionBlocked(Exception):
     def __init__(self, action_label: str, reason: str):
         self.action_label = action_label

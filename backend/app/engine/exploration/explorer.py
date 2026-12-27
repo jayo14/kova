@@ -113,7 +113,9 @@ class ExplorationEngine:
         project_id: uuid.UUID | None = None,
         db_session: Any | None = None,
         allow_invalid_target: bool = False,
+        may_create_accounts: bool = False,
     ):
+        self.may_create_accounts = may_create_accounts
         self.exploration_id = exploration_id
         self.url = url
         self.goal = goal.strip() if goal else None
@@ -1671,7 +1673,22 @@ class ExplorationEngine:
                             or has_signup_dom
                         )
 
-                        if can_self_register:
+                        if can_self_register and not self.may_create_accounts:
+                            hostname = urlparse(self.url).hostname or "application"
+                            cred_req = CredentialRequest(
+                                type="registration",
+                                reason=(
+                                    f"{hostname} needs an account. Give Kova a test login, or allow it to "
+                                    "create test accounts in this app's settings."
+                                ),
+                            ).model_dump()
+                            await self._emit("auth.required", {"request": cred_req})
+                            await self._emit("progress", {
+                                "id": "exp-auth-barrier",
+                                "message": "Authentication barrier — mapping accessible areas",
+                                "status": "active",
+                            })
+                        elif can_self_register:
                             await self._emit("progress", {
                                 "id": "exp-auth-selfreg",
                                 "message": "Investigating application access via self-registration",

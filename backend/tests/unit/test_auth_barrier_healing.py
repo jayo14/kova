@@ -1,5 +1,6 @@
 """Unit tests for resilient auth barrier healing and multi-credential fallback in FlowRunner."""
 
+from types import SimpleNamespace
 import uuid
 from datetime import datetime, timezone, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -113,8 +114,9 @@ async def test_runner_heals_auth_barrier_iterating_credentials():
 
 
 @pytest.mark.asyncio
-async def test_runner_heals_auth_barrier_with_auto_registration():
-    """Verify that when no existing credentials succeed, FlowRunner falls back to automatic on-the-fly registration."""
+@pytest.mark.parametrize("allowed", [True, False])
+async def test_runner_creates_a_test_account_only_when_the_owner_allows_it(allowed):
+    """With no login to use, Kova signs itself up only if the project says it may."""
     runner = FlowRunner()
     exec_id = uuid.uuid4()
 
@@ -162,11 +164,15 @@ async def test_runner_heals_auth_barrier_with_auto_registration():
             success_condition={"url_matches": "/dashboard"},
             credential_store=CredentialStore(),  # No credentials provided
             target_url="https://example.com",
+            project=SimpleNamespace(
+                safety_restrictions={"test_accounts_allowed": allowed}, execution_limits=None, browser_settings=None,
+            ),
         )
 
-        assert res["success"] is True
-        assert len(registered_users) == 1
-        assert registered_users[0].startswith("kova-tester-")
+        assert len(registered_users) == (1 if allowed else 0)
+        if allowed:
+            assert res["success"] is True
+            assert registered_users[0].startswith("kova-tester-")
 
 
 @pytest.mark.asyncio

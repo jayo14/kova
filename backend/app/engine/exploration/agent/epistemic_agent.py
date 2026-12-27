@@ -782,7 +782,10 @@ class EpistemicExplorationAgent:
         # Evaluate authentication doors before doing blind BFS/crawling
         if not self.understanding.is_currently_authenticated and not self.understanding.auth_blocked:
             if analysis.is_auth_surface or analysis.has_registration_link or analysis.has_native_login or analysis.has_registration_form:
-                strategy, justification = AuthStrategyEvaluator.select_strategy(analysis, self.credentials, self.understanding)
+                strategy, justification = AuthStrategyEvaluator.select_strategy(
+                    analysis, self.credentials, self.understanding,
+                    may_register=getattr(self.engine, "may_create_accounts", None) is True,
+                )
                 if strategy is not None:
                     summary = analysis.options_summary()
                     await self._emit_progress(f"Discovered authentication options: {summary}")

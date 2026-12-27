@@ -28,6 +28,8 @@ class SafetyRestrictions(BaseModel):
     production_access_allowed: bool = False
     payment_actions_allowed: bool = False
     account_deletion_allowed: bool = False
+    # Signing up writes to the owner's data and may email them, so they say yes first.
+    test_accounts_allowed: bool = False
     destructive_action_allowlist: list[str] = Field(default_factory=list)
     forbidden_routes: list[str] = Field(default_factory=list)
     forbidden_selectors: list[str] = Field(default_factory=list)

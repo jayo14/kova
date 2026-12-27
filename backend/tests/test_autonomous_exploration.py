@@ -563,7 +563,7 @@ def test_auth_strategy_selection_prioritizes_credentials_then_registration_over_
 
     # Scenario B: No credentials provided -> Native self-registration link selected over OAuth
     und_b = ApplicationUnderstanding(target_url="https://app.test/login")
-    strat_b, just_b = AuthStrategyEvaluator.select_strategy(analysis, None, und_b)
+    strat_b, just_b = AuthStrategyEvaluator.select_strategy(analysis, None, und_b, may_register=True)
     assert strat_b is not None
     assert strat_b.method_type == "self_registration"
     assert strat_b.target_url == "https://app.test/register"
@@ -591,7 +591,7 @@ def test_repetitive_failed_oauth_prevention():
     und.record_auth_attempt("oauth", "google", success=False, outcome="OAuth popup closed without authentication")
 
     # When evaluating, google OAuth should NOT be selected
-    strat, just = AuthStrategyEvaluator.select_strategy(analysis, None, und)
+    strat, just = AuthStrategyEvaluator.select_strategy(analysis, None, und, may_register=True)
     assert strat is not None
     assert strat.method_type == "self_registration"
     assert strat.target_url == "https://app.test/signup"
@@ -610,6 +610,7 @@ async def test_epistemic_agent_emits_structured_auth_progress_and_prioritizes_en
     page.locators["#register-btn"] = MockLocator("#register-btn")
 
     engine = AsyncMock()
+    engine.may_create_accounts = True
     obs_login = {
         "url": "https://app.test/login",
         "controls": [

@@ -222,6 +222,8 @@ async def test_exploration_preserves_discoveries_and_public_missions_on_auth_bar
         # Public journeys exist, so status is READY
         assert result["status"] == ExplorationStatus.READY
         assert result["credential_request"] is not None
+        # Nobody allowed test accounts, so Kova asks and does not sign itself up.
+        assert "create test accounts" in result["credential_request"]["reason"]
 
 
 @pytest.mark.asyncio
