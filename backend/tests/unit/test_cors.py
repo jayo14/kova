@@ -1,3 +1,4 @@
+from redis.asyncio import Redis as AsyncRedis
 import pytest
 from httpx import AsyncClient, ASGITransport
 
@@ -50,7 +51,7 @@ async def test_health_routes_separate_liveness_from_readiness(monkeypatch):
             return Connection()
 
     monkeypatch.setattr(main, "engine", Engine())
-    monkeypatch.setattr(main.Redis, "from_url", lambda *args, **kwargs: RedisClient())
+    monkeypatch.setattr(AsyncRedis, "from_url", lambda *args, **kwargs: RedisClient())
     monkeypatch.setattr(celery_app.control, "inspect", lambda timeout: Inspector())
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:

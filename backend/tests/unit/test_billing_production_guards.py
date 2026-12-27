@@ -1,5 +1,6 @@
 """Tests for production billing and email guards, mock isolation, and readiness reporting."""
 
+from redis.asyncio import Redis as AsyncRedis
 import uuid
 import pytest
 from fastapi import HTTPException
@@ -211,7 +212,7 @@ async def test_readiness_reports_live_integrations(monkeypatch):
             return {"worker@test": {"ok": "pong"}}
 
     monkeypatch.setattr(type(main.engine), "connect", lambda self: Connection())
-    monkeypatch.setattr(main.Redis, "from_url", lambda *args, **kwargs: RedisClient())
+    monkeypatch.setattr(AsyncRedis, "from_url", lambda *args, **kwargs: RedisClient())
     monkeypatch.setattr(celery_app.control, "inspect", lambda *args, **kwargs: Inspector())
 
     monkeypatch.setattr(settings, "ENVIRONMENT", "development")
@@ -254,7 +255,7 @@ async def test_optional_integrations_do_not_take_production_out_of_service(monke
             return {"worker@test": {"ok": "pong"}}
 
     monkeypatch.setattr(type(main.engine), "connect", lambda self: Connection())
-    monkeypatch.setattr(main.Redis, "from_url", lambda *args, **kwargs: RedisClient())
+    monkeypatch.setattr(AsyncRedis, "from_url", lambda *args, **kwargs: RedisClient())
     monkeypatch.setattr(celery_app.control, "inspect", lambda *args, **kwargs: Inspector())
 
     monkeypatch.setattr(settings, "ENVIRONMENT", "production")
