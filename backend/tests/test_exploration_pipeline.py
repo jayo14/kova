@@ -90,6 +90,8 @@ class TestScreenshotStorage:
         # When RumptyCloud is configured, returns RumptyCloud URL
         monkeypatch.setattr(settings, "RUMPTYCLOUD_S3_ENDPOINT", "https://s3.rumptycloud.com")
         monkeypatch.setattr(settings, "RUMPTYCLOUD_BUCKET_NAME", "kova-screenshots")
+        monkeypatch.setattr(settings, "RUMPTYCLOUD_ACCESS_KEY_ID", "test-key")
+        monkeypatch.setattr(settings, "RUMPTYCLOUD_SECRET_ACCESS_KEY", "test-secret")
         url = storage.get_public_url("test.png", "exp-123")
         assert url is not None
         assert "rumptycloud" in url

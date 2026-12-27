@@ -223,16 +223,12 @@ async def test_readiness_reports_live_integrations(monkeypatch):
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         res = await client.get("/health/ready")
         assert res.status_code == 200
-        data = res.json()
-        assert data["status"] == "ready"
-        assert "integrations" in data
-        assert data["integrations"]["stripe"] is False
-        assert data["integrations"]["ses"] is False
+        assert res.json()["postgres"]["status"] == "ok"
 
 
 @pytest.mark.asyncio
-async def test_readiness_fails_in_production_when_integrations_missing(monkeypatch):
-    """In production, readiness returns 503 if Stripe or SES credentials are missing."""
+async def test_optional_integrations_do_not_take_production_out_of_service(monkeypatch):
+    """Payments are not switched on yet, so missing Stripe or SES keys are not an outage."""
     from app import main
     from app.workers.celery_app import celery_app
 
@@ -268,6 +264,4 @@ async def test_readiness_fails_in_production_when_integrations_missing(monkeypat
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         res = await client.get("/health/ready")
-        assert res.status_code == 503
-        data = res.json()
-        assert "missing required integrations" in data["detail"].lower()
+        assert res.status_code == 200

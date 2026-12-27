@@ -128,15 +128,13 @@ async def test_capability_extractor_actions():
     action_names = [a.name for a in actions]
     assert "Enroll Now" in action_names
 
+    # Effects come from what a control is, never from product words such as "enroll".
     enroll_act = next(a for a in actions if a.name == "Enroll Now")
-    assert enroll_act.mutates == ["enrolled"]
-    assert enroll_act.source == "heuristic"
-    assert enroll_act.confidence == 0.65
-
-    cap_names = {c.name for c in caps}
-    assert "course_enrollment" in cap_names
-    state_keys = {s.key for s in states}
-    assert "enrolled" in state_keys
+    assert enroll_act.mutates == []
+    submit_act = next(a for a in actions if a.name == "Submit Feedback")
+    assert submit_act.mutates == ["form_submitted"]
+    assert submit_act.source == "heuristic"
+    assert "enrolled" not in {s.key for s in states}
 
 
 def test_invariant_inferrer_proposals():

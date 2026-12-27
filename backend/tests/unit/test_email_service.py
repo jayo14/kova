@@ -100,6 +100,7 @@ def test_email_service_sends_via_sesv2_with_configuration_set(email_service_inst
 
 
 def test_email_service_custom_configuration_set_and_sender(email_service_instance, monkeypatch):
+    monkeypatch.setattr(settings, "SES_FROM_EMAIL", "kova@example.com")
     monkeypatch.setattr(settings, "AWS_ACCESS_KEY_ID", "test-key")
     monkeypatch.setattr(settings, "AWS_SECRET_ACCESS_KEY", "test-secret")
 

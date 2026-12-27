@@ -31,7 +31,7 @@ from app.engine.exploration.explorer import ExplorationEngine
 
 
 def test_real_render_capture_headers_file_exists():
-    capture_path = Path("backend/tests/fixtures/platform_captures/render_cold_first_byte.txt")
+    capture_path = Path(__file__).parents[1] / "fixtures/platform_captures/render_cold_first_byte.txt"
     assert capture_path.exists(), f"Capture file not found at {capture_path}"
     content = capture_path.read_text()
     assert "# REAL" in content

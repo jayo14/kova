@@ -51,4 +51,4 @@ async def test_postgres_readiness_degradation():
         with patch.object(type(engine), "connect", side_effect=Exception("Database connection failure")):
             res = await client.get("/health/ready")
             assert res.status_code == 503
-            assert res.json()["detail"] == "Service dependencies unavailable"
+            assert res.json()["postgres"] == {"status": "unreachable", "error": "unavailable"}
