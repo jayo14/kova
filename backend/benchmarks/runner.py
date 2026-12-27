@@ -437,6 +437,8 @@ class BenchmarkRunner:
         finally:
             await browser.close()
             setattr(ai_settings, "AI_PROVIDER", orig_provider_setting)
+            # Or whatever runs next in this process would use the fake mailbox.
+            set_temp_email_provider(None)
 
         expected = len(fixture.known_defects)
         false_negatives = max(0, expected - detected_defects)
