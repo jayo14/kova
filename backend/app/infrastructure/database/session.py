@@ -44,7 +44,11 @@ def _strip_sslmode(url: str) -> tuple[str, dict]:
     return cleaned_url, ssl_kwargs
 
 
-def _create_engine_safely(url: str) -> AsyncEngine:
+def _create_engine(url: str) -> AsyncEngine:
+    """The shared engine. A bad DATABASE_URL stops start-up: falling back to some
+    other database would quietly read and write the wrong data."""
+    if not url.startswith("postgresql"):
+        return create_async_engine(url)
     connect_args: dict = {
         "server_settings": {
             "tcp_keepalives_idle": "60",
@@ -53,51 +57,21 @@ def _create_engine_safely(url: str) -> AsyncEngine:
         },
         "command_timeout": 60,
     }
-
     cleaned_url, ssl_kwargs = _strip_sslmode(url)
     connect_args.update(ssl_kwargs)
-
-    try:
-        return create_async_engine(
-            cleaned_url,
-            echo=False,
-            pool_pre_ping=True,
-            pool_size=10,
-            max_overflow=20,
-            pool_timeout=30,
-            pool_recycle=300,
-            connect_args=connect_args,
-        )
-    except Exception as e:
-        logger.error(
-            "Failed to initialize database engine for URL (%s): %s. Falling back to default URL (%s).",
-            cleaned_url,
-            e,
-            DEFAULT_DATABASE_URL,
-        )
-        fallback_url, fallback_ssl = _strip_sslmode(DEFAULT_DATABASE_URL)
-        fallback_connect_args: dict = {
-            "server_settings": {
-                "tcp_keepalives_idle": "60",
-                "tcp_keepalives_interval": "10",
-                "tcp_keepalives_count": "5",
-            },
-            "command_timeout": 60,
-        }
-        fallback_connect_args.update(fallback_ssl)
-        return create_async_engine(
-            fallback_url,
-            echo=False,
-            pool_pre_ping=True,
-            pool_size=10,
-            max_overflow=20,
-            pool_timeout=30,
-            pool_recycle=300,
-            connect_args=fallback_connect_args,
-        )
+    return create_async_engine(
+        cleaned_url,
+        echo=False,
+        pool_pre_ping=True,
+        pool_size=10,
+        max_overflow=20,
+        pool_timeout=30,
+        pool_recycle=300,
+        connect_args=connect_args,
+    )
 
 
-engine = _create_engine_safely(settings.DATABASE_URL)
+engine = _create_engine(settings.DATABASE_URL)
 
 async_session_factory = async_sessionmaker(
     engine,

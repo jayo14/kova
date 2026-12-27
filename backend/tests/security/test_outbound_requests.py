@@ -9,6 +9,7 @@ import pytest
 
 from app.config.settings import settings
 from app.engine.exploration.explorer import ExplorationEngine
+from app.infrastructure.database.session import _create_engine
 
 
 @contextmanager
@@ -49,3 +50,8 @@ async def test_warming_up_a_site_does_not_follow_it_somewhere_private(monkeypatc
 
     assert private_requests == []
     assert result["success"] is False
+
+
+def test_a_bad_database_address_stops_start_up_instead_of_using_another():
+    with pytest.raises(Exception):
+        _create_engine("not a database address")
