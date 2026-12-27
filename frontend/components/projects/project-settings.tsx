@@ -57,6 +57,9 @@ export function ProjectSettingsDialog({
   const [accountDeletionAllowed, setAccountDeletionAllowed] = useState(
     project.safetyRestrictions?.accountDeletionAllowed ?? false
   );
+  const [testAccountsAllowed, setTestAccountsAllowed] = useState(
+    project.safetyRestrictions?.testAccountsAllowed ?? false
+  );
   const [error, setError] = useState<string | null>(null);
 
   const [isDeleting, setIsDeleting] = useState(false);
@@ -103,6 +106,9 @@ export function ProjectSettingsDialog({
           maxAgentTurns: Number(maxTurns),
         },
         safetyRestrictions: {
+          // Keep the rules this form does not show; saving must not erase them.
+          ...project.safetyRestrictions,
+          testAccountsAllowed,
           productionAccessAllowed: productionAllowed,
           paymentActionsAllowed: paymentAllowed,
           accountDeletionAllowed: accountDeletionAllowed,
@@ -330,6 +336,21 @@ export function ProjectSettingsDialog({
                     />
                     <span>Allow account deletion operations</span>
                   </label>
+
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={testAccountsAllowed}
+                      onChange={(e) => setTestAccountsAllowed(e.target.checked)}
+                      disabled={isPending || isDeleting}
+                    />
+                    <span>Let Kova create test accounts when a page needs a login</span>
+                  </label>
+                  {testAccountsAllowed && (
+                    <p className="text-[11px] text-amber-500 pl-6">
+                      Accounts use made-up @example.com addresses and appear in your app&apos;s data.
+                    </p>
+                  )}
                 </div>
               </div>
             )}

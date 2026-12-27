@@ -178,6 +178,7 @@ export interface SafetyRestrictions {
   productionAccessAllowed: boolean;
   paymentActionsAllowed: boolean;
   accountDeletionAllowed: boolean;
+  testAccountsAllowed: boolean;
   destructiveActionAllowlist: string[];
   forbiddenRoutes: string[];
   forbiddenSelectors: string[];
