@@ -255,7 +255,7 @@ async def test_explorer_protected_feature_routes_are_discovered(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_explorer_element_journeys_complement_few_routes(monkeypatch):
+async def test_explorer_offers_no_journey_it_could_not_check(monkeypatch):
     explorer = ExplorationEngine(
         exploration_id=uuid.uuid4(),
         url="https://app.example.com",
@@ -281,17 +281,12 @@ async def test_explorer_element_journeys_complement_few_routes(monkeypatch):
     discoveries, missions = await explorer._discover_workflows(DummyPage(), observation, "Student")
 
     mission_names = [m.name for m in missions]
-    # Interactive elements should be included as journeys when route count is low
-    assert any("Create Quiz" in name for name in mission_names)
-    assert any("Generate Flashcards" in name for name in mission_names)
-    # The recommended mission should NOT be settings, it should be one of the features
-    rec = next((m for m in missions if m.recommended), None)
-    assert rec is not None
-    assert "Settings" not in rec.name
-
+    # A button whose result nobody has seen cannot be checked, so it is not offered as a journey.
+    assert not any("Create Quiz" in name or "Generate Flashcards" in name for name in mission_names)
+    assert mission_names == ["Open Settings"]
 
 @pytest.mark.asyncio
-async def test_explorer_extract_page_links_identifies_buttons():
+async def test_explorer_does_not_list_buttons_as_pages():
     explorer = ExplorationEngine(exploration_id=uuid.uuid4(), url="https://quiza.example.com")
 
     class MockPage:
@@ -302,12 +297,8 @@ async def test_explorer_extract_page_links_identifies_buttons():
             ]
 
     links = await explorer._extract_page_links(MockPage(), urlparse("https://quiza.example.com"))
-    button_links = [l for l in links if l.get("is_button")]
-    assert len(button_links) == 1
-    btn = button_links[0]
-    assert btn["text"] == "Create New Quiz"
-    assert btn["path"] == "#action/create-new-quiz"
-    assert btn["selector"] == "button:has-text('Create New Quiz')"
+    # A button is a control on a page, not an address that can be visited.
+    assert [link["path"] for link in links] == ["/quizzes"]
 
 
 def test_explorer_build_feature_mission_handles_button_actions():
