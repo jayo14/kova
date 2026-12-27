@@ -25,7 +25,7 @@ jobs:
     env:
       ENVIRONMENT: test
       DEBUG: "true"
-      DATABASE_URL: sqlite+aiosqlite:///:memory:
+      DATABASE_URL: "sqlite+aiosqlite:///:memory:"
       REDIS_URL: redis://localhost:6379/0
       JWT_SECRET_KEY: test-secret-key-that-is-at-least-32-chars-long
       CREDENTIAL_ENCRYPTION_KEY: dGVzdC1rZXktdGhhdC1pcy0zMi1ieXRlcy1sb25nISE=

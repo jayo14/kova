@@ -15,11 +15,13 @@ on:
 jobs:
   run-kova-flows:
     name: Run and Verify Kova Product Flows
-    # Only run if Kova CI credentials are configured in GitHub Secrets
-    if: ${{ secrets.KOVA_API_TOKEN != '' && secrets.KOVA_PROJECT_ID != '' }}
     runs-on: ubuntu-latest
+    # A job condition cannot read secrets, so each step checks this instead.
+    env:
+      KOVA_CONFIGURED: ${{ secrets.KOVA_API_TOKEN != '' && secrets.KOVA_PROJECT_ID != '' }}
     steps:
       - name: Trigger Kova CI Run
+        if: env.KOVA_CONFIGURED == 'true'
         id: kova_run
         env:
           KOVA_API_URL: ${{ secrets.KOVA_API_URL || 'https://api.kova.dev' }}
@@ -46,6 +48,7 @@ jobs:
           echo "execution_ids=$EXECUTION_IDS" >> "$GITHUB_OUTPUT"
 
       - name: Monitor Executions & Verify Reports
+        if: env.KOVA_CONFIGURED == 'true'
         env:
           KOVA_API_URL: ${{ secrets.KOVA_API_URL || 'https://api.kova.dev' }}
           KOVA_API_TOKEN: ${{ secrets.KOVA_API_TOKEN }}
