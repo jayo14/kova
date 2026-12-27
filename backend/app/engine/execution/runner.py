@@ -2185,7 +2185,11 @@ class FlowRunner:
             else:
                 logger.info("Login as %s did not succeed: %s. Trying subsequent credentials if available.", cred_to_use.email, login_msg)
 
-        # On-the-fly registration fallback if all existing credentials failed or none configured
+        # On-the-fly registration fallback if all existing credentials failed or none configured.
+        # Once per run: a site that refused to register Kova will refuse again.
+        if getattr(ctx, "registration_tried", False):
+            return False
+        ctx.registration_tried = True
         try:
             logger.info("Attempting automatic test account registration fallback on %s", current_page_url)
             random_suffix = secrets.token_hex(4)

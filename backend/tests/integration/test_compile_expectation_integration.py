@@ -42,7 +42,7 @@ async def test_vacuous_expectation_results_in_unverified_run(test_server):
     runner = FlowRunner()
     result = await runner.execute(
         execution_id=uuid.uuid4(),
-        flow_steps=[],
+        flow_steps=[{"type": "navigate", "value": test_server}],
         target_url=test_server,
         objective="Look around",
         expected_outcome="main container exists",
