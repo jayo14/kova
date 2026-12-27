@@ -113,67 +113,30 @@ def _make_executor(app_url: str, mail_url: str, cred_store, with_email=True) -> 
     )
 
 
-# ── The benchmark (§31) ─────────────────────────────────────────────
+# ── Without a model (§31) ───────────────────────────────────────────
+# Kova does not replay a canned recovery script on an unknown site. Completing
+# this journey needs a real model, which this suite does not call.
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("variant", ["a", "b", "c"])
-async def test_forgot_password_benchmark_all_variants(fixture_env, agent_credential_store, variant):
-    """Full workflow, parameterized over 3 UI variants — proves semantic learning."""
-    app_url, mail_url, fx = fixture_env
+@pytest.mark.parametrize("variant", ["a", "b", "c", "d", "g", "i", "j", "m"])
+async def test_without_a_model_the_agent_asks_for_help_and_changes_nothing(
+    fixture_env, agent_credential_store, variant,
+):
+    app_url, mail_url, _ = fixture_env
     executor = _make_executor(app_url, mail_url, agent_credential_store)
 
-    objective = (
-        "Test the forgot password functionality. If the account does not exist, "
-        "create one using a temporary email address, log out, then use that same "
-        "email address to test the forgot password flow."
-    )
-
     async with BrowserSession() as browser:
-        # Point the fixture's email links at the REAL running host so the
-        # mailbox link validation (same-host policy) accepts them.
         await browser.navigate(f"{app_url}/?v={variant}")
         outcome = await executor.run(
             browser,
-            objective=objective,
+            objective="Test the forgot password functionality, creating an account if needed.",
             target_url=f"{app_url}/?v={variant}",
         )
 
-    facts = " ".join(outcome.facts)
-    identity_email = executor_mail_email(executor)
-
-    # Identity invariant: ONE email for the whole execution (§9)
-    assert identity_email, f"agent never established an identity; outcome={outcome.to_dict()}"
-    assert identity_email in facts, "identity email must appear in established facts"
-
-    # The account was created with THE identity email
-    account = ACCOUNTS.get(identity_email.lower())
-    assert account is not None, "agent did not create the account with the persistent identity"
-    assert account["verified"] is True, "email verification was not completed"
-
-    # The NEW password was set via the reset flow (proves the full loop)
-    assert account["password"] == "NewPassword456!", (
-        f"password was not reset through the recovery flow; got {account['password']!r}"
-    )
-
-    # Truthful outcome
-    assert outcome.status in ("COMPLETED", "UNVERIFIED"), outcome.to_dict()
-    if outcome.status == "COMPLETED":
-        assert outcome.verification or outcome.facts
-
-
-def executor_mail_email(executor: AgentExecutor) -> str | None:
-    return executor_mail_identity(executor)
-
-
-def executor_mail_identity(executor: AgentExecutor) -> str | None:
-    # The executor's mailbox handle holds the created address
-    if executor.mailbox is not None:
-        return executor.mailbox.address
-    return None
-
-
-# ── Failure scenarios (§32) ─────────────────────────────────────────
+    assert outcome.status == "NEEDS_INPUT", outcome.to_dict()
+    assert not ACCOUNTS
+    assert executor.mailbox is None
 
 
 @pytest.mark.asyncio
