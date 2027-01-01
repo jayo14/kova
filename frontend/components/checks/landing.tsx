@@ -13,7 +13,14 @@ import { accent, heading } from "./type";
 import { PlanCard, PLANS } from "./plans";
 import { Walkthrough } from "./walkthrough";
 
-const BUILDERS = ["Lovable", "Bolt", "Replit", "v0", "Cursor"];
+const BUILDERS = [
+  ["Lovable", "/builders/lovable.svg"],
+  ["Bolt", "/builders/bolt.svg"],
+  ["Replit", "/builders/replit.png"],
+  ["v0", "/builders/v0.png"],
+  ["Cursor", "/builders/cursor.png"],
+  ["Base44", "/builders/base44.png"],
+];
 
 const STATEMENT =
   "The home page loads, so everything looks fine. Meanwhile, nobody has been able to pay you since Tuesday.";
@@ -96,10 +103,19 @@ function Statement() {
           </span>
         ))}
       </p>
-      <div className="mt-16 flex flex-wrap items-baseline gap-x-8 gap-y-3 sm:mt-24">
+      <div className="mt-16 flex flex-wrap items-center gap-x-8 gap-y-4 sm:mt-24">
         <p className="text-mut">For apps made with</p>
-        <ul className="flex flex-wrap gap-x-8 gap-y-2 font-heading text-2xl font-bold tracking-tight">
-          {BUILDERS.map((name) => <li key={name}>{name}</li>)}
+        <ul className="flex flex-wrap gap-x-8 gap-y-4 font-heading text-2xl font-bold tracking-tight">
+          {BUILDERS.map(([name, icon]) => (
+            <li key={name} className="flex items-center gap-2.5">
+              {/* On white, because some of these marks vanish on a dark page. */}
+              <span className="flex size-9 items-center justify-center overflow-hidden rounded-xl bg-white p-1">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={icon} alt="" width={28} height={28} loading="lazy" className="size-full rounded-lg object-contain" />
+              </span>
+              {name}
+            </li>
+          ))}
         </ul>
       </div>
     </section>

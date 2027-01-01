@@ -1,0 +1,55 @@
+# Kova's API, worker, Postgres and Redis on Pxxl. Steps: docs/deploy-pxxl.md
+#
+#   pxxl blueprint plan     show what would be created
+#   pxxl up                 create it and deploy
+#
+# No secret belongs in this file. Set them in each service's Secrets tab.
+
+[blueprint]
+name = "kova"
+
+[blueprint.env]
+ENVIRONMENT = "production"
+DEBUG = "false"
+LOG_FORMAT = "json"
+# The web app. Links in emails point here.
+FRONTEND_URL = "https://kova-x.vercel.app"
+# The web app passes requests on to the API, so a visitor is two proxies away.
+# Set this to 1 if browsers call the API directly.
+TRUSTED_PROXY_HOPS = "2"
+
+[blueprint.databases.db]
+engine = "postgres"
+version = "16"
+public = false
+backups = true
+
+[blueprint.databases.cache]
+engine = "redis"
+public = false
+
+# Answers requests. Applies database migrations before it starts.
+[blueprint.services.api]
+root = "backend"
+port = 8000
+
+[blueprint.services.api.env]
+KOVA_ROLE = "api"
+RUN_MIGRATIONS = "1"
+DATABASE_URL = "${{ db.DATABASE_PRIVATE_URL }}"
+REDIS_URL = "${{ cache.DATABASE_PRIVATE_URL }}"
+CELERY_BROKER_URL = "${{ cache.DATABASE_PRIVATE_URL }}"
+
+# Runs the browser and the daily checks. It answers Pxxl's health check on PORT
+# but has no public address. Chromium needs at least 2 GB of memory.
+[blueprint.services.worker]
+root = "backend"
+port = 8000
+private = true
+
+[blueprint.services.worker.env]
+KOVA_ROLE = "worker"
+WORKER_CONCURRENCY = "1"
+DATABASE_URL = "${{ db.DATABASE_PRIVATE_URL }}"
+REDIS_URL = "${{ cache.DATABASE_PRIVATE_URL }}"
+CELERY_BROKER_URL = "${{ cache.DATABASE_PRIVATE_URL }}"
