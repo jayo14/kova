@@ -54,7 +54,7 @@ _FILE_ENDINGS = (".pdf", ".zip", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".mp4"
 MOVE_MARK = "data-kova-move"
 MAX_PLACES = 24
 MAX_DEPTH = 4
-MAX_SECONDS = 150
+MAX_SECONDS = 80
 # Places that smell of nothing are worth a few looks, not the whole budget.
 LONG_SHOT = 10
 MAX_LONG_SHOTS = 5
