@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { DocsHeader } from "./docs-header";
 import { DocsSidebar } from "./docs-sidebar";
 import { MaterialIcon } from "@/components/shared/material-icon";
@@ -68,7 +69,7 @@ export function DocsShell({ navigation, children }: DocsShellProps) {
           <div className="flex flex-wrap items-center justify-center gap-2">
             <span>© {new Date().getFullYear()} Kova Technologies, Inc.</span>
             <span>•</span>
-            <span>Autonomous Software Testing</span>
+            <span>Know your app still works</span>
             <span>•</span>
             <a
               href="https://rumptycloud.com"
@@ -94,9 +95,9 @@ export function DocsShell({ navigation, children }: DocsShellProps) {
             <a href="https://github.com/jayo14/kova" target="_blank" rel="noreferrer" className="hover:text-foreground transition-colors">
               GitHub
             </a>
-            <a href="/dashboard" className="text-primary hover:underline font-medium">
-              Platform
-            </a>
+            <Link href="/" className="text-primary hover:underline font-medium">
+              Check an app
+            </Link>
           </div>
         </div>
       </footer>

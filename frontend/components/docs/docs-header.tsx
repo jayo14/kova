@@ -72,31 +72,34 @@ export function DocsHeader({ navigation, onToggleMobileNav }: DocsHeaderProps) {
               <MaterialIcon name="search" size={20} />
             </button>
 
-            <nav className="hidden md:flex items-center gap-4 text-xs font-medium text-muted-foreground">
-              <Link href="/dashboard" className="hover:text-foreground transition-colors">
-                Platform
+            <nav aria-label="Main" className="hidden md:flex items-center gap-4 text-xs font-medium text-muted-foreground">
+              <Link href="/apps" className="hover:text-foreground transition-colors">
+                My apps
               </Link>
-              <Link href="/explore" className="hover:text-foreground transition-colors">
-                Explore
+              <Link href="/" className="hover:text-foreground transition-colors">
+                Check an app
               </Link>
               <Link href="/status" className="hover:text-foreground transition-colors">
                 Status
               </Link>
             </nav>
 
-            <a
-              className="github-button"
-              href="https://github.com/jayo14/kova"
-              data-icon="octicon-star"
-              data-size="large"
-              data-show-count="true"
-              aria-label="Star jayo14/kova on GitHub"
-            >
-              Star
-            </a>
+            {/* Wrapped, because the script replaces the link. */}
+            <span className="hidden md:block">
+              <a
+                className="github-button"
+                href="https://github.com/jayo14/kova"
+                data-icon="octicon-star"
+                data-size="large"
+                data-show-count="true"
+                aria-label="Star jayo14/kova on GitHub"
+              >
+                Star
+              </a>
+            </span>
 
             <Link
-              href="/dashboard"
+              href="/apps"
               className={cn(
                 buttonVariants({ size: "sm" }),
                 "h-8 text-xs font-semibold px-3 rounded-lg gap-1.5 inline-flex items-center"

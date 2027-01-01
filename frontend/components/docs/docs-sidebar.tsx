@@ -71,11 +71,11 @@ export function DocsSidebar({ navigation, className, onLinkClick }: DocsSidebarP
           <span>Need help?</span>
         </div>
         <p className="text-muted-foreground text-[11px] leading-relaxed">
-          Join our developer community or inspect real CI runs in the dashboard.
+          See your own results, or tell us what is missing here.
         </p>
         <div className="pt-1 flex flex-col gap-1 text-[11px]">
-          <Link href="/dashboard" className="text-primary hover:underline flex items-center gap-1">
-            <span>Explore live executions</span>
+          <Link href="/apps" className="text-primary hover:underline flex items-center gap-1">
+            <span>Open My apps</span>
             <MaterialIcon name="arrow_forward" size={11} />
           </Link>
           <a

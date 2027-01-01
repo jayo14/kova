@@ -11,8 +11,10 @@ export interface DocHeading {
 export interface DocPage {
   slug: string;
   title: string;
+  seoTitle?: string;
   description?: string;
   group: string;
+  updated: string;
   contentHtml: string;
   headings: DocHeading[];
   prev?: { slug: string; title: string };
@@ -24,6 +26,7 @@ export interface DocNavigationItem {
   slug: string;
   href: string;
   description?: string;
+  updated: string;
 }
 
 export interface DocNavigationGroup {
@@ -37,6 +40,18 @@ export interface DocsConfig {
 }
 
 const DOCS_DIRECTORY = path.join(process.cwd(), "content/docs");
+/** For pages written before dates were kept. */
+const FIRST_PUBLISHED = "2026-10-30";
+
+export const docHref = (slug: string) => (slug === "index" ? "/docs" : `/docs/${slug}`);
+
+/** Links in the files are relative to the file, which only works at some addresses. */
+function absoluteLinks(html: string, slug: string): string {
+  return html.replace(/href="(?![/#]|[a-z][a-z+.-]*:)([^"]+)"/gi, (_, target: string) => {
+    const { pathname, hash } = new URL(target, `https://docs.invalid/docs/${slug}`);
+    return `href="${docHref(pathname.replace(/^\/docs\//, ""))}${hash}"`;
+  });
+}
 
 function slugify(text: string): string {
   return text
@@ -47,8 +62,17 @@ function slugify(text: string): string {
     .replace(/\s+/g, "-");
 }
 
+interface Frontmatter {
+  title?: string;
+  /** For search results, where the short title says too little. */
+  seoTitle?: string;
+  description?: string;
+  /** The day the words last changed, as YYYY-MM-DD. */
+  updated?: string;
+}
+
 function parseFrontmatter(rawContent: string): {
-  data: { title?: string; description?: string };
+  data: Frontmatter;
   content: string;
 } {
   const match = rawContent.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
@@ -58,7 +82,7 @@ function parseFrontmatter(rawContent: string): {
 
   const yamlBlock = match[1];
   const markdownContent = match[2];
-  const data: { title?: string; description?: string } = {};
+  const data: Frontmatter = {};
 
   for (const line of yamlBlock.split(/\r?\n/)) {
     const colonIdx = line.indexOf(":");
@@ -73,6 +97,8 @@ function parseFrontmatter(rawContent: string): {
       }
       if (key === "title") data.title = val;
       if (key === "description") data.description = val;
+      if (key === "seoTitle") data.seoTitle = val;
+      if (key === "updated") data.updated = val;
     }
   }
 
@@ -95,19 +121,22 @@ export function getDocsConfig(): DocsConfig {
           const filePath = path.join(DOCS_DIRECTORY, `${pSlug}.mdx`);
           let title = pSlug.split("/").pop()?.replace(/-/g, " ") || pSlug;
           let description: string | undefined = undefined;
+          let updated = FIRST_PUBLISHED;
 
           if (fs.existsSync(filePath)) {
             const fileRaw = fs.readFileSync(filePath, "utf-8");
             const { data } = parseFrontmatter(fileRaw);
             if (data.title) title = data.title;
             if (data.description) description = data.description;
+            if (data.updated) updated = data.updated;
           }
 
           return {
             title,
             slug: pSlug,
-            href: `/docs/${pSlug}`,
+            href: docHref(pSlug),
             description,
+            updated,
           };
         });
 
@@ -239,9 +268,9 @@ export async function getDocBySlug(slugArray: string[]): Promise<DocPage | null>
   const { data, content } = parseFrontmatter(fileRaw);
 
   activeHeadings = [];
-  const contentHtml = await marked.parse(
-    preprocessTabs(preprocessCallouts(content))
-  );
+  // The page already shows the title, and a page has one main heading.
+  const body = content.replace(/^\s*# [^\n]*\n/, "");
+  const contentHtml = absoluteLinks(await marked.parse(preprocessTabs(preprocessCallouts(body))), slug);
   const headings = activeHeadings;
   activeHeadings = [];
 
@@ -267,8 +296,10 @@ export async function getDocBySlug(slugArray: string[]): Promise<DocPage | null>
   return {
     slug,
     title: data.title || slug.split("/").pop() || "Documentation",
+    seoTitle: data.seoTitle,
     description: data.description,
     group: groupName,
+    updated: data.updated || FIRST_PUBLISHED,
     contentHtml,
     headings,
     prev,
