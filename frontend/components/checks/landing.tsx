@@ -5,16 +5,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { sessionToken } from "@/lib/api/checks";
-import { Explorer } from "./explorer";
+import { Coverage } from "./coverage";
+import { Daily } from "./daily";
 import { Hero } from "./hero";
-import { HowItWorks } from "./how-it-works";
 import { Reveal, useScrollProgress } from "./motion";
+import { accent, heading } from "./type";
 import { PlanCard, PLANS } from "./plans";
+import { Walkthrough } from "./walkthrough";
 
 const BUILDERS = ["Lovable", "Bolt", "Replit", "v0", "Cursor"];
 
 const STATEMENT =
-  "You built it in a weekend. Real people use it every day. If checkout breaks on a Tuesday, who tells you?";
+  "The home page loads, so everything looks fine. Meanwhile, nobody has been able to pay you since Tuesday.";
 
 const QUESTIONS = [
   ["Do I need to know how to code?", "No. You paste a link, and anything broken comes with a prompt you paste into the tool that built your app."],
@@ -25,9 +27,6 @@ const QUESTIONS = [
 ];
 
 const NAV = [["How it works", "#how"], ["What it checks", "#checks"], ["Pricing", "#pricing"]];
-
-const heading = "font-heading text-4xl font-bold leading-[1.05] tracking-[-0.03em] sm:text-6xl";
-const accent = "font-serif font-normal italic text-accent-ink";
 
 function startCheck() {
   const input = document.getElementById("app-url");
@@ -41,23 +40,10 @@ export function Landing() {
       <Nav />
       <main>
         <Hero />
-        <Builders />
         <Statement />
-
-        <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-5">
-          <Reveal>
-            <h2 className={`${heading} text-center`}>From link to <span className={accent}>answer.</span></h2>
-          </Reveal>
-          <div className="mt-10"><HowItWorks /></div>
-        </section>
-
-        <section id="checks" className="mx-auto mt-28 max-w-6xl scroll-mt-24 px-3 sm:px-5">
-          <Reveal>
-            <h2 className={`${heading} mb-12 px-2 sm:max-w-2xl`}>The parts that lose you <span className={accent}>customers.</span></h2>
-          </Reveal>
-          <Reveal><Explorer /></Reveal>
-        </section>
-
+        <Walkthrough />
+        <Coverage />
+        <Daily />
         <Pricing />
         <Questions />
         <Closing />
@@ -75,8 +61,8 @@ function Nav() {
   }, []);
 
   return (
-    <header className="fixed inset-x-0 top-4 z-30 px-3">
-      <div className="rise mx-auto flex max-w-3xl items-center justify-between rounded-full border border-ink/10 bg-surface/90 py-2 pl-6 pr-2 shadow-[0_10px_30px_-18px_rgba(42,23,13,0.4)] backdrop-blur">
+    <header className="fixed inset-x-0 top-6 z-30 px-6">
+      <div className="rise mx-auto flex max-w-5xl items-center justify-between rounded-full border border-ink/10 bg-surface/90 py-2 pl-6 pr-2 shadow-[0_10px_30px_-18px_rgba(42,23,13,0.4)] backdrop-blur">
         <Link href="/" className="font-heading text-2xl font-bold tracking-tight">
           Kova<span className="text-clay">.</span>
         </Link>
@@ -97,49 +83,36 @@ function Nav() {
   );
 }
 
-function Builders() {
-  return (
-    <section aria-label="Works with apps from AI builders" className="mx-auto mt-16 max-w-4xl px-5">
-      <p className="text-center text-sm font-medium text-mut">For apps made with</p>
-      <div className="marquee mt-5 overflow-hidden">
-        <div className="marquee-track flex w-max">
-          {[0, 1].map((copy) => (
-            <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0 gap-20 pr-20">
-              {[...BUILDERS, ...BUILDERS].map((name, index) => (
-                <li key={index} className="font-heading text-2xl font-bold text-ink/30">{name}</li>
-              ))}
-            </ul>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /** A sentence that darkens word by word as it is scrolled through. */
 function Statement() {
-  const ref = useScrollProgress<HTMLParagraphElement>(0.85, 0.3);
+  const ref = useScrollProgress<HTMLParagraphElement>(0.8, 0.25);
   const words = STATEMENT.split(" ");
   return (
-    <section className="mx-auto max-w-4xl px-5 py-32 sm:py-48">
-      <p ref={ref} className="text-center font-heading text-3xl font-bold leading-snug tracking-tight [--p:0] sm:text-5xl sm:leading-[1.25]">
+    <section className="mx-auto max-w-[84rem] px-5 py-28 sm:px-10 sm:py-44">
+      <p ref={ref} className="max-w-6xl text-balance font-heading text-[clamp(2.4rem,6vw,6rem)] font-bold leading-[1.02] tracking-[-0.04em] [--p:0]">
         {words.map((word, index) => (
-          <span key={index} style={{ opacity: `clamp(0.14, calc(var(--p) * ${words.length} - ${index}), 1)` }}>
+          <span key={index} style={{ opacity: `clamp(0.16, calc(var(--p) * ${words.length} - ${index}), 1)` }}>
             {word}{" "}
           </span>
         ))}
       </p>
+      <div className="mt-16 flex flex-wrap items-baseline gap-x-8 gap-y-3 sm:mt-24">
+        <p className="text-mut">For apps made with</p>
+        <ul className="flex flex-wrap gap-x-8 gap-y-2 font-heading text-2xl font-bold tracking-tight">
+          {BUILDERS.map((name) => <li key={name}>{name}</li>)}
+        </ul>
+      </div>
     </section>
   );
 }
 
 function Pricing() {
   return (
-    <section id="pricing" className="mx-auto mt-32 max-w-6xl scroll-mt-24 px-3 sm:px-5">
+    <section id="pricing" className="mx-auto mt-32 max-w-[84rem] scroll-mt-28 px-3 sm:mt-44 sm:px-10">
       <Reveal>
-        <h2 className={`${heading} text-center`}>Start free. <span className={accent}>Stay calm.</span></h2>
+        <h2 className={`${heading} px-2`}>Start free. <span className={`${accent} max-sm:block`}>Stay calm.</span></h2>
       </Reveal>
-      <div className="mt-12 grid gap-4 md:grid-cols-3">
+      <div className="mt-12 grid gap-3 md:grid-cols-3">
         {PLANS.map((plan, index) => (
           <Reveal key={plan.name} delay={index * 100}>
             <PlanCard plan={plan} onStart={startCheck} />
@@ -152,7 +125,7 @@ function Pricing() {
 
 function Questions() {
   return (
-    <section className="mx-auto mt-32 grid max-w-6xl gap-10 px-5 lg:grid-cols-[1fr_1.5fr]">
+    <section className="mx-auto mt-32 grid max-w-[84rem] gap-10 px-5 sm:mt-44 sm:px-10 lg:grid-cols-[1fr_1.35fr]">
       <Reveal>
         <h2 className={heading}>Fair <span className={accent}>questions.</span></h2>
       </Reveal>
@@ -174,35 +147,38 @@ function Questions() {
 }
 
 function Closing() {
+  const wordmark = useScrollProgress<HTMLParagraphElement>(1.1, 0.9);
   return (
-    <section className="mt-32 px-3 pb-3 sm:px-5 sm:pb-5">
-      <div className="mx-auto max-w-[88rem] overflow-hidden rounded-[2.5rem] bg-night text-cream">
-        <div className="grid lg:grid-cols-2">
-          <div className="flex flex-col justify-center p-8 py-16 sm:p-16">
-            <Reveal>
-              <h2 className={heading}>Sleep well. <span className="font-serif font-normal italic text-clay">Kova&apos;s looking.</span></h2>
-              <button type="button" onClick={startCheck} className="mt-10 rounded-full bg-cream px-8 py-4 font-semibold text-night transition hover:scale-105">
-                Check my app
-              </button>
-            </Reveal>
-          </div>
-          <div className="relative min-h-72 lg:min-h-[30rem]">
-            <Image src="/landing/team.jpg" alt="Two people smiling over a laptop in a cafe" fill sizes="(max-width: 1024px) 100vw, 700px" className="object-cover object-[50%_65%]" />
-          </div>
+    <section className="mt-32 p-3 sm:mt-44">
+      <div className="grid gap-3 lg:grid-cols-[1fr_1.15fr]">
+        <div className="relative min-h-[26rem] overflow-hidden rounded-[2rem] lg:min-h-[40rem] lg:rounded-[2.5rem]">
+          <Image src="/landing/team.jpg" alt="Two people smiling over a laptop in a cafe" fill sizes="(max-width: 1024px) 100vw, 700px" className="object-cover object-[50%_80%]" />
         </div>
-        <footer className="border-t border-white/10 px-8 pt-8 sm:px-16">
-          <div className="flex flex-wrap justify-between gap-4 text-sm text-cream/70">
-            <nav className="flex flex-wrap gap-6">
-              {NAV.map(([label, href]) => <a key={href} href={href} className="hover:text-white">{label}</a>)}
-              <Link href="/auth/login" className="hover:text-white">Sign in</Link>
-            </nav>
-            <p>© {new Date().getFullYear()} Kova</p>
-          </div>
-          <p aria-hidden="true" className="mt-6 select-none text-center font-heading text-[28vw] font-bold leading-[0.8] tracking-tighter text-cream/10 xl:text-[22rem]">
-            Kova.
-          </p>
-        </footer>
+        <div className="flex flex-col justify-end rounded-[2rem] bg-clay p-6 pt-24 text-night sm:p-10 lg:rounded-[2.5rem] xl:p-14">
+          <Reveal>
+            <h2 className={heading}>Find out before <em className="block font-serif font-normal">they do.</em></h2>
+            <button type="button" onClick={startCheck} className="mt-10 rounded-full bg-[#2A170D] px-8 py-4 font-semibold text-cream transition hover:scale-105">
+              Check my app
+            </button>
+          </Reveal>
+        </div>
       </div>
+      <footer className="mt-3 overflow-hidden rounded-[2rem] bg-night px-6 pt-8 text-cream sm:px-10 lg:rounded-[2.5rem]">
+        <div className="flex flex-wrap justify-between gap-4 text-sm text-cream/75">
+          <nav aria-label="Footer" className="flex flex-wrap gap-6">
+            {NAV.map(([label, href]) => <a key={href} href={href} className="hover:text-white">{label}</a>)}
+            <Link href="/auth/login" className="hover:text-white">Sign in</Link>
+          </nav>
+          <p>© {new Date().getFullYear()} Kova</p>
+        </div>
+        <p
+          ref={wordmark}
+          aria-hidden="true"
+          className="-mb-[0.06em] mt-10 select-none text-center font-heading text-[33vw] font-bold leading-[0.8] tracking-[-0.06em] [--p:0]"
+        >
+          <span className="inline-block" style={{ transform: "translateY(calc((1 - var(--p)) * 35%))" }}>Kova<span className="text-clay">.</span></span>
+        </p>
+      </footer>
     </section>
   );
 }
