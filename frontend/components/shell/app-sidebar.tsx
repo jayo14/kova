@@ -25,13 +25,12 @@ export interface SidebarUser {
 }
 
 const SIGNED_IN = [
-  { label: "New check", href: "/", icon: "add_circle" },
   { label: "My apps", href: "/apps", icon: "verified" },
+  { label: "Plans", href: "/billing", icon: "sell" },
   { label: "Account", href: "/settings", icon: "settings" },
 ];
 
 const GUEST = [
-  { label: "New check", href: "/", icon: "add_circle" },
   { label: "Sign in", href: "/auth/login", icon: "login" },
 ];
 
@@ -67,13 +66,26 @@ export function AppSidebar({ user }: { user: SidebarUser | null }) {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-1">
+              <SidebarMenuItem className="mb-3">
+                <SidebarMenuButton
+                  size="lg"
+                  tooltip="New check"
+                  render={<Link href="/" />}
+                  onClick={() => setOpenMobile(false)}
+                  className="justify-center rounded-full bg-brand font-semibold text-cream hover:bg-brand-hover hover:text-cream active:bg-brand-hover active:text-cream"
+                >
+                  <MaterialIcon name="add" size={18} />
+                  <span className="group-data-[collapsible=icon]:hidden">New check</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
               {(user ? SIGNED_IN : GUEST).map((item) => {
-                const active = item.href !== "/" && pathname.startsWith(item.href);
+                const active = pathname.startsWith(item.href);
                 return (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
                       isActive={active}
+                      className="h-10 rounded-full px-4 group-data-[collapsible=icon]:px-2"
                       tooltip={item.label}
                       render={<Link href={item.href} aria-current={active ? "page" : undefined} />}
                       onClick={() => setOpenMobile(false)}
