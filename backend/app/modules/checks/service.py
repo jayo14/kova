@@ -130,6 +130,18 @@ def enqueue(checkup_id: uuid.UUID) -> None:
     run_checkup.apply_async(args=[str(checkup_id)], queue=get_queue_for_plan(None))
 
 
+def expire_if_stuck(checkup: Checkup) -> bool:
+    """Give up on a checkup whose worker died. True when it changed; the caller commits."""
+    created = checkup.created_at
+    if not created.tzinfo:
+        created = created.replace(tzinfo=timezone.utc)
+    if checkup.status not in ACTIVE or datetime.now(timezone.utc) - created <= STALE_AFTER:
+        return False
+    checkup.status = "failed"
+    checkup.error_message = "The check took too long and was stopped. Please try again."
+    return True
+
+
 async def latest_login(db: AsyncSession, project: Project) -> dict | None:
     if not project.test_credentials_ref:
         return None

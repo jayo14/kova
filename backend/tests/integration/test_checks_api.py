@@ -1,6 +1,7 @@
 """Paste a link, see results, keep watching: the new user's whole path."""
 
 import uuid
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -12,6 +13,7 @@ from app.engine.checkup.report import CheckResult
 from app.infrastructure.database.session import get_session
 from app.main import app
 from app.modules.checks import service
+from app.modules.checks.models import Checkup
 
 
 @pytest.fixture(autouse=True)
@@ -137,3 +139,18 @@ async def test_a_queued_checkup_saves_results_and_screenshots(client, db_engine,
     assert view["live_frame"] is None
     assert view["results"][0]["status"] == "works"
     assert view["results"][0]["screenshot"]
+
+
+@pytest.mark.asyncio
+async def test_my_apps_gives_up_on_a_check_whose_worker_died(client, db_engine):
+    started = (await _start(client)).json()
+    headers = _auth(started["access_token"])
+    async with async_sessionmaker(db_engine)() as db:
+        checkup = await db.get(Checkup, uuid.UUID(started["checkup_id"]))
+        checkup.status = "running"
+        checkup.created_at = datetime.now(timezone.utc) - service.STALE_AFTER * 2
+        await db.commit()
+
+    app_row = (await client.get("/api/v1/checks/apps", headers=headers)).json()["apps"][0]
+
+    assert app_row["checkup_status"] == "failed"

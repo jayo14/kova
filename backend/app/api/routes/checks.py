@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer
 
 from app.api.routes.auth import _find_user_by_email, _require_strong_password, create_access_token, hash_password
 from app.config.settings import settings
@@ -157,11 +158,14 @@ async def list_apps(user: User = Depends(get_current_user), db: AsyncSession = D
     )).all()
     apps = []
     for app, project in rows:
+        # Screenshots are large and not needed here.
         latest = (await db.execute(
-            select(Checkup.id, Checkup.status, Checkup.results, Checkup.created_at)
+            select(Checkup).options(defer(Checkup.screenshots), defer(Checkup.live_frame))
             .where(Checkup.project_id == project.id)
             .order_by(Checkup.created_at.desc()).limit(1)
-        )).first()
+        )).scalar_one_or_none()
+        if latest and service.expire_if_stuck(latest):
+            await db.commit()
         apps.append({
             "app_id": str(project.id),
             "name": project.name,
@@ -301,12 +305,7 @@ async def get_checkup(
     if not checkup:
         raise HTTPException(404, "Check not found")
     app = await _own_app(db, user, checkup.project_id)
-    if checkup.status in service.ACTIVE and datetime.now(timezone.utc) - _aware(checkup.created_at) > service.STALE_AFTER:
-        checkup.status = "failed"
-        checkup.error_message = "The check took too long and was stopped. Please try again."
+    if service.expire_if_stuck(checkup):
         await db.commit()
     return _checkup_view(checkup, app, await db.get(Project, checkup.project_id), user)
 
-
-def _aware(moment: datetime) -> datetime:
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
