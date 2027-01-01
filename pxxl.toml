@@ -1,4 +1,4 @@
-# Kova's API, worker, Postgres and Redis on Pxxl. Steps: docs/deploy-pxxl.md
+# Kova's API, worker, Postgres and Redis on Pxxl. Steps: backend/DEPLOY_PXXL.md
 #
 #   pxxl blueprint plan     show what would be created
 #   pxxl up                 create it and deploy

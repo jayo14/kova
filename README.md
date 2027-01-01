@@ -88,7 +88,7 @@ For manual walkthrough instructions against a real site, consult [docs/smoke-tes
 
 - [Architecture & Runtime Topology](docs/ARCHITECTURE.md)
 - [Local Setup (Windows, macOS, Linux)](docs/local-setup.md)
-- [Deploy on Pxxl](docs/deploy-pxxl.md)
+- [Deploy on Pxxl](backend/DEPLOY_PXXL.md)
 - [Troubleshooting & Diagnostics](docs/troubleshooting.md)
 - [Development & Contributing](docs/development.md)
 - [Smoke Test Procedures](docs/smoke-test.md)
