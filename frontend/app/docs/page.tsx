@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
-import { DocArticle, docMetadata } from "@/components/docs/doc-article";
-import { getDocBySlug } from "@/lib/docs";
+import { docMetadata } from "@/components/docs/doc-article";
+import { DocsHome } from "@/components/docs/docs-home";
+import { getDocBySlug, getDocsNavigation } from "@/lib/docs";
 
 const load = () => getDocBySlug(["index"]);
 
@@ -12,5 +13,5 @@ export async function generateMetadata() {
 export default async function DocsIndexPage() {
   const doc = await load();
   if (!doc) notFound();
-  return <DocArticle doc={doc} />;
+  return <DocsHome doc={doc} navigation={getDocsNavigation()} />;
 }

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { DocArticle, docMetadata } from "@/components/docs/doc-article";
-import { getAllDocSlugs, getDocBySlug } from "@/lib/docs";
+import { getAllDocs, getDocBySlug } from "@/lib/docs";
 
 interface DocPageProps {
   params: Promise<{
@@ -8,8 +8,11 @@ interface DocPageProps {
   }>;
 }
 
+// Any other address is a 404 straight away.
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
-  return getAllDocSlugs().filter(([first]) => first !== "index").map((slug) => ({ slug }));
+  return getAllDocs().filter(({ slug }) => slug !== "index").map(({ slug }) => ({ slug: slug.split("/") }));
 }
 
 export async function generateMetadata({ params }: DocPageProps) {

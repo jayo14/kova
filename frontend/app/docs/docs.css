@@ -1,0 +1,58 @@
+/* How the words of a documentation page look. The markup comes from lib/docs.ts. */
+.doc-content { line-height: 1.75; }
+.doc-content > * + * { margin-top: 1.15rem; }
+.doc-content :is(h2, h3, h4) { font-family: var(--font-bricolage), sans-serif; font-weight: 700; letter-spacing: -0.025em; line-height: 1.2; scroll-margin-top: 6rem; }
+.doc-content h2 { margin-top: 3.5rem; font-size: 1.75rem; }
+.doc-content h3 { margin-top: 2.25rem; font-size: 1.3rem; }
+.doc-content h4 { margin-top: 1.75rem; font-size: 1.05rem; }
+.doc-content > :first-child { margin-top: 0; }
+
+.doc-anchor { margin-left: 0.4em; color: var(--accent-ink); opacity: 0; transition: opacity 0.15s; }
+:is(h2, h3, h4):hover > .doc-anchor, .doc-anchor:focus-visible { opacity: 1; }
+
+.doc-content a:not(.doc-anchor) { color: var(--accent-ink); font-weight: 500; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 0.25em; }
+.doc-content a:not(.doc-anchor):hover { text-decoration-color: currentColor; }
+.doc-content :is(ul, ol) { padding-left: 1.4rem; }
+.doc-content ul { list-style: disc; }
+.doc-content ol { list-style: decimal; }
+.doc-content li + li { margin-top: 0.45rem; }
+.doc-content li::marker { color: var(--accent-ink); }
+.doc-content li > :is(p, ul, ol, .doc-code, .doc-table) { margin-top: 0.6rem; }
+.doc-content strong { font-weight: 650; }
+.doc-content hr { border-color: var(--line); margin-block: 2.5rem; }
+
+.doc-content :not(pre) > code { border-radius: 0.45rem; background: var(--sand); padding: 0.15em 0.4em; font-family: var(--font-dm-mono), monospace; font-size: 0.86em; overflow-wrap: anywhere; }
+.doc-content .doc-method { background: var(--ink); color: var(--bg); font-weight: 500; }
+.doc-content .doc-method[data-method="GET"] { background: #166534; color: #fff; }
+.doc-content .doc-method[data-method="POST"] { background: #8A3513; color: #fff; }
+.doc-content .doc-method[data-method="DELETE"] { background: #991B1B; color: #fff; }
+
+/* Code is dark in both themes, like a terminal. */
+.doc-code { overflow: hidden; border-radius: 1.25rem; background: #1E120B; color: #F7EEE4; }
+.doc-code figcaption { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.6rem 0 1.25rem; color: #BBA895; font-size: 0.8125rem; }
+.doc-code button { border-radius: 999px; padding: 0.3rem 0.85rem; font-weight: 600; transition: background 0.15s; }
+.doc-code button:hover { background: rgba(247, 238, 228, 0.12); color: #F7EEE4; }
+.doc-code pre { overflow-x: auto; background: transparent !important; padding: 0.6rem 1.25rem 1.2rem; font-family: var(--font-dm-mono), monospace; font-size: 0.845rem; line-height: 1.7; tab-size: 2; }
+
+.doc-tabs [role="tablist"] { display: flex; gap: 0.35rem; margin-bottom: 0.6rem; overflow-x: auto; }
+.doc-tabs [role="tab"] { border-radius: 999px; padding: 0.4rem 1rem; color: var(--mut); font-size: 0.9rem; font-weight: 600; white-space: nowrap; }
+.doc-tabs [role="tab"]:hover { background: var(--sand); }
+.doc-tabs [role="tab"][aria-selected="true"] { background: var(--ink); color: var(--bg); }
+
+/* Wide tables scroll on their own instead of pushing the page sideways. */
+.doc-table { overflow-x: auto; border-radius: 1.25rem; background: var(--surface); }
+.doc-table table { width: 100%; border-collapse: collapse; font-size: 0.925rem; line-height: 1.55; }
+.doc-table :is(th, td) { padding: 0.8rem 1.1rem; text-align: left; vertical-align: top; }
+.doc-table th { font-weight: 650; white-space: nowrap; }
+.doc-table thead:has(th:not(:empty)) { background: var(--sand); }
+.doc-table thead:not(:has(th:not(:empty))) { display: none; }
+.doc-table tbody tr + tr { border-top: 1px solid var(--line); }
+.doc-table td:first-child { min-width: 8.5rem; }
+
+.doc-note { border-radius: 1.25rem; background: var(--sand); padding: 1.1rem 1.35rem; }
+.doc-note > strong { display: block; color: var(--accent-ink); }
+.doc-note > * + * { margin-top: 0.3rem; }
+.doc-note[data-type="warning"] { background: #F9DDCB; color: #2A170D; }
+.doc-note[data-type="warning"] > strong { color: #8A3513; }
+.dark .doc-note[data-type="warning"] { background: #4A2413; color: #F7EEE4; }
+.dark .doc-note[data-type="warning"] > strong { color: #E3A272; }

@@ -1,17 +1,7 @@
-import Script from "next/script";
-import { getDocsConfig } from "@/lib/docs";
 import { DocsShell } from "@/components/docs/docs-shell";
+import { getDocsNavigation } from "@/lib/docs";
+import "./docs.css";
 
 export default function DocsLayout({ children }: { children: React.ReactNode }) {
-  const config = getDocsConfig();
-
-  return (
-    <>
-      <DocsShell navigation={config.navigation}>{children}</DocsShell>
-      <Script
-        src="https://buttons.github.io/buttons.js"
-        strategy="lazyOnload"
-      />
-    </>
-  );
+  return <DocsShell navigation={getDocsNavigation()}>{children}</DocsShell>;
 }
