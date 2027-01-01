@@ -1,6 +1,6 @@
 import { PLANS } from "@/components/checks/content";
 import { getDocsConfig } from "@/lib/docs";
-import { REPOSITORY, url } from "@/lib/seo";
+import { COMPANY, REPOSITORY, url } from "@/lib/seo";
 
 export const dynamic = "force-static";
 
@@ -16,7 +16,7 @@ export function GET() {
 
 > Kova is a free web app that checks whether a live web app still works. Paste a link, and it uses the app in a real browser the way a customer would: it opens pages and tries sign-up, login, forms and checkout. It reports what works, what is broken, and a prompt to paste into the AI tool that built the app.
 
-It is made for people who build apps with tools such as Lovable, Bolt, Replit, v0, Cursor and Base44, and for anyone with a public web app. No account is needed for a first check.
+It is made by ${COMPANY.name} (${COMPANY.url}), for people who build apps with tools such as Lovable, Bolt, Replit, v0, Cursor and Base44, and for anyone with a public web app. No account is needed for a first check.
 
 ## What it checks
 
@@ -34,7 +34,8 @@ ${plans.join("\n")}
 
 - [Kova](${url("/")}): check an app from its link, see how it works, and compare plans.
 - [About Kova](${url("/about")}): what Kova is, what it is not, and where its code lives.
-- [Your data](${url("/privacy")}): what Kova stores and how to remove it.
+- [Privacy policy](${url("/privacy")}): what Kova keeps, who handles it, and how to delete it.
+- [Terms of service](${url("/terms")}): which apps may be checked and what Kova does not promise.
 - [Source code](${REPOSITORY}): MIT licence, can be self-hosted.
 
 ${docs.join("\n\n")}

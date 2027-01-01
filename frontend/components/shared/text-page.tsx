@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { JsonLd } from "@/components/shared/json-ld";
-import { breadcrumbs, PAGES_UPDATED, siteGraph, webPage } from "@/lib/seo";
+import { breadcrumbs, COMPANY, PAGES_UPDATED, siteGraph, webPage } from "@/lib/seo";
 
 /** A public page that is mostly words, such as About. */
 export function TextPage({ path, title, description, type, children }: {
@@ -33,6 +33,14 @@ export function TextPage({ path, title, description, type, children }: {
           {children}
         </div>
       </main>
+      <footer className="mx-auto flex max-w-4xl flex-wrap justify-between gap-4 border-t border-ink/10 px-5 py-8 text-sm text-mut sm:px-8">
+        <p>© {new Date().getFullYear()} Kova, by <a href={COMPANY.url} className="hover:text-ink">{COMPANY.name}</a></p>
+        <nav aria-label="Footer" className="flex gap-5">
+          <Link href="/about" className="hover:text-ink">About</Link>
+          <Link href="/privacy" className="hover:text-ink">Privacy</Link>
+          <Link href="/terms" className="hover:text-ink">Terms</Link>
+        </nav>
+      </footer>
     </div>
   );
 }
