@@ -162,6 +162,7 @@ class Checkup:
                 type="jpeg",
                 quality=55,
                 mask=build_mask_locators(page, configured_extra_mask_selectors()),
+                mask_color="#D9CBB8",  # The default is a pink that looks like a fault.
                 timeout=10000,
             )
         except Exception as error:
@@ -268,7 +269,7 @@ class Checkup:
                 await self._progress("Your pages open", page)
 
             result = CheckResult("links", "Your pages open", WORKS,
-                                 f"Checked {len(targets)} page(s) linked from your home page. All open.",
+                                 f"Checked {len(targets)} {'page' if len(targets) == 1 else 'pages'} linked from your home page. All open.",
                                  steps=[f"Open {self.url}"], page_url=self.url)
             if failed:
                 result.status = BROKEN
@@ -307,6 +308,7 @@ class Checkup:
         seen: set[tuple] = {(self.url, ())}
         guessed = False
         visited = 0
+        long_shots = 0
         page = await self._fresh_page()
         deadline = asyncio.get_running_loop().time() + explore.MAX_SECONDS
 
@@ -321,7 +323,12 @@ class Checkup:
                 ]
                 continue
             frontier.sort(key=lambda entry: (-entry[0], entry[3], entry[1]))
-            _, _, route, depth = frontier.pop(0)
+            promise, _, route, depth = frontier.pop(0)
+            if not guessed and promise <= explore.LONG_SHOT:
+                if long_shots >= explore.MAX_LONG_SHOTS:
+                    frontier = []
+                    continue
+                long_shots += 1
             try:
                 before = await self._visit(page, route, may_add)
                 if before is None:
@@ -331,9 +338,12 @@ class Checkup:
                 await self._notice(page, route, wanted)
                 if depth >= explore.MAX_DEPTH or not _same_host(page.url, self.url):
                     continue
+                here = (urldefrag(page.url)[0], await _heading(page))
                 for promise, address, label in await explore.moves(page, wanted, may_add):
                     onward = explore.Route(address) if address else explore.Route(route.url, [*route.presses, label])
-                    key = (onward.url, tuple(onward.presses))
+                    # A button does the same thing however one came to this screen,
+                    # so it is pressed once and not again after every other button.
+                    key = (address, ()) if address else (*here, label)
                     if key not in seen:
                         seen.add(key)
                         # Nearer places win when two look equally promising.
