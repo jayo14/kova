@@ -45,7 +45,7 @@ export default function PrivacyPage() {
         <li>Hosting companies, which serve the website and run our servers, database and file storage.</li>
         <li>Amazon Web Services, which delivers our emails.</li>
         <li>An error-tracking service, if it is switched on, which receives technical details when something fails.</li>
-        <li>Google, which serves some of our fonts, and GitHub, which serves a button in the documentation. Your browser contacts them directly, so they see your internet address.</li>
+        <li>Google, which serves some of our fonts. Your browser contacts Google directly, so Google sees your internet address.</li>
       </ul>
       <p>
         These companies may handle data in countries other than yours. We also share data if the law requires it. Kova
