@@ -27,7 +27,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Choose light or dark"
-        className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-full transition hover:bg-sand", className)}
+        className={cn("inline-flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full transition hover:bg-sand", className)}
       >
         {/* Chosen by CSS, so the server and the browser render the same markup. */}
         {/* The wrappers hide: the icon font's own display rule beats a utility. */}
