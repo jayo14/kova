@@ -1,121 +1,53 @@
 ---
-title: "Quickstart"
-description: "Get a first validation running — on the web or from a local checkout."
+title: "Quickstart: run your first check"
+seoTitle: "Quickstart: Check Your Web App in 4 Steps | Kova Docs"
+description: "Check a live web app in four steps: paste the link, read the results, prove it is yours, and turn on daily checks."
+updated: "2027-01-01"
 ---
 
-# Quickstart
+Paste your app's public link on the [home page](/) and press **Check my app**. Kova opens the app in a real browser and shows each result as soon as it is proven, usually within a minute or two. You do not need an account for this.
 
-Two entry points: **web app** (recommended if you have a running Kova instance) or **local Docker/manual setup** for self-hosting. Both lead to the same first run: a project URL, optional credentials, discovery, and a validation that produces evidence.
+## 1. How do I start a check?
 
-<div class="doc-cards">
-  <a class="doc-card" href="#path-a--web-app-first-run" data-skip-style>
-    <span class="material-symbols-rounded doc-card-icon">language</span>
-    <span class="doc-card-title">Path A — Web app</span>
-    <p class="doc-card-desc">Sign up in the browser. No clone, no terminal. Default hosted instance: <code>kova-9269c6.rumptycloud.app</code>.</p>
-  </a>
-  <a class="doc-card" href="development/local-setup" data-skip-style>
-    <span class="material-symbols-rounded doc-card-icon">laptop_mac</span>
-    <span class="doc-card-title">Path B — Local setup</span>
-    <p class="doc-card-desc">Clone the repo and run Docker Compose or manual services on your machine.</p>
-  </a>
-</div>
+1. Open the [home page](/).
+2. Paste the link to your live app, such as `myapp.com`. A link that only works on your own computer cannot be checked.
+3. Press **Check my app** and watch the results arrive.
 
-## Path A — Web app first run
+## 2. What do the results mean?
 
-Use this when you open a Kova instance in a browser. Default hosted instance: **`https://kova-9269c6.rumptycloud.app`**. Docs and app share the same origin you are reading from.
+| Result | Meaning | What to do |
+|---|---|---|
+| **Works** | Kova did it and it worked | Nothing |
+| **Broken** | It failed twice, with an error, a crash or a button that does nothing | Press **Copy fix prompt** and paste it into the tool that built your app |
+| **Needs your help** | Kova needs a tag, your permission or a test login first | Follow the panel under the results |
 
-### 1. Create an account
+## 3. How do I let Kova try my forms and checkout?
 
-Open [Sign up](/auth/signup) on your Kova instance and register with email and password. Then sign in at [Log in](/auth/login).
+These create data in your app, so Kova first asks for proof that the app is yours.
 
-### 2. Complete onboarding
+1. Copy the tag shown under your results. It looks like `<meta name="kova-verification" content="...">`.
+2. Add it inside the `<head>` of your home page, and publish. An AI builder can do this if you paste in the text Kova gives you.
+3. Tick the box to allow test data, and run the check again.
 
-After sign-in, open [Onboarding](/onboarding):
+Kova signs up with made-up details ending in `@example.com`. It presses your buy button to see checkout open, and stops there. To check login, give it a test account, not your own.
 
-1. **Project** — name and base URL of the application under test
-2. **Credentials** — optional login details for the application
-3. **Discovery** — Kova opens an isolated browser and explores the app
-4. **First validation** — run an initial check against the discovered flows
+## 4. How do I get told when something breaks?
 
-You can re-open the wizard at any time.
+Turn on **daily checks** under your results or in [My apps](/apps). This needs an account. Kova then checks the app once a day. Where the server has email set up, it writes to you when something that worked stops working.
 
-### 3. Explore and run validations
+## Run Kova yourself
 
-<div class="doc-cards doc-cards-3">
-  <a class="doc-card" href="/dashboard" data-skip-style>
-    <span class="material-symbols-rounded doc-card-icon">space_dashboard</span>
-    <span class="doc-card-title">Dashboard</span>
-    <p class="doc-card-desc">Overview</p>
-  </a>
-  <a class="doc-card" href="/projects" data-skip-style>
-    <span class="material-symbols-rounded doc-card-icon">folder_open</span>
-    <span class="doc-card-title">Projects</span>
-    <p class="doc-card-desc">Projects and their flows</p>
-  </a>
-  <a class="doc-card" href="/explore?url=https://example.com" data-skip-style>
-    <span class="material-symbols-rounded doc-card-icon">explore</span>
-    <span class="doc-card-title">Explore</span>
-    <p class="doc-card-desc">Live exploratory session against a URL</p>
-  </a>
-</div>
-
-### 4. Create an API token (optional)
-
-For CI or scripts: [Settings → API tokens](/settings/tokens). Tokens look like `kova_tok_...`. The raw token is shown once; store it securely. See [Authentication](guides/authentication).
-
-## Path B — Local setup first run
-
-Use this when you clone the repository and want everything on your machine. Developers only.
-
-### Prerequisites
-
-- Docker 24+ and Docker Compose v2, **or**
-- Python 3.12+, Node 20+, PostgreSQL 16, Redis 7 (see [Local setup](development/local-setup) for manual steps)
-
-### Docker Compose
+You need Docker.
 
 ```bash
-cp .env.example backend/.env
-# Optionally edit backend/.env (DATABASE_URL, JWT secrets, AI keys)
-docker compose up -d
+git clone https://github.com/jayo14/kova.git
+cd kova
+./scripts/setup.sh
 ```
 
-Services:
-
-| Service | URL |
-|---|---|
-| Frontend | http://localhost:3000 |
-| API | http://localhost:8000 |
-| Health check | http://localhost:8000/health |
-
-Open http://localhost:3000, sign up, and continue with Path A steps 2–4.
-
-### Manual (no Docker for app services)
-
-Follow [Local setup](development/local-setup): start Postgres and Redis, install backend deps, run migrations, start uvicorn + Celery, then `npm run dev` in `frontend/`. Point the frontend at the API with `NEXT_PUBLIC_API_URL=http://localhost:8000`.
-
-## First API-only smoke test
-
-Once you have a token and a project ID:
-
-```bash
-# Health
-curl -s http://localhost:8000/health
-
-# Register (local API; adjust host if not localhost)
-curl -s -X POST http://localhost:8000/api/v1/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email":"you@example.com","password":"your-password"}'
-```
-
-Then create a token via the UI or `POST /api/v1/auth/tokens`, and trigger a CI run as described in [CI/CD](integrations/ci-cd).
-
-## What “done” looks like
-
-A completed run shows status **COMPLETED** (or a terminal failure status), a step timeline, screenshots/frames, and a verification verdict. See [Results and evidence](guides/results-and-evidence).
+Then open `http://localhost:3000`. For a setup without Docker, see [Local setup](development/local-setup).
 
 ## Next steps
 
-- [Use Kova on the web](guides/for-vibe-coders) — full web workflow
-- [How Kova works](how-it-works) — execution model and evidence model
-- [Limitations](limitations) — what is verified vs not
+- [How to test an app you built with AI](guides/for-vibe-coders)
+- [Limitations](limitations)
