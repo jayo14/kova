@@ -96,3 +96,22 @@ async def db_session(db_engine):
     )
     async with session_factory() as session:
         yield session
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits():
+    """Every test calls from the same address, so without this they share its limits."""
+    import redis
+
+    from app.config.settings import settings
+    from app.modules.auth import rate_limiter
+
+    rate_limiter._memory_rate_limits.clear()
+    client = redis.from_url(settings.REDIS_URL, socket_connect_timeout=1)
+    try:
+        for key in client.scan_iter("ratelimit:*", count=1000):
+            client.delete(key)
+    except redis.RedisError:
+        pass  # Without Redis the limiter uses the memory cleared above.
+    finally:
+        client.close()
