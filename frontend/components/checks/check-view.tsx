@@ -393,6 +393,10 @@ function DailyPanel({ checkup, refresh }: { checkup: Checkup; refresh: () => voi
             <input type="password" minLength={8} required={!checkup.email_alerts} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={checkup.email_alerts ? "Password (optional)" : "Choose a password"} aria-label="Password" autoComplete="new-password" className={field} />
           </div>
           <button type="submit" disabled={busy} className={primaryButton}>Start daily checks</button>
+          <p className="text-sm text-mut">
+            This makes an account. You accept the <Link href="/terms" className="underline">terms</Link> and{" "}
+            <Link href="/privacy" className="underline">privacy policy</Link>.
+          </p>
         </form>
       ) : (
         <button type="button" disabled={busy} className={`${primaryButton} mt-3`} onClick={() => act(() => setDaily(checkup.app_id, true))}>Start daily checks</button>

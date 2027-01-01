@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { LinkForm } from "./link-form";
 import { useScrollProgress } from "./motion";
 
@@ -19,7 +20,8 @@ export function Hero() {
         </p>
         <div className="mt-8 max-w-xl"><LinkForm /></div>
         <p className="mt-4 text-sm text-cream/80">
-          Free during early access. No account, nothing to install.
+          Free during early access. No account, nothing to install. By starting, you accept the{" "}
+          <Link href="/terms" className="underline underline-offset-4 hover:text-cream">terms</Link>.
         </p>
       </div>
 

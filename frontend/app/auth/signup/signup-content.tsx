@@ -163,6 +163,10 @@ export function SignupContent() {
         <button type="submit" disabled={isSubmitting} className={authSubmit}>
           {isSubmitting ? "Creating your account…" : "Create account"}
         </button>
+        <p className="text-center text-sm text-mut">
+          By creating an account you accept the <Link href="/terms" className={authLink}>terms</Link> and{" "}
+          <Link href="/privacy" className={authLink}>privacy policy</Link>.
+        </p>
       </form>
       <p className="mt-6 text-sm text-mut">
         Already have an account? <Link href={loginHref} className={authLink}>Sign in</Link>
