@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { PageTitle, quietButton } from "@/components/checks/frame";
 import { MaterialIcon } from "@/components/shared/material-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,31 +35,17 @@ export function UsageContent() {
     : 0;
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto px-4 py-6 sm:px-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Usage & Quotas</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Monitor flow execution limits, evidence storage consumption, and plan limits.
-          </p>
-        </div>
-        <div>
-          <Link href="/billing">
-            <Button className="flex items-center gap-2">
-              <MaterialIcon name="sell" size={16} />
-              See plans
-            </Button>
-          </Link>
-        </div>
-      </div>
+    <>
+      <PageTitle action={<Link href="/billing" className={quietButton}>See plans</Link>}>
+        Your <em>usage.</em>
+      </PageTitle>
 
       {loading ? (
         <div className="py-12 text-center text-sm text-muted-foreground">Loading usage data...</div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-3">
           {/* Billing Cycle Info */}
-          <div className="p-4 rounded-xl border border-border/70 bg-card/40 flex items-center justify-between text-sm">
+          <div className="rounded-[2rem] bg-sand px-6 py-4 flex items-center justify-between text-sm">
             <div className="flex items-center gap-2 text-muted-foreground">
               <MaterialIcon name="date_range" size={18} />
               <span>Current Billing Cycle:</span>
@@ -74,8 +61,8 @@ export function UsageContent() {
           </div>
 
           {/* Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="p-6 rounded-2xl border border-border/70 bg-card/60 space-y-4 shadow-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="space-y-4 rounded-[2rem] bg-card p-6 sm:p-8">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-2 rounded-lg bg-primary/10 text-primary">
@@ -108,7 +95,7 @@ export function UsageContent() {
               </div>
             </div>
 
-            <div className="p-6 rounded-2xl border border-border/70 bg-card/60 space-y-4 shadow-sm">
+            <div className="space-y-4 rounded-[2rem] bg-card p-6 sm:p-8">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-2 rounded-lg bg-primary/10 text-primary">
@@ -165,6 +152,6 @@ export function UsageContent() {
           )}
         </div>
       )}
-    </div>
+    </>
   );
 }

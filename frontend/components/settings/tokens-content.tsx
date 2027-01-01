@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PageTitle, primaryButton } from "@/components/checks/frame";
 import { MaterialIcon } from "@/components/shared/material-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -102,26 +103,17 @@ export function TokensContent() {
   };
 
   return (
-    <div className="space-y-8 max-w-5xl mx-auto px-4 py-6 sm:px-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">API Tokens</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Generate and manage scoped API tokens for GitHub Actions, GitLab CI, or programmatic API access.
-          </p>
-        </div>
-        <div>
-          <Button onClick={() => setDialogOpen(true)} className="flex items-center gap-2">
-            <MaterialIcon name="add" size={16} />
-            Generate New Token
-          </Button>
-        </div>
-      </div>
+    <>
+      <PageTitle action={<button type="button" onClick={() => setDialogOpen(true)} className={primaryButton}>New token</button>}>
+        API <em>tokens.</em>
+      </PageTitle>
+      <p className="-mt-4 max-w-xl px-2 pb-8 text-lg text-mut">
+        For GitHub Actions, GitLab CI, or your own scripts.
+      </p>
 
       {/* One-time token reveal banner */}
       {rawTokenCreated && (
-        <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-950 dark:text-amber-200 space-y-3 shadow-sm">
+        <div className="mb-3 p-6 rounded-[2rem] bg-amber-500/10 border border-amber-500/30 text-amber-950 dark:text-amber-200 space-y-3 shadow-sm">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-2 font-semibold">
               <MaterialIcon name="warning" size={20} className="text-amber-500" />
@@ -152,7 +144,7 @@ export function TokensContent() {
       {/* Create Dialog Modal */}
       {dialogOpen && (
         <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-card border border-border/80 rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
+          <div className="bg-card rounded-[2rem] shadow-xl max-w-lg w-full p-6 space-y-5 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold">Generate New API Token</h2>
               <button
@@ -207,13 +199,13 @@ export function TokensContent() {
       )}
 
       {/* Tokens List */}
-      <div className="border border-border/70 rounded-2xl bg-card/40 p-6 space-y-4">
+      <div className="space-y-4 rounded-[2rem] bg-card p-6 sm:p-8">
         <h2 className="text-lg font-semibold tracking-tight">Active Tokens</h2>
         {loading ? (
           <div className="py-8 text-center text-sm text-muted-foreground">Loading tokens...</div>
         ) : tokens.length === 0 ? (
           <div className="py-8 text-center text-sm text-muted-foreground">
-            No API tokens generated yet. Click &quot;Generate New Token&quot; above to create one for CI/CD.
+            No API tokens generated yet. Click &quot;New token&quot; above to create one for CI/CD.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -265,6 +257,6 @@ export function TokensContent() {
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

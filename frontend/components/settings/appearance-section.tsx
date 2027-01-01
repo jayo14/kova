@@ -15,7 +15,7 @@ export function AppearanceSection() {
   const theme = useTheme();
 
   return (
-    <div className="rounded-[2rem] bg-card p-6 shadow-[0_18px_40px_-32px_rgba(42,23,13,0.45)] sm:p-8">
+    <div className="rounded-[2rem] bg-card p-6 sm:p-8">
       <h2 className="font-heading text-2xl font-bold tracking-tight">Appearance</h2>
       <p className="mb-4 text-sm text-muted-foreground">System follows your device.</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Theme">

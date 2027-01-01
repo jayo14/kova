@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireOrg } from "@/lib/auth/guards";
-import { AppShell } from "@/components/shell/app-shell";
+import { Frame } from "@/components/checks/frame";
 import { UsageContent } from "@/components/settings/usage-content";
 
 export const metadata: Metadata = {
@@ -9,11 +9,11 @@ export const metadata: Metadata = {
 };
 
 export default async function UsagePage() {
-  const { user, organization } = await requireOrg("/settings/usage");
+  await requireOrg("/settings/usage");
 
   return (
-    <AppShell user={user} organizationName={organization.name}>
+    <Frame>
       <UsageContent />
-    </AppShell>
+    </Frame>
   );
 }

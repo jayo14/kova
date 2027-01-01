@@ -100,7 +100,7 @@ export function PasswordSection() {
   };
 
   return (
-    <div className="rounded-[2rem] bg-card p-6 shadow-[0_18px_40px_-32px_rgba(42,23,13,0.45)] sm:p-8">
+    <div className="rounded-[2rem] bg-card p-6 sm:p-8">
       <div className="flex items-start justify-between gap-4 mb-4">
         <div>
           <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground">Password</h2>

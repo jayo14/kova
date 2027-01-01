@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Frame, PageTitle, quietButton } from "@/components/checks/frame";
 import { PlanCard, PLANS } from "@/components/checks/plans";
 import { MaterialIcon } from "@/components/shared/material-icon";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   createPortal,
   getInvoices,
@@ -14,17 +14,14 @@ import {
   type Subscription,
 } from "@/lib/api/billing";
 import { getUsage, type UsageSummary } from "@/lib/api/usage";
+import type { User } from "@/lib/auth/custom";
 import { getErrorMessage } from "@/lib/api/errors";
 
 interface BillingContentProps {
-  user: {
-    id: string;
-    email?: string;
-  };
-  organizationName?: string;
+  user: User;
 }
 
-export function BillingContent({ user, organizationName }: BillingContentProps) {
+export function BillingContent({ user }: BillingContentProps) {
   const router = useRouter();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [usage, setUsage] = useState<UsageSummary | null>(null);
@@ -81,29 +78,19 @@ export function BillingContent({ user, organizationName }: BillingContentProps) 
     : 0;
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto px-4 py-6 sm:px-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Billing & Plans</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Kova is free during early access. Your plan and usage for {organizationName || "your workspace"}.
-          </p>
-        </div>
-        {hasPaid && (
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              onClick={handlePortal}
-              disabled={actionLoading === "portal"}
-              className="flex items-center gap-2"
-            >
-              <MaterialIcon name="credit_card" size={16} />
-              {actionLoading === "portal" ? "Opening..." : "Manage Billing & Cards"}
-            </Button>
-          </div>
+    <Frame>
+      <PageTitle
+        action={hasPaid && (
+          <button type="button" onClick={handlePortal} disabled={actionLoading === "portal"} className={quietButton}>
+            {actionLoading === "portal" ? "Opening…" : "Manage billing and cards"}
+          </button>
         )}
-      </div>
+      >
+        Your <em>plan.</em>
+      </PageTitle>
+      <p className="-mt-4 max-w-xl px-2 pb-8 text-lg text-mut">
+        Kova is free during early access. Paid plans are not open yet, so join the waiting list to hear when they are.
+      </p>
 
       {error && (
         <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm flex items-center gap-2">
@@ -112,9 +99,16 @@ export function BillingContent({ user, organizationName }: BillingContentProps) 
         </div>
       )}
 
-      {/* Usage Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="p-5 rounded-2xl border border-border/70 bg-card/60 shadow-sm space-y-3">
+      <div className="grid gap-3 lg:grid-cols-3">
+          {PLANS.map((plan) => (
+            <PlanCard key={plan.name} plan={plan} email={user.email} onStart={() => router.push("/")} />
+          ))}
+      </div>
+
+      {/* Only for accounts that use runs from the API or CI; checks are not counted. */}
+      {usage && (usage.executions_this_month > 0 || usage.evidence_storage_mb > 0) && (
+      <div className="mt-3 grid gap-3 md:grid-cols-3">
+        <div className="space-y-3 rounded-[2rem] bg-sand p-6">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Current Plan</span>
             <Badge variant={currentPlan === "free" ? "secondary" : "default"} className="uppercase font-mono text-xs">
@@ -128,7 +122,7 @@ export function BillingContent({ user, organizationName }: BillingContentProps) 
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl border border-border/70 bg-card/60 shadow-sm space-y-3">
+        <div className="space-y-3 rounded-[2rem] bg-sand p-6">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Monthly Executions</span>
             <span className="text-xs font-mono text-muted-foreground">{execUsagePct}%</span>
@@ -147,7 +141,7 @@ export function BillingContent({ user, organizationName }: BillingContentProps) 
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl border border-border/70 bg-card/60 shadow-sm space-y-3">
+        <div className="space-y-3 rounded-[2rem] bg-sand p-6">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Evidence Storage</span>
             <span className="text-xs font-mono text-muted-foreground">{storageUsagePct}%</span>
@@ -166,21 +160,11 @@ export function BillingContent({ user, organizationName }: BillingContentProps) 
           </div>
         </div>
       </div>
-
-      {/* Plans */}
-      <div>
-        <h2 className="text-lg font-semibold tracking-tight">Plans</h2>
-        <p className="mb-4 mt-1 text-sm text-muted-foreground">Paid plans are not open yet. Join the waiting list to hear when they are.</p>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {PLANS.map((plan) => (
-            <PlanCard key={plan.name} plan={plan} email={user.email} onStart={() => router.push("/")} />
-          ))}
-        </div>
-      </div>
+      )}
 
       {/* Invoice History */}
       {invoices.length > 0 && (
-        <div className="border border-border/70 rounded-2xl bg-card/40 p-6 space-y-4">
+        <div className="mt-3 space-y-4 rounded-[2rem] bg-card p-6 sm:p-8">
           <h2 className="text-lg font-semibold tracking-tight">Invoice History</h2>
           <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
@@ -233,6 +217,6 @@ export function BillingContent({ user, organizationName }: BillingContentProps) 
             </div>
         </div>
       )}
-    </div>
+    </Frame>
   );
 }

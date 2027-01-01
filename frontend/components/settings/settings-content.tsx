@@ -8,7 +8,7 @@ import { AccountSection } from "./account-section";
 import { PasswordSection } from "./password-section";
 import { AppearanceSection } from "./appearance-section";
 import { DangerZone } from "./danger-zone";
-import { card, quietButton } from "@/components/checks/frame";
+import { card, PageTitle, quietButton } from "@/components/checks/frame";
 
 interface SettingsContentProps {
   user: User;
@@ -31,12 +31,10 @@ export function SettingsContent({ user }: SettingsContentProps) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
-      <h1 className="rise px-2 py-8 font-heading text-4xl font-bold tracking-tight sm:text-6xl">
-        Your <em className="font-serif font-normal italic text-accent-ink">account.</em>
-      </h1>
+    <>
+      <PageTitle>Your <em>account.</em></PageTitle>
 
-      <div className="space-y-4">
+      <div className="grid items-start gap-3 lg:grid-cols-2 [&>*]:h-full">
         <AccountSection user={currentUser} onUserUpdate={setCurrentUser} />
         <PasswordSection />
         <AppearanceSection />
@@ -50,8 +48,8 @@ export function SettingsContent({ user }: SettingsContentProps) {
           </button>
         </div>
 
-        <DangerZone user={currentUser} />
+        <div className="lg:col-span-2"><DangerZone user={currentUser} /></div>
       </div>
-    </div>
+    </>
   );
 }
