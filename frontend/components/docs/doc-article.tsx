@@ -5,7 +5,7 @@ import { DocsToc } from "@/components/docs/docs-toc";
 import { JsonLd } from "@/components/shared/json-ld";
 import { MaterialIcon } from "@/components/shared/material-icon";
 import { docHref, type DocPage } from "@/lib/docs";
-import { breadcrumbs, pageMetadata, siteGraph, SITE_URL, webPage } from "@/lib/seo";
+import { breadcrumbs, ORGANIZATION, pageMetadata, siteGraph, webPage } from "@/lib/seo";
 
 export const docMetadata = (doc: DocPage) =>
   pageMetadata({
@@ -26,7 +26,7 @@ export function DocArticle({ doc }: { doc: DocPage }) {
           {
             ...webPage({ path, name: doc.title, description: doc.description ?? doc.title, updated: doc.updated, type: "TechArticle" }),
             headline: doc.title,
-            author: { "@id": `${SITE_URL}/#organization` },
+            author: ORGANIZATION,
           },
           breadcrumbs(path, [["Home", "/"], ["Docs", "/docs"], ...(path === "/docs" ? [] : [[doc.title, path] as [string, string]])]),
         ]}

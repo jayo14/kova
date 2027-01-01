@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { COMPANY } from "@/lib/seo";
 import Link from "next/link";
 import { DocsHeader } from "./docs-header";
 import { DocsSidebar } from "./docs-sidebar";
@@ -67,7 +68,7 @@ export function DocsShell({ navigation, children }: DocsShellProps) {
       <footer className="border-t border-border/40 py-8 bg-secondary/10 mt-auto">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <span>© {new Date().getFullYear()} Kova Technologies, Inc.</span>
+            <span>© {new Date().getFullYear()} <a href={COMPANY.url} className="hover:text-foreground">{COMPANY.name}</a></span>
             <span>•</span>
             <span>Know your app still works</span>
             <span>•</span>
@@ -89,6 +90,8 @@ export function DocsShell({ navigation, children }: DocsShellProps) {
             </a>
           </div>
           <div className="flex items-center gap-4">
+            <Link href="/terms" className="hover:text-foreground transition-colors">Terms</Link>
+            <Link href="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
             <a href="/status" className="hover:text-foreground transition-colors">
               Status
             </a>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { TextPage } from "@/components/shared/text-page";
-import { pageMetadata, REPOSITORY } from "@/lib/seo";
+import { COMPANY, pageMetadata, REPOSITORY } from "@/lib/seo";
 
 const path = "/about";
 const description = "Kova is a free, open-source tool that uses your web app like a customer and reports what is broken, in plain English.";
@@ -14,6 +14,11 @@ export default function AboutPage() {
         Kova is a free web app that checks whether your own web app still works. You paste a link, it uses the app in a
         real browser, and it tells you in plain English what works and what is broken. Its code is open source under the
         MIT licence.
+      </p>
+      <h2>Who makes it?</h2>
+      <p>
+        <a href={COMPANY.url}>{COMPANY.name}</a>, an independent software studio that designs and builds websites, business
+        systems, automation and digital products.
       </p>
       <h2>Who is it for?</h2>
       <p>
@@ -33,9 +38,10 @@ export default function AboutPage() {
       </ul>
       <h2>Where can I ask a question or report a problem?</h2>
       <p>
-        Open an issue on <a href={`${REPOSITORY}/issues`}>Kova&apos;s GitHub page</a>. The{" "}
+        Open an issue on <a href={`${REPOSITORY}/issues`}>Kova&apos;s GitHub page</a>, or{" "}
+        <a href={COMPANY.contact}>contact {COMPANY.name}</a> about anything private. The{" "}
         <Link href="/docs">documentation</Link> covers how to use Kova and how to run it yourself, and{" "}
-        <Link href="/privacy">What Kova stores</Link> covers your data.
+        the <Link href="/privacy">privacy policy</Link> and <Link href="/terms">terms</Link> cover the rest.
       </p>
     </TextPage>
   );

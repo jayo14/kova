@@ -1,7 +1,7 @@
 import { PLANS, QUESTIONS } from "@/components/checks/content";
 import { Landing } from "@/components/checks/landing";
 import { JsonLd } from "@/components/shared/json-ld";
-import { PAGES_UPDATED, pageMetadata, siteGraph, SITE_URL, url, webPage } from "@/lib/seo";
+import { ORGANIZATION, PAGES_UPDATED, pageMetadata, REPOSITORY, siteGraph, SITE_URL, url, webPage } from "@/lib/seo";
 
 const title = "Kova: Check That Your AI-Built App Still Works, Free";
 const description =
@@ -25,7 +25,9 @@ export default function Home() {
             description,
             applicationCategory: "DeveloperApplication",
             operatingSystem: "Web browser",
-            publisher: { "@id": `${SITE_URL}/#organization` },
+            publisher: ORGANIZATION,
+            image: url("/logo.png"),
+            sameAs: [REPOSITORY],
             // Only the plan people can have today. Add the others when they open.
             offers: { "@type": "Offer", name: free.name, price: free.price.slice(1), priceCurrency: "USD", url: url("/#pricing") },
           },

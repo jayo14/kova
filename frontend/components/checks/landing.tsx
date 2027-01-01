@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { sessionToken } from "@/lib/api/checks";
+import { COMPANY } from "@/lib/seo";
 import { PLANS, QUESTIONS } from "./content";
 import { Coverage } from "./coverage";
 import { Daily } from "./daily";
@@ -31,7 +32,8 @@ const MORE = [
   ["Guide to testing your app", "/docs/guides/for-vibe-coders"],
   ["Documentation", "/docs"],
   ["About Kova", "/about"],
-  ["Your data", "/privacy"],
+  ["Privacy", "/privacy"],
+  ["Terms", "/terms"],
   ["Service status", "/status"],
 ];
 
@@ -186,7 +188,7 @@ function Closing() {
             {MORE.map(([label, href]) => <Link key={href} href={href} className="hover:text-white">{label}</Link>)}
             <Link href="/auth/login" className="hover:text-white">Sign in</Link>
           </nav>
-          <p>© {new Date().getFullYear()} Kova</p>
+          <p>© {new Date().getFullYear()} Kova, by <a href={COMPANY.url} className="hover:text-white">{COMPANY.name}</a></p>
         </div>
         <p
           ref={wordmark}
