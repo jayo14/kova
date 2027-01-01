@@ -14,6 +14,12 @@ services:
         value: "false"
       - key: DATABASE_URL
         sync: false
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: CREDENTIAL_ENCRYPTION_KEY
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
       - key: SUPABASE_PROJECT_REF
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
@@ -54,6 +60,12 @@ services:
       - key: DEBUG
         value: "false"
       - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: CREDENTIAL_ENCRYPTION_KEY
+        sync: false
+      - key: FRONTEND_URL
         sync: false
       - key: SUPABASE_PROJECT_REF
         sync: false
