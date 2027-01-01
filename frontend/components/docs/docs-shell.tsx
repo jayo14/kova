@@ -71,23 +71,6 @@ export function DocsShell({ navigation, children }: DocsShellProps) {
             <span>© {new Date().getFullYear()} <a href={COMPANY.url} className="hover:text-foreground">{COMPANY.name}</a></span>
             <span>•</span>
             <span>Know your app still works</span>
-            <span>•</span>
-            <a
-              href="https://rumptycloud.com"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors"
-              title="Kova is hosted on RumptyCloud"
-            >
-              <img
-                src="https://rumptycloud.com/favicon.png?v=5"
-                alt=""
-                width={14}
-                height={14}
-                className="rounded-[3px]"
-              />
-              <span>Hosted on RumptyCloud</span>
-            </a>
           </div>
           <div className="flex items-center gap-4">
             <Link href="/terms" className="hover:text-foreground transition-colors">Terms</Link>
