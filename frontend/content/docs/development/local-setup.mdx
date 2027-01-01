@@ -1,60 +1,55 @@
 ---
-title: "Local setup"
+title: "Run Kova on your machine"
 seoTitle: "Run Kova Locally With Docker or by Hand | Kova Docs"
 description: "Run Kova on your own machine with Docker Compose, or set up Postgres, Redis, FastAPI, Celery and Next.js by hand."
+updated: "2027-01-01"
 ---
 
 # Local setup
 
-Two options: **Docker Compose** (recommended for a quick start) or **manual** (full control over each service).
+Run one script if you have Docker, or start each service by hand if you want to change the code.
 
 ## Prerequisites
 
 | Tool | Version |
 |---|---|
-| Docker | 24+ (for Compose path) |
-| Docker Compose | v2 |
+| Docker with Compose v2 | 24+ (for the script) |
 | Python | 3.12+ (for manual path) |
 | Node.js | 20+ (for manual path) |
 | PostgreSQL | 16 (for manual path) |
 | Redis | 7 (for manual path) |
 
-## Option A — Docker Compose (recommended)
+## Option A: one script (recommended)
+
+You need Docker and nothing else.
 
 ```bash
 git clone https://github.com/jayo14/kova.git
 cd kova
-
-cp .env.example backend/.env
-# Edit backend/.env as needed (DATABASE_URL, JWT_SECRET_KEY, AI keys, etc.)
-
-docker compose up -d
+./scripts/setup.sh
 ```
 
-Services started:
+Open http://localhost:3000. The first start takes a few minutes, because it builds the images.
 
-| Service | URL / port |
+The script writes `backend/.env` with fresh secrets the first time, and leaves it alone after that. Keep that file: without it, saved test logins cannot be read.
+
+| Service | Address |
 |---|---|
-| Frontend (Next.js) | http://localhost:3000 |
-| API (FastAPI) | http://localhost:8000 |
-| Health check | http://localhost:8000/health |
-| PostgreSQL | localhost:5432 (`postgres` / `postgres` / `kova`) |
-| Redis | localhost:6379 |
+| Web app | http://localhost:3000 |
+| API | http://localhost:8000 |
+| Interactive API reference | http://localhost:8000/docs |
 
-Celery worker (`kova-worker`) runs Playwright/Chromium in an isolated container. The API process never launches browsers.
+Postgres and Redis run inside Docker and are not reachable from outside it. Stop everything with `docker compose down`.
 
-### Verify
+### Check that it is running
 
 ```bash
-curl -s http://localhost:8000/health
-# {"status":"ok",...}
-
-open http://localhost:3000
+curl -s http://localhost:8000/ready
 ```
 
-Sign up at `/auth/signup`, complete onboarding, and run a first validation.
+`"status":"ok"` means that the API, Postgres, Redis and the worker are all well. To check an app, give Kova its public address: the containers cannot see `localhost` on your computer.
 
-## Option B — Manual setup
+## Option B: start each service by hand
 
 ### 1. Start Postgres and Redis
 
@@ -88,14 +83,14 @@ python -m venv .venv
 ```bash
 cd backend
 
-pip install -e .
+pip install -e ".[dev]"
 
 # Install Playwright browser (Chromium)
 playwright install chromium
 
 # Configure environment
 cp .env.example .env
-# Edit .env: DATABASE_URL, JWT_SECRET_KEY, REDIS_URL, CELERY_BROKER_URL, CELERY_RESULT_BACKEND
+# Edit .env: DATABASE_URL, JWT_SECRET_KEY, CREDENTIAL_ENCRYPTION_KEY, REDIS_URL, CELERY_BROKER_URL
 
 # Run migrations
 alembic upgrade head
@@ -140,34 +135,25 @@ npm run dev
 
 Open http://localhost:3000.
 
-## Option C — Managed services via RumptyCloud
+## Use a hosted Postgres or Redis
 
-Instead of running Postgres and Redis yourself, provision managed instances on [RumptyCloud](https://rumptycloud.com) (same platform that hosts Kova production at `kova-9269c6.rumptycloud.app`):
+Put the connection strings from your provider into `backend/.env`, then run the migrations and start the API and worker as above.
 
-1. Create a managed PostgreSQL 16 instance and a managed Redis 7 instance.
-2. Copy each instance's connection string into `backend/.env`:
-
-   | Variable | Example |
-   |---|---|
-   | `DATABASE_URL` | `postgresql://user:pass@pg-host:5432/kova` |
-   | `REDIS_URL` | `redis://:pass@redis-host:6379/0` |
-   | `CELERY_BROKER_URL` | same as `REDIS_URL` |
-   | `CELERY_RESULT_BACKEND` | same as `REDIS_URL` |
-
-3. Run migrations and start the API/worker locally as in Option B — only the data stores live in the cloud.
-
-This keeps your laptop free of database processes while you develop against the same stack shape as production.
+| Variable | Example |
+|---|---|
+| `DATABASE_URL` | `postgresql://user:pass@pg-host:5432/kova` |
+| `REDIS_URL` | `rediss://default:pass@redis-host:6379/0` |
+| `CELERY_BROKER_URL` | The same as `REDIS_URL` |
 
 ## Required environment variables
 
-Minimum set (from `docs/local-setup.md` and `backend/.env.example`):
+The minimum:
 
 | Variable | Purpose |
 |---|---|
 | `DATABASE_URL` | Postgres connection string |
 | `REDIS_URL` | Redis connection (events, frames, rate limiting) |
 | `CELERY_BROKER_URL` | Celery task broker (usually Redis) |
-| `CELERY_RESULT_BACKEND` | Celery result backend |
 | `JWT_SECRET_KEY` | Secret for signing JWTs — use a strong random value |
 | `CREDENTIAL_ENCRYPTION_KEY` | Encrypts stored application credentials |
 
@@ -186,7 +172,7 @@ See [Configuration](configuration) for the full list.
 
 ```bash
 cd backend
-.venv/bin/pytest tests/smoke/ -v
+python -m pytest tests/smoke/ -v
 ```
 
 ## Troubleshooting

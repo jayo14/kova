@@ -1,0 +1,20 @@
+[
+  { "group": "Check your app", "pages": ["index", "quickstart", "guides/for-vibe-coders", "guides/check-results"] },
+  {
+    "group": "Build with the API",
+    "pages": [
+      "integrations/checks-api",
+      "guides/for-developers",
+      "guides/authentication",
+      "integrations/api",
+      "integrations/ci-cd",
+      "guides/results-and-evidence",
+      "integrations/overview"
+    ]
+  },
+  {
+    "group": "Run it yourself",
+    "pages": ["development/local-setup", "development/configuration", "development/deployment", "development/architecture", "how-it-works"]
+  },
+  { "group": "Help", "pages": ["troubleshooting", "limitations"] }
+]

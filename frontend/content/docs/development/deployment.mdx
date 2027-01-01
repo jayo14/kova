@@ -1,12 +1,13 @@
 ---
-title: "Deployment"
-seoTitle: "Deploy Kova to Production: Containers, Health | Kova Docs"
-description: "Deploy Kova to production: which containers to run, the Render blueprint, environment variables and health checks."
+title: "Deploy to a server"
+seoTitle: "Deploy Kova to Production: Pxxl, Render | Kova Docs"
+description: "Deploy Kova to production: which containers to run, the Pxxl and Render blueprints, settings and health checks."
+updated: "2027-01-01"
 ---
 
 # Deployment
 
-Kova deploys as four services: API, worker, frontend, and managed Postgres/Redis. A Render blueprint (`render.yaml`) is provided for one-click-style provisioning; the same topology maps to any container platform.
+Kova deploys as four services: API, worker, frontend, and managed Postgres/Redis. The API and worker are one image; `KOVA_ROLE` decides which one a container becomes. Blueprints for Pxxl and Render are in the repository, and the same layout fits any container platform.
 
 ## Topology
 
@@ -16,9 +17,20 @@ Kova deploys as four services: API, worker, frontend, and managed Postgres/Redis
 | **kova-worker** | same image as API | — | Celery worker, `--concurrency=2`; needs Playwright/Chromium |
 | **kova-frontend** | `frontend/` (Next.js) | 3000 | `NEXT_PUBLIC_API_URL` must point at the public API URL |
 | **Postgres** | managed (e.g. Neon, Render Postgres) | 5432 | Set `DATABASE_URL` |
-| **Redis** | managed (e.g. Upstash, Render Redis) | 6379 | Set `REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` |
+| **Redis** | managed (e.g. Upstash, Render Redis) | 6379 | Set `REDIS_URL` and `CELERY_BROKER_URL` |
 
-## Render blueprint (`render.yaml`)
+## Pxxl (`pxxl.toml`)
+
+The repository's `pxxl.toml` describes the API, the worker, a private Postgres and a private Redis. Create them with the Pxxl CLI:
+
+```bash
+pxxl blueprint plan
+pxxl blueprint apply
+```
+
+Then add `JWT_SECRET_KEY` and `CREDENTIAL_ENCRYPTION_KEY` to both services, and give the worker at least 2 GB of memory. The full steps are in [backend/DEPLOY_PXXL.md](https://github.com/jayo14/kova/blob/main/backend/DEPLOY_PXXL.md).
+
+## Render (`render.yaml`)
 
 The repo's `render.yaml` defines:
 
@@ -31,7 +43,7 @@ The repo's `render.yaml` defines:
 Set on **both** API and worker:
 
 - `DATABASE_URL` — managed Postgres, SSL mode as required
-- `REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND` — same Redis instance for broker and events
+- `REDIS_URL`, `CELERY_BROKER_URL` — same Redis instance for broker and events
 - `JWT_SECRET_KEY` — long random value, unique per environment
 - `CREDENTIAL_ENCRYPTION_KEY` — long random value, unique per environment
 - `FRONTEND_URL` — public frontend origin (CORS + signed links)
@@ -55,7 +67,8 @@ If Chromium fails at runtime, runs will stall or fail with browser-launch errors
 ## Health checks
 
 - API: `GET /health` → `{"status":"ok",...}`
-- Worker: no HTTP port; watch Celery logs for broker connectivity
+- Worker: with `KOVA_ROLE=worker` and a `PORT`, it answers `ok` on that port
+- Everything at once: `GET /ready` on the API reports Postgres, Redis and the worker
 - Frontend: standard Next.js health / SSR response
 
 ## Blue/green and migrations

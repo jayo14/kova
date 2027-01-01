@@ -1,12 +1,13 @@
 ---
-title: "How Kova works"
+title: "How runs work"
 seoTitle: "How Kova Works: Browser Runs and Verification | Kova"
 description: "How Kova runs a flow: an isolated browser for each run, typed actions, deterministic verification, and the states a run moves through."
+updated: "2027-01-01"
 ---
 
 # How Kova works
 
-This page describes how a validation actually runs. It is aimed at judges, developers, and anyone who wants to trust the evidence model.
+A run opens an isolated browser, follows the steps of a flow, and passes only when fixed rules confirm the outcome. AI can suggest a step; it cannot declare success. This page explains each part.
 
 ## High-level flow
 
@@ -33,8 +34,8 @@ Executions move through an explicit state machine (see `backend/app/engine/execu
 
 | Category | States |
 |---|---|
-| Active | `RUNNING`, `PAUSE_REQUESTED`, `PAUSED`, `QUIESCING`, `HUMAN_CONTROL`, `RECONCILING`, `WAITING_FOR_USER`, `RESUME_REQUESTED` |
-| Terminal | `COMPLETED`, `FAILED`, `CANCELLED`, `TIMEOUT`, `BLOCKED`, `UNVERIFIED` |
+| Active | `CREATED`, `QUEUED`, `INITIALIZING`, `BROWSER_READY`, `PLANNING`, `RESOLVING_PREREQUISITES`, `RUNNING`, `WAITING`, `PAUSED`, `HUMAN_CONTROLLED`, `RESUMING` |
+| Terminal | `COMPLETED`, `FAILED`, `ERROR`, `CANCELLED`, `TIMEOUT`, `BLOCKED`, `UNVERIFIED` |
 
 Execution control uses a **single lease with heartbeat** so only one worker owns a run at a time. Pause/resume and human-control handoff are first-class states, not ad-hoc flags.
 

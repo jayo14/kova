@@ -1,7 +1,8 @@
 ---
-title: "Results and evidence"
+title: "Read a run's report"
 seoTitle: "How to Read Run Results and Evidence | Kova Docs"
 description: "How to read a run: its status, step timeline, verification verdict and screenshots, and how to share a signed report."
+updated: "2027-01-01"
 ---
 
 # Results and evidence
@@ -16,12 +17,13 @@ Terminal statuses you will see in the UI and API:
 |---|---|---|
 | `COMPLETED` | Finished and deterministic verification passed | Pass |
 | `FAILED` | A step or verification check failed | Fail |
+| `ERROR` | Kova itself hit a problem | Run it again |
 | `CANCELLED` | Manually cancelled before completion | Neutral |
 | `TIMEOUT` | Exceeded max duration (`timeout_seconds`) | Fail / investigate |
 | `BLOCKED` | Could not proceed (missing credential, unreachable target, safety stop) | Fail / fix prerequisites |
 | `UNVERIFIED` | Actions ran but verification did not prove success | **Not a pass** — treat as inconclusive |
 
-Active states you may see while a run is in flight: `RUNNING`, `PAUSE_REQUESTED`, `PAUSED`, `QUIESCING`, `HUMAN_CONTROL`, `RECONCILING`, `WAITING_FOR_USER`, `RESUME_REQUESTED`.
+Active states you may see while a run is in flight: `CREATED`, `QUEUED`, `INITIALIZING`, `BROWSER_READY`, `PLANNING`, `RESOLVING_PREREQUISITES`, `RUNNING`, `WAITING`, `PAUSED`, `HUMAN_CONTROLLED`, `RESUMING`.
 
 ## What a completed run contains
 

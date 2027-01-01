@@ -1,7 +1,8 @@
 ---
-title: "Configuration"
+title: "Settings"
 seoTitle: "Environment Variables for Self-Hosting | Kova Docs"
 description: "Every environment variable for the API, workers and frontend: what each one controls, and what breaks without it."
+updated: "2027-01-01"
 ---
 
 # Configuration
@@ -15,9 +16,8 @@ Kova is configured through environment variables. Backend variables live in `bac
 | `DATABASE_URL` | API, worker | Postgres connection string, e.g. `postgresql+asyncpg://postgres:postgres@localhost:5432/kova` |
 | `REDIS_URL` | API, worker | Redis for events, frame storage, rate limiting (databases 0) |
 | `CELERY_BROKER_URL` | API, worker | Celery task broker — usually Redis |
-| `CELERY_RESULT_BACKEND` | worker | Celery result backend |
 | `JWT_SECRET_KEY` | API | HS256 JWT signing key — use a long random value; rotating it invalidates sessions |
-| `CREDENTIAL_ENCRYPTION_KEY` | API | Encrypts stored application credentials at rest |
+| `CREDENTIAL_ENCRYPTION_KEY` | API, worker | Encrypts stored test logins. Both need the same key |
 
 ## Execution
 
@@ -43,6 +43,26 @@ Model calls are optional for local exploration but required for AI-assisted acti
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | same-origin `/api` | Base URL for the Next.js app to reach the FastAPI backend |
 | `FRONTEND_URL` | `http://localhost:3000` | Used by the API for CORS allowlist and absolute links |
+
+## Email (optional)
+
+Without these, Kova cannot send daily alerts or password resets, and says so on screen.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | none | Amazon SES credentials |
+| `SES_FROM_EMAIL` | none | The sender, verified in SES |
+| `AWS_REGION` | `eu-central-1` | The SES region |
+| `SES_CONFIGURATION_SET` | `production-ses` | The SES configuration set |
+
+## Limits on checks
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `FREE_APP_LIMIT` | `1` | Apps for each person |
+| `CHECKS_PER_IP_PER_HOUR` | `10` | New checks from one address |
+| `CHECKS_PER_APP_PER_DAY` | `20` | Checks of one app |
+| `TRUSTED_PROXY_HOPS` | `1` | Proxies in front of the API. If this is wrong, all visitors share one limit |
 
 ## Observability (optional)
 

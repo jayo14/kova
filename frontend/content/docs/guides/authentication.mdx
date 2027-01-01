@@ -1,17 +1,16 @@
 ---
-title: "Authentication"
+title: "Sign in and API tokens"
 seoTitle: "API Tokens, Scopes and Sign-In for Scripts | Kova Docs"
 description: "Sign in with email and password, create API tokens (kova_tok_…), choose their scopes, and authenticate scripts and CI."
+updated: "2027-01-01"
 ---
 
 # Authentication
 
-Kova supports two credentials types:
+Send `Authorization: Bearer <credential>` with each request. There are two kinds of credential:
 
 1. **User session** (email/password) — for the web app and interactive use.
 2. **API tokens** (`kova_tok_…`) — for scripts, CI, and automation.
-
-Both are accepted as `Authorization: Bearer <credential>` on the API.
 
 ## Email / password
 
@@ -34,7 +33,7 @@ Response shape:
 }
 ```
 
-Errors: `400` if the email is already registered.
+Errors: `400` if the email is already registered or the password is shorter than 8 characters.
 
 ### Login
 
@@ -137,7 +136,7 @@ Store the token as a secret in your CI system (`KOVA_API_TOKEN`). Never commit i
 
 ## Session vs token in the browser
 
-The web app uses Supabase auth for the UI session and exchanges JWTs with the Kova API. For pure API automation, use API tokens; you do not need a browser session.
+The web app signs you in with your email and password and keeps the session for seven days. For scripts, use an API token; you do not need a browser session.
 
 ## Related
 

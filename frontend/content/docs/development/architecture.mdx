@@ -2,6 +2,7 @@
 title: "Architecture"
 seoTitle: "Architecture: API, Workers, Postgres, Redis | Kova Docs"
 description: "How Kova's API, Celery workers, Postgres, Redis and frontend fit together, and where the isolation boundaries sit."
+updated: "2027-01-01"
 ---
 
 # Architecture
@@ -12,7 +13,7 @@ Kova is a split architecture: a stateless FastAPI API for control-plane work, an
 
 | Component | Role |
 |---|---|
-| **Next.js frontend** (`frontend/`) | Web UI: auth, onboarding, projects, flows, executions, settings |
+| **Next.js frontend** (`frontend/`) | Web app: checks, results, accounts and documentation |
 | **FastAPI API** (`backend/app/`) | REST API, JWT auth, RBAC, flow/execution/CI orchestration |
 | **Celery worker** (`backend/app/workers/`) | Runs Playwright/Chromium; one isolated browser context per job |
 | **Postgres 16** | Projects, users, flows, executions, tokens, billing records |
@@ -42,8 +43,8 @@ Each job gets a fresh browser context: no shared cookies, storage, or page state
 
 Executions move through an explicit state machine (`backend/app/engine/execution/`):
 
-- **Active:** `RUNNING`, `PAUSE_REQUESTED`, `PAUSED`, `QUIESCING`, `HUMAN_CONTROL`, `RECONCILING`, `WAITING_FOR_USER`, `RESUME_REQUESTED`
-- **Terminal:** `COMPLETED`, `FAILED`, `CANCELLED`, `TIMEOUT`, `BLOCKED`, `UNVERIFIED`
+- **Active:** `CREATED`, `QUEUED`, `INITIALIZING`, `BROWSER_READY`, `PLANNING`, `RESOLVING_PREREQUISITES`, `RUNNING`, `WAITING`, `PAUSED`, `HUMAN_CONTROLLED`, `RESUMING`
+- **Terminal:** `COMPLETED`, `FAILED`, `ERROR`, `CANCELLED`, `TIMEOUT`, `BLOCKED`, `UNVERIFIED`
 
 A single lease with heartbeat ensures only one worker owns a run at a time. Pause, resume, and human-control handoff are first-class states.
 

@@ -2,6 +2,7 @@
 title: "Troubleshooting"
 seoTitle: "Fix Setup, CI and Deployment Errors | Kova Docs"
 description: "Common Kova problems in local setup, the web app, CI and deployment, what each one means, and the fix for each of them."
+updated: "2027-01-01"
 ---
 
 # Troubleshooting
@@ -50,9 +51,17 @@ Fix any failing import or env error before debugging higher layers.
 
 The email already exists. Use login or a different address.
 
-### Onboarding discovery finds nothing
+### Kova says it cannot open my address
 
-The base URL may be unreachable from the worker (private network, wrong host). Verify the worker can open the URL; try `http://localhost:3000` against a public staging URL first.
+Use the public link to your live app. Addresses on your own computer or a private network, such as `localhost`, are refused on purpose.
+
+### Kova does not find my ownership tag
+
+The tag must be inside `<head>` on the home page of the **published** app. Open the live page, view its source, and search for `kova-verification`. If it is missing, publish again.
+
+### A check stays at "Waiting for a free browser"
+
+Checks wait their turn. After 12 minutes Kova gives up and says so; start it again. On your own server, make sure that the worker is running.
 
 ### Execution stuck in active states
 

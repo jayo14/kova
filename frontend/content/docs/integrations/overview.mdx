@@ -1,20 +1,21 @@
 ---
-title: "Integrations overview"
+title: "Ways to connect Kova"
 seoTitle: "Integrations: HTTP API, CI, GitHub and GitLab | Kova Docs"
 description: "What Kova integrates with today — HTTP API, CI scripts, GitHub/GitLab project webhooks — and what does not exist yet."
+updated: "2027-01-01"
 ---
 
 # Integrations overview
 
-Kova integrates at three levels. Be explicit about which one you need; the surface area and trust model differ.
+Choose by what you want to automate: a check of a whole app from its link, or exact flows that you define.
 
 ## 1. Web app (no integration required)
 
-Sign up, complete onboarding, explore, and run validations entirely in the UI. No external tools needed. See [Use Kova on the web](../guides/for-vibe-coders).
+Paste a link on the [home page](/) and read the results. See the [Quickstart](../quickstart).
 
 ## 2. Local run (developer machine)
 
-Clone the repo, start services, and drive everything from `localhost`. Useful for development, demos, and hackathon judging. See [Local setup](../development/local-setup).
+Clone the repo, start services, and drive everything from `localhost`. Useful for development and demos. See [Local setup](../development/local-setup).
 
 ## 3. CI/CD automation (HTTP API + CLI)
 
@@ -34,7 +35,8 @@ Wire Kova into GitHub Actions, GitLab CI, or any pipeline that can make HTTP cal
 
 | Goal | Use |
 |---|---|
-| Try Kova once | Web app or local setup |
+| Try Kova once | Web app |
+| Check a deployed app from a script | [Checks API](checks-api) |
 | Gate PRs on product flows | CI/CD (HTTP API or CLI) |
 | Build custom tooling on top of Kova | API |
 

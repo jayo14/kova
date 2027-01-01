@@ -1,12 +1,13 @@
 ---
-title: "API"
+title: "API reference"
 seoTitle: "REST API: Auth, Flows, Runs, CI and Reports | Kova Docs"
 description: "REST endpoints for signing in, managing flows, starting runs, triggering CI validations and fetching reports in Kova."
+updated: "2027-01-01"
 ---
 
 # API
 
-All endpoints are under `/api/v1` on the API origin (local default: `http://localhost:8000`). Authenticate with a Bearer API token (`kova_tok_...`) or a session JWT from login.
+All endpoints are under `/api/v1`. On the hosted Kova that is `https://kova-x.vercel.app/api/v1`; on your machine it is `http://localhost:8000/api/v1`. Authenticate with a Bearer API token (`kova_tok_...`) or a session JWT from login.
 
 ## Authentication
 
@@ -19,6 +20,10 @@ All endpoints are under `/api/v1` on the API origin (local default: `http://loca
 | `DELETE` | `/auth/tokens/{id}` | Revoke token |
 
 Token scopes: `*` (full), `flows:read`, `flows:write`, `executions:read`, `executions:write`, `ci:validate`, `integrations:manage`, `org:manage`, plus `domain:*` wildcards. CI endpoints require `ci:validate` and a tester-or-higher project role. See [Authentication](../guides/authentication).
+
+## Checks
+
+Start a check from a link and read its results. See the [Checks API](checks-api).
 
 ## Flows
 
@@ -40,20 +45,25 @@ Active executions per user are capped (default **5**). Plan CI fan-out according
 |---|---|---|
 | `GET` | `/executions/{id}` | Status, steps, evidence pointers |
 | `GET` | `/executions/{id}/report` | Full evidence package: timeline, verdict breakdown, failure diagnosis, sanitized payloads |
-| share links | report URLs may be **HMAC-signed** (`?signature=...`) so external reviewers can open a report without a full session |
 
-Terminal statuses: `COMPLETED`, `FAILED`, `CANCELLED`, `TIMEOUT`, `BLOCKED`, `UNVERIFIED`. Treat `UNVERIFIED` as not-pass.
+Report links can be signed (`?signature=...`), so that someone without an account can open one.
+
+Terminal statuses: `COMPLETED`, `FAILED`, `ERROR`, `CANCELLED`, `TIMEOUT`, `BLOCKED`, `UNVERIFIED`. Treat `UNVERIFIED` as not-pass.
 
 ## CI
 
 | Method | Path | Notes |
 |---|---|---|
-| `POST` | `/ci/run` | Branch A: `{flow_ids}` → async executions; Branch B: `{diff_content}` or `{changed_files}` → synchronous diff-aware report. Options: `fail_on_healed`, `persona`, `timeout_seconds` (default 1800), `commit_sha`, `branch`, `pr_number`, `base_url` |
+| `POST` | `/ci/run` | Branch A: `{flow_ids}` → async executions; Branch B: `{diff_content}` or `{changed_files}` → synchronous diff-aware report. Needs `project_id`. Options: `base_url`, `fail_on_healed`, `persona`, `commit_message`, `timeout_seconds` (default 1800) |
 | `POST` | `/ci/validate` | Async when `scope` present; synchronous targeted report when only diff/file inputs |
 | `GET` | `/ci/validate/{id}` | Poll status |
 | `GET` | `/ci/validate/{id}/report` | Full validation report |
 
 All CI routes require `ci:validate` scope and tester role.
+
+## Try it in the browser
+
+An API you run yourself has an interactive reference at `http://localhost:8000/docs`, and its OpenAPI description at `/openapi.json`.
 
 ## Health
 

@@ -1,12 +1,21 @@
 ---
 title: "Limitations"
 seoTitle: "What Kova Can and Cannot Verify: Limitations | Kova Docs"
-description: "What Kova verifies, what it does not, and which integrations do not exist yet, so you can decide before you set it up."
+description: "What a check or a run can tell you, what it cannot, and which integrations do not exist yet, so you can decide first."
+updated: "2027-01-01"
 ---
 
 # Limitations
 
-This page is intentionally blunt. Use it to decide whether Kova fits your workflow before you invest setup time.
+Use this page to decide whether Kova fits before you spend time on it. The first part covers checks, and the rest covers runs through the API.
+
+## Checks
+
+- **A check covers what it lists, and nothing else.** It does not prove that an app is secure, fast or correct in every case.
+- **It sees pages, messages and server answers.** It cannot see whether an email arrived or an order was stored correctly.
+- **It opens up to eight linked pages and tries up to three forms.** Parts that are hard to find can be missed.
+- **It stops at a CAPTCHA,** and at a checkout that asks people to sign in first.
+- **It opens checkout and goes no further.** Whether a payment succeeds is for you to test.
 
 ## Verification model
 
@@ -32,12 +41,11 @@ This page is intentionally blunt. Use it to decide whether Kova fits your workfl
 - **No published GitHub Action** on the marketplace. There is no `kova-ai/action-validate@v1`. Use the HTTP API or `scripts/kova_ci.py`.
 - **No official GitLab CI template package.** Call the HTTP API from `.gitlab-ci.yml`.
 - **No Terraform module or Helm chart** shipped in this repo.
-- **No hosted multi-tenant service is documented in-repo.** Deployment is self-hosted (Docker Compose, Render blueprint, or your own containers). URLs like `app.kova.dev` / `status.kova.dev` are not verified here.
 - **No official mobile / native client.** The web app is the product surface.
 
 ## Product surfaces
 
-- Pricing tiers exist in code (`PLAN_LIMITS` in `backend/app/modules/billing/service.py`) but **production pricing is not verified from the repo** — confirm on a live instance before quoting.
+- Only the free plan is open. See [prices](/#pricing).
 - Shareable report links use **HMAC signatures**; they are not a full multi-tenant sharing product (no per-link expiry UI, no role-scoped shares beyond the signature).
 
 ## Platform
@@ -49,7 +57,6 @@ This page is intentionally blunt. Use it to decide whether Kova fits your workfl
 
 - You need pixel-perfect visual regression as the primary gate (Kova's gate is journey + deterministic verification).
 - You need a marketplace GitHub Action with zero-config setup.
-- You need a fully hosted SaaS with no self-host option.
 
 ## Next
 

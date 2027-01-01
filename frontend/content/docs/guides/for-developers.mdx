@@ -1,12 +1,13 @@
 ---
-title: "Use Kova as a developer"
+title: "Define and run a flow"
 seoTitle: "Test Flows, Runs and Results for Developers | Kova Docs"
-description: "Developer-oriented workflow: projects, flows, credentials, executions, and how to verify results programmatically."
+description: "Describe one journey through your app as steps, run it in an isolated browser, and read a result your code can trust."
+updated: "2027-01-01"
 ---
 
 # Use Kova as a developer
 
-This guide assumes you can run Kova (hosted or [local setup](../development/local-setup)) and are comfortable with HTTP APIs and CI configuration.
+A flow is a journey you describe step by step, such as signing in and reaching the dashboard. This guide shows its shape, how to run it and what comes back. If you only want to know whether an app still works, the [Checks API](../integrations/checks-api) is simpler.
 
 ## Project model
 
@@ -29,12 +30,14 @@ A **flow** is a product journey defined as typed steps. Core shape (from `backen
   "steps": [
     { "step_id": "s1", "action": "navigate", "url": "https://staging.example.com/login" },
     { "step_id": "s2", "action": "type", "selector": "#email", "value": "user@example.com" },
-    { "step_id": "s3", "action": "type", "selector": "#password", "value": "secret" },
+    { "step_id": "s3", "action": "type", "selector": "#password", "credential_id": "YOUR_CREDENTIAL_ID" },
     { "step_id": "s4", "action": "click", "selector": "button[type=submit]" },
-    { "step_id": "s5", "action": "assert", "postcondition": "dashboard visible" }
+    { "step_id": "s5", "action": "assert", "postcondition": { "text_visible": "Dashboard" } }
   ]
 }
 ```
+
+`postcondition` is an object that says what must be true after the step. `text_visible` passes when the page shows that text.
 
 Actions that target UI elements (`click`, `type`, `fill`, `select`, `check`, `uncheck`, `upload`) require an element target: `selector`, `target`, `label`, `role`, or `test_id`. `navigate` requires a URL. Extra fields are allowed on steps (`extra="allow"`).
 
@@ -52,6 +55,7 @@ An **execution** is one run of a flow against a base URL. Terminal statuses you 
 |---|---|
 | `COMPLETED` | Finished and verified |
 | `FAILED` | A step or deterministic check failed |
+| `ERROR` | Kova itself hit a problem |
 | `CANCELLED` | Manually cancelled |
 | `TIMEOUT` | Exceeded max duration |
 | `BLOCKED` | Could not proceed (missing target, safety stop, etc.) |

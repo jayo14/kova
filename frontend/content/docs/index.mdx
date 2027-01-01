@@ -1,7 +1,7 @@
 ---
 title: "Kova documentation"
 seoTitle: "Kova Documentation: Checks, API, CI and Self-Hosting"
-description: "What Kova does, how to run your first check, and where to find the API, CI and self-hosting guides."
+description: "Run your first check, understand what it found, or build Kova into your own scripts and pipeline."
 updated: "2027-01-01"
 ---
 
@@ -19,15 +19,17 @@ Kova checks whether a live web app still works. You give it a link; it uses the 
 | **Price** | Free during early access, for one app |
 | **Source code** | [github.com/jayo14/kova](https://github.com/jayo14/kova), MIT licence |
 
-## Where should I start?
+## What is the difference between a check and a run?
 
-- **You built an app with an AI tool.** Read [How to test an app you built with AI](guides/for-vibe-coders).
-- **You want to run your first check now.** Follow the [Quickstart](quickstart).
-- **You want to run Kova on your own machine.** Use [Local setup](development/local-setup).
-- **You want checks in a pipeline.** See [CI/CD](integrations/ci-cd) and the [API](integrations/api).
+| | Check | Run |
+|---|---|---|
+| **What it is** | Kova finds the important parts of your app and tries them | Kova follows a flow that you defined |
+| **You provide** | A link | A project and the steps of a flow |
+| **Good for** | Knowing that your app still works | Testing one exact journey, for example in CI |
+| **Start it from** | The [home page](/) or the [Checks API](integrations/checks-api) | The [API](integrations/api) or [CI](integrations/ci-cd) |
 
-## What is the difference between checks and runs?
+Most people only need checks.
 
-A **check** is what the website does: paste a link, read the results. A **run** belongs to the developer API, where you define a flow for your product and execute it, for example from CI. Both use an isolated browser. The guides under *Using Kova* and *Integrations* that mention projects, flows and executions are about runs.
+## Can I use these pages with an AI tool?
 
-See [How Kova works](how-it-works) for the engine behind runs, and [Limitations](limitations) for what it does not do.
+Yes. Every page has a **Copy page** button, and is also available as Markdown if you add `.md` to its address. The whole documentation is in one file at [/llms-full.txt](/llms-full.txt).

@@ -1,12 +1,16 @@
 ---
-title: "CI/CD"
+title: "Run flows in CI"
 seoTitle: "Run App Checks in GitHub Actions or GitLab CI | Kova Docs"
 description: "Add Kova to GitHub Actions, GitLab CI or any other pipeline, using the HTTP API or the kova_ci.py command line script."
+updated: "2027-01-01"
 ---
 
 # CI/CD
 
-Kova has **no published GitHub Action**. Automation uses the HTTP API or the bundled CLI. Both paths authenticate with an API token created at **Settings → API tokens** (`/settings/tokens`).
+Run your flows on every pull request with the `kova_ci.py` script or the HTTP API. Both need an [API token](../guides/authentication) from [your token page](/settings/tokens). There is no published GitHub Action.
+
+> [!TIP]
+> To check a deployed app without defining flows, use the short script in the [Checks API](checks-api).
 
 ## CLI: `scripts/kova_ci.py`
 
@@ -24,7 +28,7 @@ python scripts/kova_ci.py \
   --branch "$BRANCH_NAME" \
   --pr-number "$PR_NUMBER" \
   --base-url "https://staging.example.com" \
-  --json-output kova-report.json
+  --json > kova-report.json
 ```
 
 ### Exit codes
@@ -39,7 +43,9 @@ python scripts/kova_ci.py \
 
 ### Flags
 
-`--project-id`, `--api-token`, `--api-url`, `--scope`, `--changed-files`, `--diff-file`, `--commit-sha`, `--branch`, `--pr-number`, `--base-url`, `--commit-message`, `--fail-on-healed`, `--json-output`.
+`--project-id`, `--api-token`, `--api-url`, `--scope`, `--changed-files`, `--diff-file`, `--commit-sha`, `--branch`, `--pr-number`, `--base-url`, `--commit-message`, `--fail-on-healed`, `--json`, `--timeout` (300 seconds), `--interval` (3 seconds).
+
+`--scope` is `targeted`, `expanded` or `full`. With `--json` the script prints only the report, so you can send it to a file.
 
 Output includes `baseline_diff`, `impact_report.selection_reasons`, and GitHub annotations (`::warning::`, `::notice::`) when running under Actions.
 
@@ -50,6 +56,7 @@ curl -sS -X POST "$KOVA_API_URL/api/v1/ci/run" \
   -H "Authorization: Bearer $KOVA_API_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
+    "project_id": "YOUR_PROJECT_ID",
     "diff_content": "...",
     "base_url": "https://staging.example.com",
     "fail_on_healed": false,
@@ -61,7 +68,7 @@ Branch mode: pass `flow_ids` instead of diff fields to run specific flows async.
 
 ## GitHub Actions
 
-Repo ships `.github/workflows/kova-ci.yml` as a reference: it POSTs to `$KOVA_API_URL/api/v1/ci/run` with secrets-gated `KOVA_API_URL`, `KOVA_API_TOKEN`, `KOVA_PROJECT_ID`. The default `https://api.kova.dev` in that workflow is aspirational — replace with your real API origin.
+Repo ships `.github/workflows/kova-ci.yml` as a reference: it POSTs to `$KOVA_API_URL/api/v1/ci/run` with secrets-gated `KOVA_API_URL`, `KOVA_API_TOKEN`, `KOVA_PROJECT_ID`. Set `KOVA_API_URL` to your own API address, because the default in that file is a placeholder.
 
 Minimal job:
 
@@ -82,7 +89,7 @@ kova-validate:
           --changed-files "$(paste -sd, changed.txt)" \
           --commit-sha "$GITHUB_SHA" \
           --branch "$GITHUB_REF_NAME" \
-          --json-output kova-report.json
+          --json > kova-report.json
     - uses: actions/upload-artifact@v4
       if: always()
       with:
@@ -102,7 +109,7 @@ kova-validate:
       --changed-files "$(paste -sd, changed.txt)"
       --commit-sha "$CI_COMMIT_SHA"
       --branch "$CI_COMMIT_REF_NAME"
-      --json-output kova-report.json
+      --json > kova-report.json
   artifacts:
     paths: [kova-report.json]
     when: always
