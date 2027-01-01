@@ -31,6 +31,7 @@ export interface Checkup {
   error_message: string | null;
   finished_at: string | null;
   daily: boolean;
+  allow_test_data: boolean;
   has_login: boolean;
   verify_tag: string | null;
   is_guest: boolean;

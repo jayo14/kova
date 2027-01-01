@@ -71,7 +71,7 @@ export function CheckView() {
                 ? "These results belong to another browser or account."
                 : error.message}
             </p>
-            <Link href="/" className={`${primaryButton} mt-4`}>Check an app</Link>
+            <Link href="/" className={`${primaryButton} mt-3`}>Check an app</Link>
           </div>
         ) : (
           <p role="status" className="py-20 text-center text-mut">Loading…</p>
@@ -117,46 +117,58 @@ function Results({ checkup, refresh }: { checkup: Checkup; refresh: () => void }
           ? "Nothing broken so far"
           : "Everything checked works";
 
+  const found = (status: Status) => checkup.results.filter((result) => result.status === status);
+  const tone = broken ? "bg-brand" : "bg-night";
+
   return (
     <Frame>
-      <section className="rise mb-4 rounded-[2rem] bg-night p-6 text-cream sm:p-10">
-        <p className="break-all text-sm font-semibold text-clay">{host(checkup.url)}</p>
-        <h1 className="mt-3 max-w-2xl text-balance font-heading text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl" aria-live="polite">{headline}</h1>
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-          <ul className="flex flex-wrap gap-2 text-sm font-semibold">
-            {(Object.keys(BADGES) as Status[]).map((status) => {
-              const count = checkup.results.filter((r) => r.status === status).length;
-              return count ? (
-                <li key={status} className={`rounded-full px-4 py-1.5 ${BADGES[status].className}`}>{count} · {BADGES[status].label}</li>
-              ) : null;
-            })}
-          </ul>
+      <section className={`mb-3 flex min-h-72 flex-col rounded-[2rem] p-6 text-cream transition-colors duration-500 sm:min-h-96 sm:p-10 ${tone}`}>
+        <p className="break-all font-semibold text-cream/85">{host(checkup.url)}</p>
+        <h1 className="mt-3 max-w-4xl text-balance font-heading text-5xl font-bold leading-[0.95] tracking-[-0.04em] sm:text-7xl" aria-live="polite">{headline}</h1>
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-6 pt-10">
+          <dl className="flex gap-8">
+            {(Object.keys(BADGES) as Status[]).map((status) => (
+              <div key={status} className="flex flex-col-reverse">
+                <dt className="text-sm text-cream/80">{BADGES[status].label}</dt>
+                <dd className="font-heading text-4xl font-bold leading-none tracking-tight">{found(status).length}</dd>
+              </div>
+            ))}
+          </dl>
           {!running && (
-            <button type="button" className={quietButton} disabled={busy} onClick={() => rerun()}>Check again</button>
+            <button type="button" className="rounded-full bg-cream px-6 py-3 text-sm font-semibold text-[#2A170D] transition hover:opacity-90 disabled:opacity-50" disabled={busy} onClick={() => rerun()}>
+              Check again
+            </button>
           )}
         </div>
       </section>
 
-      {error && <p role="alert" className="mb-4 text-sm font-medium text-red-700 dark:text-red-400">{error}</p>}
-      {checkup.error_message && <p role="alert" className={`${card} mb-4 font-medium`}>{checkup.error_message}</p>}
+      {error && <p role="alert" className={`${card} mb-3 font-medium text-red-700 dark:text-red-400`}>{error}</p>}
+      {checkup.error_message && <p role="alert" className={`${card} mb-3 font-medium`}>{checkup.error_message}</p>}
 
       {running && (
-        <div className={`${card} mb-4`}>
-          <p role="status" className="flex items-center gap-2 font-medium">
-            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-brand" />
-            {checkup.status === "queued" ? "Waiting for a free browser…" : `${checkup.current_step ?? "Working"}…`}
-          </p>
+        <div className="mb-3 rounded-[2rem] bg-sand p-3 sm:p-5">
+          <div className="flex items-center gap-3 px-3 py-2">
+            <span className="size-2.5 shrink-0 rounded-full bg-brand motion-safe:animate-pulse" />
+            <p role="status" className="font-semibold">
+              {checkup.status === "queued" ? "Waiting for a free browser…" : `${checkup.current_step ?? "Working"}…`}
+            </p>
+          </div>
           {checkup.live_frame && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={image(checkup.live_frame)} alt="What Kova sees right now" className="mt-4 w-full rounded-2xl border border-ink/10" />
+            <img src={image(checkup.live_frame)} alt="What Kova sees right now" className="mt-2 w-full rounded-[1.5rem]" />
           )}
-          <p className="mt-3 text-sm text-mut">This usually takes under a minute. Results appear below as each one is proven.</p>
+          <p className="px-3 pb-1 pt-3 text-sm text-mut">A small app takes about a minute and a large one a few. Results appear below as each one is proven.</p>
         </div>
       )}
 
-      <ul className="space-y-4">
-        {checkup.results.map((result) => <ResultCard key={result.key} result={result} />)}
+      <ul className="space-y-3">
+        {found("broken").map((result) => <BrokenCard key={result.key} result={result} />)}
       </ul>
+
+      <div className={`mt-3 grid gap-3 ${found("needs_help").length && found("works").length ? "lg:grid-cols-2" : ""}`}>
+        <ResultList title="Needs your help" results={found("needs_help")} tone="bg-sand" />
+        <ResultList title="Works" results={found("works")} tone="bg-surface" />
+      </div>
 
       {!running && needsOwnership && checkup.verify_tag && (
         <OwnershipPanel tag={checkup.verify_tag} busy={busy} onAdded={() => rerun({ allow_test_data: true })} />
@@ -168,8 +180,8 @@ function Results({ checkup, refresh }: { checkup: Checkup; refresh: () => void }
   );
 }
 
-function ResultCard({ result }: { result: CheckResult }) {
-  const badge = BADGES[result.status];
+/** The most important thing on the page: what broke, the proof, and the fix. */
+function BrokenCard({ result }: { result: CheckResult }) {
   const [copied, setCopied] = useState<"no" | "yes" | "failed">("no");
 
   async function copy() {
@@ -182,46 +194,77 @@ function ResultCard({ result }: { result: CheckResult }) {
   }
 
   return (
-    <li className={`${card} rise`}>
-      <div className="flex flex-wrap items-center gap-3">
-        <span className={`rounded-full px-3 py-1 text-xs font-bold ${badge.className}`}>{badge.label}</span>
-        <h2 className="font-heading text-2xl font-bold tracking-tight">{result.title}</h2>
+    <li className={`grid gap-8 rounded-[2rem] bg-surface p-6 sm:p-10 ${result.screenshot ? "lg:grid-cols-2" : ""}`}>
+      <div className="flex min-w-0 flex-col items-start">
+        <Badge status={result.status} />
+        <h2 className="mt-4 font-heading text-3xl font-bold leading-none tracking-[-0.03em] sm:text-4xl">{result.title}</h2>
+        <p className="mt-3 text-lg leading-relaxed text-mut">{result.summary}</p>
+        {result.steps.length > 0 && (
+          <ol className="mt-5 list-decimal space-y-1 break-words pl-5 text-sm text-mut">
+            {result.steps.map((step, index) => <li key={index}>{step}</li>)}
+          </ol>
+        )}
+        {result.details.length > 0 && <Details details={result.details} />}
+        {result.fix_prompt && (
+          <div className="mt-auto w-full pt-8">
+            <button type="button" onClick={copy} className={primaryButton}>
+              {copied === "yes" ? "Copied. Paste it into your AI builder." : "Copy fix prompt"}
+            </button>
+            {copied === "failed" && (
+              <textarea readOnly value={result.fix_prompt} rows={8} aria-label="Fix prompt" className={`${field} mt-2 text-sm`} onFocus={(e) => e.target.select()} />
+            )}
+          </div>
+        )}
       </div>
-      <p className="mt-3 text-lg leading-relaxed text-mut">{result.summary}</p>
-
-      {result.fix_prompt && (
-        <div className="mt-3">
-          <button type="button" onClick={copy} className={primaryButton}>
-            {copied === "yes" ? "Copied. Paste it into your AI builder." : "Copy fix prompt"}
-          </button>
-          {copied === "failed" && (
-            <textarea readOnly value={result.fix_prompt} rows={8} aria-label="Fix prompt" className={`${field} mt-2 text-sm`} onFocus={(e) => e.target.select()} />
-          )}
-        </div>
-      )}
-
-      {(result.screenshot || result.details.length > 0) && (
-        <details className="mt-3 text-sm">
-          <summary className="cursor-pointer font-medium text-accent-ink">See what Kova saw</summary>
-          {result.screenshot && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={image(result.screenshot)} alt={`Screenshot: ${result.title}`} className="mt-2 w-full rounded-2xl border border-ink/10" />
-          )}
-          {result.details.length > 0 && (
-            <ul className="mt-2 space-y-1 break-words font-mono text-xs text-mut">
-              {result.details.map((detail, index) => <li key={index}>{detail}</li>)}
-            </ul>
-          )}
-        </details>
+      {result.screenshot && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={image(result.screenshot)} alt={`Screenshot: ${result.title}`} className="w-full self-start rounded-2xl border border-ink/10" />
       )}
     </li>
   );
 }
 
+function ResultList({ title, results, tone }: { title: string; results: CheckResult[]; tone: string }) {
+  if (!results.length) return null;
+  return (
+    <section className={`self-start rounded-[2rem] p-6 sm:p-8 ${tone}`}>
+      <h2 className="font-heading text-2xl font-bold tracking-tight">{title}</h2>
+      <ul className="mt-4 divide-y divide-ink/10">
+        {results.map((result) => (
+          <li key={result.key} className="py-4 last:pb-0">
+            <h3 className="font-semibold">{result.title}</h3>
+            <p className="mt-1 leading-relaxed text-mut">{result.summary}</p>
+            {(result.screenshot || result.details.length > 0) && (
+              <details className="mt-2 text-sm">
+                <summary className="cursor-pointer font-medium text-accent-ink">See what Kova saw</summary>
+                {result.screenshot && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={image(result.screenshot)} alt={`Screenshot: ${result.title}`} className="mt-3 w-full rounded-2xl border border-ink/10" />
+                )}
+                {result.details.length > 0 && <Details details={result.details} />}
+              </details>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const Badge = ({ status }: { status: Status }) => (
+  <span className={`rounded-full px-3 py-1 text-xs font-bold ${BADGES[status].className}`}>{BADGES[status].label}</span>
+);
+
+const Details = ({ details }: { details: string[] }) => (
+  <ul className="mt-3 w-full space-y-1 break-words font-mono text-xs text-mut">
+    {details.map((detail, index) => <li key={index}>{detail}</li>)}
+  </ul>
+);
+
 function PermissionPanel({ busy, onAllow }: { busy: boolean; onAllow: () => void }) {
   const [agreed, setAgreed] = useState(false);
   return (
-    <section className={`${sandCard} mt-4`}>
+    <section className={`${sandCard} mt-3`}>
       <h2 className="font-heading text-2xl font-bold tracking-tight">Let Kova try your forms and checkout</h2>
       <p className="mt-1 text-sm text-mut">
         Kova will sign up, send messages and open your checkout, without paying, using fake details ending in @example.com. These will
@@ -242,7 +285,7 @@ function OwnershipPanel({ tag, busy, onAdded }: { tag: string; busy: boolean; on
   const prompt = `Add this tag inside the <head> of my app's home page, then publish. Change nothing else.\n\n${tag}`;
 
   return (
-    <section className={`${sandCard} mt-4`}>
+    <section className={`${sandCard} mt-3`}>
       <h2 className="font-heading text-2xl font-bold tracking-tight">Let Kova try your forms and checkout</h2>
       <p className="mt-1 text-sm text-mut">
         First show that this app is yours. Paste this into your AI builder and publish your app.
@@ -272,7 +315,7 @@ function LoginPanel({ busy, onLogin }: { busy: boolean; onLogin: (login: { email
   const [password, setPassword] = useState("");
   return (
     <form
-      className={`${card} mt-4`}
+      className={`${card} mt-3`}
       onSubmit={(event) => {
         event.preventDefault();
         onLogin({ email, password });
@@ -316,7 +359,7 @@ function DailyPanel({ checkup, refresh }: { checkup: Checkup; refresh: () => voi
 
   if (checkup.daily) {
     return (
-      <section className={`${card} mt-4`}>
+      <section className={`${card} mt-3`}>
         <h2 className="font-heading text-2xl font-bold tracking-tight">Checking this app every day</h2>
         <p className="mt-1 text-sm text-mut">{alerts}</p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -328,9 +371,12 @@ function DailyPanel({ checkup, refresh }: { checkup: Checkup; refresh: () => voi
   }
 
   return (
-    <section className={`${card} mt-4`}>
+    <section className={`${card} mt-3`}>
       <h2 className="font-heading text-2xl font-bold tracking-tight">Check this every day</h2>
-      <p className="mt-1 text-sm text-mut">{alerts}</p>
+      <p className="mt-1 text-sm text-mut">
+        {alerts}
+        {checkup.allow_test_data && " Each daily check sends test details to your forms again."}
+      </p>
       {checkup.is_guest ? (
         <form
           className="mt-3 space-y-2"
