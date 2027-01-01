@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Bricolage_Grotesque, Instrument_Serif, DM_Sans, DM_Mono } from "next/font/google";
 import { DegradedBanner } from "@/components/shared/degraded-banner";
+import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -30,6 +31,7 @@ const dmMono = DM_Mono({
   weight: ["400", "500"],
   variable: "--font-dm-mono",
   display: "swap",
+  preload: false,
 });
 
 const satoshi = localFont({
@@ -57,11 +59,15 @@ const satoshi = localFont({
   ],
   variable: "--font-satoshi",
   display: "swap",
+  // Only a fallback for DM Sans, so it is fetched when something needs it.
+  preload: false,
 });
 
 export const metadata: Metadata = {
-  title: "Kova — Know your app still works",
-  description: "Paste your app's link. Kova uses it like a customer and tells you what is broken, with a prompt to fix it.",
+  metadataBase: new URL(SITE_URL),
+  title: "Kova",
+  description: "Kova uses your app like a customer and tells you what is broken, with a prompt to fix it.",
+  applicationName: SITE_NAME,
 };
 
 export default function RootLayout({
@@ -97,9 +103,11 @@ export default function RootLayout({
             `,
           }}
         />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {/* Only the weight and size in use: the full font is ten times larger. */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block"
         />
       </head>
       <body suppressHydrationWarning className="min-h-full flex flex-col bg-background text-foreground font-sans">
