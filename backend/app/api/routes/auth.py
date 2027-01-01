@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from app.modules.email.service import email_service
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, EmailStr
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 import uuid
 
@@ -393,7 +393,9 @@ async def delete_me(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_session),
 ):
-    await db.delete(user)
+    # The database removes what the account owns. Deleting through the session
+    # would first try to leave those projects without an owner, which is refused.
+    await db.execute(delete(User).where(User.id == user.id))
     await db.commit()
     return {"message": "Account deleted successfully"}
 

@@ -154,3 +154,18 @@ async def test_my_apps_gives_up_on_a_check_whose_worker_died(client, db_engine):
     app_row = (await client.get("/api/v1/checks/apps", headers=headers)).json()["apps"][0]
 
     assert app_row["checkup_status"] == "failed"
+
+
+@pytest.mark.asyncio
+async def test_deleting_an_account_removes_its_apps_and_results(client, db_engine):
+    started = (await _start(client)).json()
+    kept = await client.post(
+        "/api/v1/checks/keep", headers=_auth(started["access_token"]),
+        json={"email": "leaving@example.com", "password": "a-long-password"},
+    )
+
+    response = await client.delete("/api/v1/auth/me", headers=_auth(kept.json()["access_token"]))
+
+    assert response.status_code == 200, response.text
+    async with async_sessionmaker(db_engine)() as db:
+        assert await db.get(Checkup, uuid.UUID(started["checkup_id"])) is None
