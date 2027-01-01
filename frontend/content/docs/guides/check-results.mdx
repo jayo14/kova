@@ -1,0 +1,55 @@
+---
+title: "What each result means"
+seoTitle: "Kova Check Results Explained: Works, Broken, Needs Help"
+description: "Every message a Kova check can show for your pages, forms, login and checkout, what it means, and what to do next."
+updated: "2027-01-01"
+---
+
+Each part of your app gets one of three results. **Works** means Kova did it and it worked. **Broken** means it failed twice, on evidence Kova can show you. **Needs your help** means Kova could not decide, or needs something from you first.
+
+## Broken
+
+| Message | What happened | Where to look |
+|---|---|---|
+| Your home page answers with error 404 | The link opens nothing | Did you publish? Is the address right? |
+| Your home page is blank | The page loaded with nothing on it | A script error, often a missing setting in the live app |
+| Part of your home page fails to load from the server | A request behind the page got a server error | The address is listed under the result |
+| Some links on your home page lead to broken pages | A linked page shows an error or is blank | The pages are listed under the result |
+| Pressing "Buy now" causes a server error | Your server failed when the button was pressed | Payment keys, then your server's logs |
+| Pressing "Sign up" shows an error message | The page itself said something went wrong | The message is listed under the result |
+| Your app refuses the request sent by "Send" | The server turned the request down | Permissions, or a field the form does not send |
+| Nothing happens when you press "Send" | The button does nothing at all | The button is not connected to anything yet |
+| The "Buy now" button cannot be clicked | Something covers it, or it is switched off | Pop-ups and banners |
+
+Press **Copy fix prompt** and paste it into the tool that built your app. It holds the steps and the error text.
+
+## Needs your help
+
+| Message | What to do |
+|---|---|
+| Show Kova this app is yours | Add the tag to your home page. See [Quickstart](../quickstart) |
+| Kova did not find your tag on the home page | Publish your app after adding the tag, then check again. The tag must be inside `<head>` |
+| Allow it and Kova will try | Tick the box that allows test data |
+| Give Kova a test login | Make a test account in your app and enter it under the results |
+| Your app did not accept the test login | Check the email and password by logging in yourself |
+| Your app rejected Kova's test details | Often a rule in your form, such as allowed email addresses or a CAPTCHA |
+| This button is on another website | Kova only presses buttons on your own site |
+| Asks people to sign in first | Kova could not reach checkout without an account |
+
+## Why does a result say it failed once and then worked?
+
+Kova tries every failure a second time. If the second try works, it reports **Works** and tells you about the first. When that keeps happening, your app may be slow to start or close to a limit.
+
+## Why is something missing from my results?
+
+Kova lists only what it found and tried. It may have missed a part that is:
+
+- behind a login, or several clicks from the home page;
+- labelled with unusual words, or only an icon;
+- beyond its limits: eight linked pages, and three forms in one check.
+
+Link to the part from your home page if you can, and check again.
+
+## Can a result be wrong?
+
+Yes. Kova judges by what it can see: pages, messages and server answers. It cannot see whether an email arrived or whether an order was saved correctly. See [Limitations](../limitations).

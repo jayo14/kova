@@ -1,0 +1,117 @@
+---
+title: "Checks API"
+seoTitle: "Checks API: Check a Web App From a Script | Kova Docs"
+description: "Start a check from a script with one request, wait for the results, and fail your build when something is broken."
+updated: "2027-01-01"
+---
+
+Send a link to `/api/v1/checks` and Kova starts a check. Ask for the check by its ID until its status is `done`, then read the results. A first check needs no account: the answer includes a token for reading it.
+
+## Start a check
+
+```bash
+curl -s -X POST https://kova-x.vercel.app/api/v1/checks \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://myapp.com"}'
+```
+
+```json title="201 Created"
+{
+  "checkup_id": "0b6cf1f0-6c5e-4c61-9a0e-2f6f3a1f6a11",
+  "app_id": "5f0f2a86-0f0b-4a3b-8f43-0b1b2c3d4e5f",
+  "access_token": "eyJhbGciOi..."
+}
+```
+
+`access_token` is `null` when you send a token of your own. If you run Kova yourself, replace the address with your own, such as `http://localhost:8000`.
+
+## Read the results
+
+```bash
+curl -s https://kova-x.vercel.app/api/v1/checks/CHECKUP_ID \
+  -H "Authorization: Bearer ACCESS_TOKEN"
+```
+
+| Field | Meaning |
+|---|---|
+| `status` | `queued`, `running`, `done` or `failed` |
+| `error_message` | Why the check did not finish, if it failed |
+| `results[].key` | `home`, `links`, `payment`, `signup`, `login`, `contact`, `subscribe` or `search` |
+| `results[].status` | `works`, `broken` or `needs_help` |
+| `results[].summary` | What happened, in plain English |
+| `results[].details` | Error text taken from the page |
+| `results[].needs` | `ownership`, `permission`, `login` or `null` |
+| `results[].fix_prompt` | Text for your AI tool, when broken |
+| `results[].screenshot` | A JPEG, in Base64 |
+| `verify_tag` | The tag that proves the app is yours |
+
+A status of `failed` means that the check itself did not finish. A finished check that found faults is `done`.
+
+## Fail a build when something is broken
+
+This script starts a check, waits, prints each result, and ends with code `1` if anything is broken. It needs `curl` and `jq`.
+
+```bash title="check.sh"
+#!/usr/bin/env bash
+set -euo pipefail
+API="${KOVA_API_URL:-https://kova-x.vercel.app}/api/v1/checks"
+
+started=$(curl -fsS -X POST "$API" -H "Content-Type: application/json" \
+  ${KOVA_API_TOKEN:+-H "Authorization: Bearer $KOVA_API_TOKEN"} \
+  -d "$(jq -n --arg url "$1" '{url: $url}')")
+id=$(jq -r .checkup_id <<<"$started")
+token=$(jq -r --arg own "${KOVA_API_TOKEN:-}" '.access_token // $own' <<<"$started")
+
+for _ in $(seq 100); do
+  check=$(curl -fsS "$API/$id" -H "Authorization: Bearer $token")
+  status=$(jq -r .status <<<"$check")
+  [[ $status == done || $status == failed ]] && break
+  sleep 3
+done
+
+jq -r '.error_message // empty, (.results[] | "\(.status)\t\(.title): \(.summary)")' <<<"$check"
+[[ $status == done ]] && jq -e 'all(.results[]; .status != "broken")' <<<"$check" >/dev/null
+```
+
+```bash
+bash check.sh https://myapp.com
+```
+
+Use an [API token](../guides/authentication) in `KOVA_API_TOKEN` so that every check belongs to the same app in your account. Without one, each check counts as a new visitor, and Kova cannot know that the app is yours.
+
+## Check an app again
+
+`app_id` stays the same for one app. These need a token.
+
+| Method | Path | What it does |
+|---|---|---|
+| `GET` | `/api/v1/checks/apps` | Lists your apps and how each one is doing |
+| `POST` | `/api/v1/checks/apps/{app_id}/run` | Checks the app again. Returns `checkup_id` |
+| `POST` | `/api/v1/checks/apps/{app_id}/daily` | `{"enabled": true}` turns daily checks on. Needs an account |
+| `DELETE` | `/api/v1/checks/apps/{app_id}` | Removes the app and its results |
+
+`run` takes two optional fields. Both only have an effect once `verify_tag` is on your home page.
+
+```json
+{
+  "allow_test_data": true,
+  "login": { "email": "test@example.com", "password": "a-test-account" }
+}
+```
+
+> [!WARNING]
+> With `allow_test_data`, Kova signs up, sends messages and opens your checkout, using made-up details. These will appear in your app's data. It never pays.
+
+## Limits and errors
+
+| Code | Meaning |
+|---|---|
+| `400` | The address is not one Kova can open. Private and local addresses are refused |
+| `401` | The token is missing or has expired |
+| `402` | Your plan's number of apps is used up. The free plan has one |
+| `404` | No such check, or it belongs to someone else |
+| `429` | Too many checks: 10 an hour from one address, or 20 a day for one app |
+
+Every error has a `detail` field with a sentence you can show to a person.
+
+A limited API token needs the scope `executions:write` to start checks.
