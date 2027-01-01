@@ -62,7 +62,7 @@ function Nav() {
 
   return (
     <header className="fixed inset-x-0 top-6 z-30 px-6">
-      <div className="rise mx-auto flex max-w-5xl items-center justify-between rounded-full border border-ink/10 bg-surface/90 py-2 pl-6 pr-2 shadow-[0_10px_30px_-18px_rgba(42,23,13,0.4)] backdrop-blur">
+      <div className="mx-auto flex max-w-5xl items-center justify-between rounded-full border border-ink/10 bg-surface/90 py-2 pl-6 pr-2 shadow-[0_10px_30px_-18px_rgba(42,23,13,0.4)] backdrop-blur">
         <Link href="/" className="font-heading text-2xl font-bold tracking-tight">
           Kova<span className="text-clay">.</span>
         </Link>
