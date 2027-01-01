@@ -7,10 +7,16 @@ const PRIVATE = [
   "explore", "flows", "onboarding", "organization", "projects", "settings", "status",
 ];
 
-// Documentation for features that no longer match the product. Kept readable, not listed.
-const OUTDATED_DOCS = [
-  "pricing", "concepts", "changelog", "api-reference", "integrations/github-actions", "integrations/gitlab-ci",
-];
+// Pages that described features Kova no longer has, and where their readers should go.
+const MOVED_DOCS = {
+  index: "/docs",
+  pricing: "/#pricing",
+  changelog: "/docs",
+  concepts: "/docs/how-it-works",
+  "api-reference": "/docs/integrations/api",
+  "integrations/github-actions": "/docs/integrations/ci-cd",
+  "integrations/gitlab-ci": "/docs/integrations/ci-cd",
+};
 
 const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex" }];
 
@@ -19,16 +25,23 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: `/:section(${PRIVATE.join("|")})/:path*`, headers: NOINDEX },
-      ...OUTDATED_DOCS.map((page) => ({ source: `/docs/${page}`, headers: NOINDEX })),
+      // The same words as the pages themselves, so search engines should list only those.
+      { source: "/docs/:page(.*)\\.md", headers: NOINDEX },
+      { source: "/docs.md", headers: NOINDEX },
+      { source: "/docs-:rest(md|search)/:path*", headers: NOINDEX },
     ];
   },
   async redirects() {
-    return [{ source: "/docs/index", destination: "/docs", permanent: true }];
+    return Object.entries(MOVED_DOCS).map(([page, destination]) => ({
+      source: `/docs/${page}`, destination, permanent: true,
+    }));
   },
   async rewrites() {
     const backendUrl =
       process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
     return [
+      { source: "/docs.md", destination: "/docs-md/index" },
+      { source: "/docs/:page(.*)\\.md", destination: "/docs-md/:page" },
       {
         source: "/api/v1/:path*",
         destination: `${backendUrl}/api/v1/:path*`,

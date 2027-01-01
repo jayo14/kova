@@ -1,12 +1,12 @@
 import { PLANS } from "@/components/checks/content";
-import { getDocsConfig } from "@/lib/docs";
+import { getDocsNavigation } from "@/lib/docs";
 import { COMPANY, REPOSITORY, url } from "@/lib/seo";
 
 export const dynamic = "force-static";
 
 /** A plain summary for AI tools: https://llmstxt.org */
 export function GET() {
-  const docs = getDocsConfig().navigation.map(
+  const docs = getDocsNavigation().map(
     (group) =>
       `## ${group.group}\n\n${group.pages.map((page) => `- [${page.title}](${url(page.href)}): ${page.description ?? ""}`).join("\n")}`,
   );
@@ -36,6 +36,7 @@ ${plans.join("\n")}
 - [About Kova](${url("/about")}): what Kova is, what it is not, and where its code lives.
 - [Privacy policy](${url("/privacy")}): what Kova keeps, who handles it, and how to delete it.
 - [Terms of service](${url("/terms")}): which apps may be checked and what Kova does not promise.
+- [All documentation in one file](${url("/llms-full.txt")}). Any documentation page is also available as Markdown: add .md to its address.
 - [Source code](${REPOSITORY}): MIT licence, can be self-hosted.
 
 ${docs.join("\n\n")}
