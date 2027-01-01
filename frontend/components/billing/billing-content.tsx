@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Frame, PageTitle, quietButton } from "@/components/checks/frame";
-import { PlanCard, PLANS } from "@/components/checks/plans";
+import { PLANS } from "@/components/checks/content";
+import { PlanCard } from "@/components/checks/plans";
 import { MaterialIcon } from "@/components/shared/material-icon";
 import { Badge } from "@/components/ui/badge";
 import {

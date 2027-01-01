@@ -53,7 +53,8 @@ export function Walkthrough() {
   }, []);
 
   return (
-    <section id="how" aria-label="How it works" className="relative mx-3 scroll-mt-0 rounded-[2rem] bg-sand lg:rounded-[2.5rem]">
+    <section id="how" aria-labelledby="how-title" className="relative mx-3 scroll-mt-0 rounded-[2rem] bg-sand lg:rounded-[2.5rem]">
+      <h2 id="how-title" className="sr-only">How does Kova check an app?</h2>
       <div aria-hidden="true" className="absolute inset-0 flex flex-col">
         {STEPS.map((step, index) => (
           <div key={step.title} data-step={index} ref={(element) => { marks.current[index] = element; }} className="flex-1" />

@@ -2,14 +2,8 @@
 
 import { useState } from "react";
 import { joinWaitlist } from "@/lib/api/checks";
+import { PLANS } from "./content";
 import { field } from "./frame";
-
-/* One list of prices, so the home page and the billing page cannot disagree. */
-export const PLANS = [
-  { id: null, name: "Free", price: "$0", note: "Available now", points: ["1 app", "Full check with screenshots", "Daily checks included for now"] },
-  { id: "builder", name: "Builder", price: "$19", note: "Coming soon", points: ["For a product with paying users", "Daily checks", "Email alerts"] },
-  { id: "studio", name: "Studio", price: "$59", note: "Coming soon", points: ["For agencies", "Up to 10 client apps", "Daily checks and alerts"] },
-] as const;
 
 export function PlanCard({ plan, email, onStart }: { plan: (typeof PLANS)[number]; email?: string; onStart: () => void }) {
   const current = !plan.id;

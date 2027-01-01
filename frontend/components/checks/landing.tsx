@@ -5,12 +5,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { sessionToken } from "@/lib/api/checks";
+import { PLANS, QUESTIONS } from "./content";
 import { Coverage } from "./coverage";
 import { Daily } from "./daily";
 import { Hero } from "./hero";
 import { Reveal, useScrollProgress } from "./motion";
 import { accent, heading } from "./type";
-import { PlanCard, PLANS } from "./plans";
+import { PlanCard } from "./plans";
 import { Walkthrough } from "./walkthrough";
 
 const BUILDERS = [
@@ -25,15 +26,14 @@ const BUILDERS = [
 const STATEMENT =
   "The home page loads, so everything looks fine. Meanwhile, nobody has been able to pay you since Tuesday.";
 
-const QUESTIONS = [
-  ["Do I need to know how to code?", "No. You paste a link, and anything broken comes with a prompt you paste into the tool that built your app."],
-  ["Could it mess up my app?", "To begin with Kova only reads your pages and uses search. After you show the app is yours and allow it, it sends your forms and opens your checkout. It never pays or deletes anything."],
-  ["How do I show an app is mine?", "Kova gives you a short line to add to your home page. Paste it into your AI builder, publish, and run the check again."],
-  ["Does it prove my whole app works?", "No. It covers what is listed on your results page, and says so when it cannot tell."],
-  ["Which apps can it check?", "Web apps with a public link, however they were built."],
-];
-
 const NAV = [["How it works", "#how"], ["What it checks", "#checks"], ["Pricing", "#pricing"]];
+const MORE = [
+  ["Guide to testing your app", "/docs/guides/for-vibe-coders"],
+  ["Documentation", "/docs"],
+  ["About Kova", "/about"],
+  ["Your data", "/privacy"],
+  ["Service status", "/status"],
+];
 
 function startCheck() {
   const input = document.getElementById("app-url");
@@ -73,7 +73,7 @@ function Nav() {
         <Link href="/" className="font-heading text-2xl font-bold tracking-tight">
           Kova<span className="text-clay">.</span>
         </Link>
-        <nav className="hidden gap-7 text-sm font-medium text-mut md:flex">
+        <nav aria-label="Main" className="hidden gap-7 text-sm font-medium text-mut md:flex">
           {NAV.map(([label, href]) => <a key={href} href={href} className="transition hover:text-ink">{label}</a>)}
         </nav>
         <div className="flex items-center gap-1">
@@ -183,6 +183,7 @@ function Closing() {
         <div className="flex flex-wrap justify-between gap-4 text-sm text-cream/75">
           <nav aria-label="Footer" className="flex flex-wrap gap-6">
             {NAV.map(([label, href]) => <a key={href} href={href} className="hover:text-white">{label}</a>)}
+            {MORE.map(([label, href]) => <Link key={href} href={href} className="hover:text-white">{label}</Link>)}
             <Link href="/auth/login" className="hover:text-white">Sign in</Link>
           </nav>
           <p>© {new Date().getFullYear()} Kova</p>

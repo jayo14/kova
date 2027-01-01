@@ -29,7 +29,7 @@ export function Hero() {
           alt="A shop owner in a striped apron checking her tablet behind the counter"
           fill
           sizes="(max-width: 1024px) 100vw, 1100px"
-          loading="eager"
+          preload
           fetchPriority="high"
           className="object-cover object-[30%_50%]"
           style={{ transform: "scale(calc(1 + var(--p) * 0.08))" }}
